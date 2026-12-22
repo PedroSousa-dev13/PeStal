@@ -1,0 +1,44 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The remote: stompbox's interface in a window of its own (UILayout's LayoutWindow, Windows and Linux), controlling
+    a stompbox running elsewhere over the network.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <PublishReadyToRun>false</PublishReadyToRun>
+    <TieredCompilation>false</TieredCompilation>
+    <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
+    <DefineConstants>$(DefineConstants);STOMPBOXREMOTE</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Shared with StompboxHost and the installer. Bitmaps as well as the 256 PNG: the window icon on Linux (X11)
+         takes bitmaps only -->
+    <ApplicationIcon>..\StompboxImages\Icon.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="UILayout.MonoGame" Version="$(UILayoutVersion)" />
+    <PackageReference Include="UILayout.ImageSheetProcessor" Version="$(UILayoutVersion)" PrivateAssets="all" />
+    <!-- AppPublish.targets only (from its build/; StandaloneHost isn't used): a publish puts only the executable in
+         the publish folder, everything else in lib, as StompboxHost's -->
+    <PackageReference Include="AudioPlugSharpStandalone" Version="$(AudioPlugSharpVersion)" IncludeAssets="build" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\StompboxClient\StompboxRemoteClient\StompboxRemoteClient.csproj" />
+  </ItemGroup>
+
+  <!-- The images: UILayout's and Stompbox's, rendered into one set of sheets embedded here (StompboxLayout sets
+       Layout.ImageAssembly) -->
+  <PropertyGroup>
+    <ImageSheetIncludeReferences>true</ImageSheetIncludeReferences>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- A project reference, as NuGet needs to see it to restore it (ImageSetProject is only seen once the package is) -->
+    <ProjectReference Include="..\StompboxImages\StompboxImages.csproj" ReferenceOutputAssembly="false" Private="false"
+      OutputItemType="ImageSetAssembly" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained" />
+  </ItemGroup>
+  <Import Project="..\StompboxShared\StompboxShared.projitems" Label="Shared" />
+  <Import Project="..\StompboxMonoGame\StompboxMonoGame.projitems" Label="Shared" />
+</Project>

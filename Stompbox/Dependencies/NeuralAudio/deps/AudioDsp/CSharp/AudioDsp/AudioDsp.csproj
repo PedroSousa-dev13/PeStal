@@ -1,0 +1,72 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <!-- The NuGet package. <Version> is AudioDsp's one version: the root CMakeLists reads it (the C API reports it), and
+       release.yml tags it v<Version>. -->
+  <PropertyGroup>
+    <Version>0.1.0-preview.1</Version>
+    <Authors>Mike Oliphant</Authors>
+    <Copyright>Copyright © Mike Oliphant</Copyright>
+    <Description>Audio DSP for .NET: pitch shifting, time stretching, resampling, pitch detection, spectra and envelope following, in native C++ (SSE2, AVX2 or NEON, chosen at run time) behind a C# API that doesn't allocate while processing.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/mikeoliphant/AudioDsp</PackageProjectUrl>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>audio;dsp;pitch-shift;time-stretch;resampler;pitch-detection;fft</PackageTags>
+    <!-- The doc comments, for IntelliSense; constructors, Dispose(), enum values and constants without one don't warn -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)../../README.md" Pack="true" PackagePath="/" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)../../LICENSE" Pack="true" PackagePath="/" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)../../THIRD-PARTY-NOTICES.txt" Pack="true" PackagePath="/" Visible="false" />
+  </ItemGroup>
+
+  <!-- The package's native libraries: every platform's, staged in bin/runtimes/<rid>/native/ (CI downloads each
+       platform's build there), packed as they are in runtimes/, where .NET finds them for the platform it runs on. -->
+  <ItemGroup>
+    <None Include="bin/runtimes/**/*" Pack="true" PackagePath="runtimes/" Visible="false" />
+  </ItemGroup>
+
+  <Target Name="AudioDspCheckNative" BeforeTargets="GenerateNuspec">
+    <Error Condition="!Exists('$(MSBuildThisFileDirectory)bin/runtimes')"
+           Text="No native libraries staged in bin/runtimes/&lt;rid&gt;/native/: put each platform's CMake build (build/bin) there before packing." />
+  </Target>
+
+  <!-- The native C API (CAPI/), from the CMake build: build/bin/Release/ (preferred whatever this project's
+       configuration: DSP code is slow in Debug), then build/bin/<Configuration>/, then build/bin/ (single-config
+       generators). Set AudioDspNativeDir to use another build. -->
+  <PropertyGroup>
+    <AudioDspBuildBin>$(MSBuildThisFileDirectory)../../build/bin/</AudioDspBuildBin>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(AudioDspNativeDir)' == '' And Exists('$(AudioDspBuildBin)Release')">
+    <AudioDspNativeDir>$(AudioDspBuildBin)Release/</AudioDspNativeDir>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(AudioDspNativeDir)' == '' And Exists('$(AudioDspBuildBin)$(Configuration)')">
+    <AudioDspNativeDir>$(AudioDspBuildBin)$(Configuration)/</AudioDspNativeDir>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(AudioDspNativeDir)' == ''">
+    <AudioDspNativeDir>$(AudioDspBuildBin)</AudioDspNativeDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="$(AudioDspNativeDir)audiodsp-capi*.dll;$(AudioDspNativeDir)libaudiodsp-capi*.so;$(AudioDspNativeDir)libaudiodsp-capi*.dylib"
+          CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,35 @@
+SetPreset Factory_OCTAVE
+SetChain Input 
+SetChain Octave Octave 
+SetParam Octave Enabled 1
+SetParam Octave Sub 72.000000
+SetParam Octave Dry 100.000000
+SetParam Octave Tone 0.450000
+SetChain Amp1 NAM EQ-7 Level Cabinet 
+SetParam NAM Enabled 1
+SetParam NAM Model 
+SetParam NAM Quality 1.000000
+SetParam EQ-7 Enabled 1
+SetParam EQ-7 100 1.000000
+SetParam EQ-7 200 1.000000
+SetParam EQ-7 400 1.000000
+SetParam EQ-7 800 2.000000
+SetParam EQ-7 1.6k 2.000000
+SetParam EQ-7 3.2k 1.000000
+SetParam EQ-7 6.4k 1.000000
+SetParam EQ-7 Vol 0.000000
+SetParam Level Enabled 1
+SetParam Level Volume 0.000000
+SetParam Cabinet Enabled 1
+SetParam Cabinet Impulse 
+SetParam Cabinet Dry 0.000000
+SetParam Cabinet Wet 1.000000
+SetChain Delay Delay 
+SetParam Delay Enabled 1
+SetParam Delay Delay 280.000000
+SetParam Delay Mix 0.240000
+SetParam Delay FBack 0.360000
+SetParam Delay Warm 0.550000
+SetParam Delay HiLo 0.500000
+SetChain Output 
+EndProgram

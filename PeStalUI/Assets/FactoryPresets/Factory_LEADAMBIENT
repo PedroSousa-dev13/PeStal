@@ -1,0 +1,37 @@
+SetPreset Factory_LEADAMBIENT
+SetChain Input 
+SetChain Amp1 NAM EQ-7 Level Cabinet 
+SetParam NAM Enabled 1
+SetParam NAM Model 
+SetParam NAM Quality 1.000000
+SetParam EQ-7 Enabled 1
+SetParam EQ-7 100 -2.000000
+SetParam EQ-7 200 -1.000000
+SetParam EQ-7 400 2.000000
+SetParam EQ-7 800 3.000000
+SetParam EQ-7 1.6k 1.000000
+SetParam EQ-7 3.2k 2.000000
+SetParam EQ-7 6.4k 3.000000
+SetParam EQ-7 Vol 0.000000
+SetParam Level Enabled 1
+SetParam Level Volume 0.000000
+SetParam Cabinet Enabled 1
+SetParam Cabinet Impulse 
+SetParam Cabinet Dry 0.000000
+SetParam Cabinet Wet 1.000000
+SetChain Delay Delay 
+SetParam Delay Enabled 1
+SetParam Delay Delay 375.000000
+SetParam Delay Mix 0.320000
+SetParam Delay FBack 0.420000
+SetParam Delay Warm 0.550000
+SetParam Delay HiLo 0.500000
+SetChain Shimmer Shimmer 
+SetParam Shimmer Enabled 1
+SetParam Shimmer Shimmer 0.550000
+SetParam Shimmer Time 5.500000
+SetParam Shimmer Blend 28.000000
+SetParam Shimmer Tone 0.620000
+SetParam Shimmer Interval 12.000000
+SetChain Output 
+EndProgram

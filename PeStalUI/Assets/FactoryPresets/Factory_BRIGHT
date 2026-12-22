@@ -1,0 +1,23 @@
+SetPreset Factory_BRIGHT
+SetChain Input 
+SetChain Amp1 NAM EQ-7 Level Cabinet 
+SetParam NAM Enabled 1
+SetParam NAM Model 
+SetParam NAM Quality 1.000000
+SetParam EQ-7 Enabled 1
+SetParam EQ-7 100 -2.000000
+SetParam EQ-7 200 0.000000
+SetParam EQ-7 400 2.000000
+SetParam EQ-7 800 3.000000
+SetParam EQ-7 1.6k 3.000000
+SetParam EQ-7 3.2k 2.000000
+SetParam EQ-7 6.4k 0.000000
+SetParam EQ-7 Vol 0.000000
+SetParam Level Enabled 1
+SetParam Level Volume 0.000000
+SetParam Cabinet Enabled 1
+SetParam Cabinet Impulse 
+SetParam Cabinet Dry 0.000000
+SetParam Cabinet Wet 1.000000
+SetChain Output 
+EndProgram

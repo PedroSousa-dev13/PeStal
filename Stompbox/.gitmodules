@@ -1,0 +1,20 @@
+[submodule "Dependencies/NeuralAudio"]
+	path = Dependencies/NeuralAudio
+	url = https://github.com/mikeoliphant/NeuralAudio
+
+[submodule "stompbox-lv2/Dependencies/lv2"]
+	path = stompbox-lv2/Dependencies/lv2
+	url = https://github.com/lv2/lv2
+[submodule "Dependencies/UILayout"]
+	path = Dependencies/UILayout
+	url = https://github.com/mikeoliphant/UILayout
+	branch = master
+[submodule "Dependencies/AudioDsp"]
+	path = Dependencies/AudioDsp
+	url = https://github.com/mikeoliphant/AudioDsp
+[submodule "Dependencies/AudioDecode"]
+	path = Dependencies/AudioDecode
+	url = https://github.com/mikeoliphant/AudioDecode
+[submodule "Dependencies/SymDsp"]
+	path = Dependencies/SymDsp
+	url = https://github.com/mikeoliphant/SymDsp

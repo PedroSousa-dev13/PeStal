@@ -1,0 +1,20 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="PeStalUI.Views.SplashWindow"
+        Classes="app-window"
+        Width="520" Height="280" CanResize="False"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource PestalBg}"
+        Title="PeStal">
+	<Border Classes="dialog-surface" Margin="16">
+		<StackPanel Spacing="14" HorizontalAlignment="Center" VerticalAlignment="Center">
+			<Image Width="80" Height="80" Source="/Assets/PeStal.png" Stretch="Uniform" />
+            <TextBlock Text="PeStal" Classes="dialog-title" FontSize="26" FontWeight="Bold" Foreground="{StaticResource PestalText}"
+			           HorizontalAlignment="Center" />
+			<TextBlock Text="Warming up the valves…" x:Name="StateText" FontSize="12"
+			           Foreground="{StaticResource PestalTextDim}" HorizontalAlignment="Center" />
+			<TextBlock Text="Loading the stompbox engine and NAM captures" FontSize="10"
+			           Foreground="{StaticResource PestalTextDim}" HorizontalAlignment="Center" />
+		</StackPanel>
+	</Border>
+</Window>

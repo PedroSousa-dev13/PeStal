@@ -1,0 +1,73 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <!-- The NuGet package. <Version> is AudioDecode's one version: the root CMakeLists reads it (the C API reports it), and
+       release.yml tags it v<Version>. -->
+  <PropertyGroup>
+    <Version>0.1.0-preview.1</Version>
+    <Authors>Mike Oliphant</Authors>
+    <Copyright>Copyright © Mike Oliphant</Copyright>
+    <Description>Audio file decoding (WAV, Ogg Vorbis) with packaged native code.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/mikeoliphant/AudioDecode</PackageProjectUrl>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>audio;decoder;ogg;vorbis;wav</PackageTags>
+    <!-- The doc comments, for IntelliSense; constructors, Dispose(), enum values and constants without one don't warn -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)../../README.md" Pack="true" PackagePath="/" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)../../LICENSE" Pack="true" PackagePath="/" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)../../THIRD-PARTY-NOTICES.txt" Pack="true" PackagePath="/" Visible="false" />
+  </ItemGroup>
+
+  <!-- The package's native libraries: every platform's, staged in bin/runtimes/<rid>/native/ (CI downloads each
+       platform's build there), packed as they are in
+       runtimes/, where .NET finds them for the platform it runs on. -->
+  <ItemGroup>
+    <None Include="bin/runtimes/**/*" Pack="true" PackagePath="runtimes/" Visible="false" />
+  </ItemGroup>
+
+  <Target Name="AudioDecodeCheckNative" BeforeTargets="GenerateNuspec">
+    <Error Condition="!Exists('$(MSBuildThisFileDirectory)bin/runtimes')"
+           Text="No native libraries staged in bin/runtimes/&lt;rid&gt;/native/: put each platform's CMake build (build/bin) there before packing." />
+  </Target>
+
+  <!-- The native C API (CAPI/), from the CMake build: build/bin/Release/ (preferred whatever this project's
+       configuration: decoding is slow in Debug), then build/bin/<Configuration>/, then build/bin/ (single-config
+       generators). Set AudioDecodeNativeDir to use another build. -->
+  <PropertyGroup>
+    <AudioDecodeBuildBin>$(MSBuildThisFileDirectory)../../build/bin/</AudioDecodeBuildBin>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(AudioDecodeNativeDir)' == '' And Exists('$(AudioDecodeBuildBin)Release')">
+    <AudioDecodeNativeDir>$(AudioDecodeBuildBin)Release/</AudioDecodeNativeDir>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(AudioDecodeNativeDir)' == '' And Exists('$(AudioDecodeBuildBin)$(Configuration)')">
+    <AudioDecodeNativeDir>$(AudioDecodeBuildBin)$(Configuration)/</AudioDecodeNativeDir>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(AudioDecodeNativeDir)' == ''">
+    <AudioDecodeNativeDir>$(AudioDecodeBuildBin)</AudioDecodeNativeDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="$(AudioDecodeNativeDir)audiodecode-capi*.dll;$(AudioDecodeNativeDir)libaudiodecode-capi*.so;$(AudioDecodeNativeDir)libaudiodecode-capi*.dylib"
+          CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
+</Project>

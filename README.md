@@ -1,93 +1,105 @@
-# Pestal
+<p align="center">
+  <img src="PeStalUI/Assets/PeStal.png" width="120" alt="Ícone do PeStal"/>
+</p>
 
+<h1 align="center">PeStal — Guitar Rig</h1>
 
+<p align="center">
+  <b>Rig de guitarra para Windows</b> com capturas NAM, respostas de impulso (IR), pedais e amplificadores em paralelo — tudo num só ecrã.
+</p>
 
-## Getting started
+<p align="center">
+  <a href="https://gitlab.com/pedrosousa-dev13/pessoal/pestal/-/releases/latest"><b>Descarregar a última versão</b></a>
+</p>
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+![Página do amplificador do PeStal](docs/screenshots/amp.png)
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+## Sobre
 
-## Add your files
+O **PeStal** é uma aplicação desktop independente para Windows 10/11 (x64), feita em Avalonia e .NET 10, que corre o motor de áudio [Stompbox](https://github.com/mikeoliphant/Stompbox) em processo. Não precisas de DAW nem de plugins: abres a app, carregas uma captura NAM e uma cabinet IR, escolhes o driver de áudio e tocas.
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+## O que podes fazer
+
+- **Cadeia de sinal visual** — o dock no fundo mostra o percurso `IN → amps → pedais → OUT`. Arrasta os blocos para reordenar, clica para abrir a página respetiva e liga o **Analyzer** para ver o espectro. Os níveis de entrada e saída têm sliders próprios no `IN` e no `OUT`.
+- **Amplificadores em paralelo** — até 4 amps (A–D) em paralelo, cada um com o seu ganho, captura, IR e nível. Usa **Add amp** / **Expand to 3** e escolhe o amp ativo no seletor por cima do painel.
+- **Controlos de amp a sério** — `Gain`, `Bass`, `Middle`, `Treble`, `Presence` e `Master` em seis knobs físicos. Os cortes e reforços desenham o arco a partir das 12 horas (duplo clique repõe o valor).
+- **Capturas NAM** — importa `.nam`, `.json` ou `.aidax`, ou arrasta ficheiros para a janela. Arquivos `.zip` com várias capturas abrem um seletor para escolheres a que queres carregar. A biblioteca de capturas fica disponível em **Browse models**.
+- **Cabinet e microfones** — carrega IRs `.wav` (também por drag & drop), escolhe a resposta de cabinet e usa o **MicSim** com dois microfones: posição, ângulo, distância, mistura e fase.
+- **Pedais** — biblioteca sempre visível na página **Effects**, organizada em Dynamics, Drive, Mod, Time, EQ, Gates e Captures. Cada pedal expõe os controlos reais do motor (Drive, Fuzz, Delay, Reverb, ConvoReverb, Chorus, Flanger, Phaser, Tremolo, Compressor, PitchShift, Octave, EQ-7, BEQ-7, Wah, AutoWah, Boost, gates…). Podes pôr pedais antes dos amps, em cada lane ou na saída partilhada.
+- **Presets e snapshots** — 23 presets de fábrica originais mais os teus (guardar, guardar como, duplicar, renomear, apagar) e 5 slots de snapshots com pré-visualização e **Save & Play**.
+- **Afinador, MIDI e áudio** — página **Tuner**, mapeamento de CC MIDI, e configuração de áudio com driver (ASIO, WASAPI, JACK ou relógio interno), dispositivo, sample rate, buffer, modo de entrada, oversampling 1×/2×/4× e trim de entrada.
+
+![Dois amplificadores em paralelo com pedais antes e depois](docs/screenshots/parallel.png)
+
+## Instalação
+
+1. Abre a página de **[Releases](https://gitlab.com/pedrosousa-dev13/pessoal/pestal/-/releases/latest)** e descarrega `PeStal-Setup.exe`.
+2. Executa o instalador. A instalação é por utilizador (fica em `%LOCALAPPDATA%\PeStal`), cria atalhos no Ambiente de Trabalho e no Menu Iniciar e não precisa de permissões de administrador.
+3. O instalador não é assinado, por isso o Windows pode mostrar o aviso do SmartScreen na primeira vez: escolhe **Mais informações** → **Executar mesmo assim**.
+
+Também podes descarregar o `PeStal.msi` diretamente na mesma release.
+
+## Primeiros passos
+
+1. Abre o PeStal e vai a **Audio** para escolher o driver, o dispositivo, o sample rate e o buffer (o PeStal arranca com o relógio interno se não houver dispositivo).
+2. Em **AMP**, carrega uma captura NAM em **Browse models** (ou arrasta um `.nam` / `.zip` para a janela).
+3. Em **CABINET**, carrega um `.wav` de resposta de impulso e ajusta os microfones.
+4. Em **EFFECTS**, escolhe o destino e adiciona pedais da biblioteca; no dock podes arrastá-los para mudar a ordem.
+5. Guarda o teu som com **Save** (ou **Save as…**) e usa os **Snapshots** para guardar variações rápidas.
+
+## Compilar a partir do código
+
+Pré-requisitos: Windows 10/11 x64, [.NET 10 SDK](https://dotnet.microsoft.com/download), CMake + Visual Studio 2022 com a carga de trabalho **Desktop development with C++**, e Python 3 (testes e instalador).
+
+```powershell
+# 1. Motor nativo (stompbox-capi.dll)
+cmake -S Stompbox -B Stompbox/build
+cmake --build Stompbox/build --config Release --parallel
+
+# 2. Aplicação
+dotnet build PeStalUI/PeStalUI.csproj -c Release
+dotnet run --project PeStalUI/PeStalUI.csproj -c Release
+```
+
+O `StompboxAPI.csproj` copia automaticamente `Stompbox/build/stompbox-capi/Release/stompbox-capi.dll` para junto do `PeStal.exe`.
+
+Para gerar o instalador completo (`PeStal.msi` + `PeStal-Setup.exe`, com testes, publish self-contained e WiX v4):
+
+```powershell
+python PeStalUI/Installer/release.py
+```
+
+## Testes
+
+```powershell
+python -m unittest discover -s PeStalUI/Tests
+```
+
+Os testes de `PeStalUI/Tests` verificam os contratos da interface (layout, rotas, presets, parâmetros). O harness nativo em `Spikes/InterfaceTests` corre o motor real sem hardware de áudio e é executado pelo `release.py`.
+
+## Estrutura do repositório
 
 ```
-cd existing_repo
-git remote add origin https://gitlab.com/pedrosousa-dev13/pessoal/pestal.git
-git branch -M main
-git push -uf origin main
+PeStalUI/            aplicação Avalonia (.NET 10)
+  Assets/            ícone, arte e os 23 presets de fábrica
+  Controls/          knobs, faceplates, painel de routing, espectro
+  Services/          motor (EngineService), áudio, presets, snapshots, importação
+  ViewModels/ Views/ ecrãs e lógica de apresentação
+  Tests/             testes de contrato da interface
+  Installer/         fontes WiX (PeStal.wxs, Setup.wxs) e release.py
+Stompbox/            fork do motor Stompbox (C++ + StompboxAPI em C#)
+Spikes/              harness de integração e testes das várias fases
+docs/screenshots/    imagens usadas neste README
 ```
 
-## Integrate with your tools
+## Créditos e licença
 
-* [Set up project integrations](https://gitlab.com/pedrosousa-dev13/pessoal/pestal/-/settings/integrations)
+- **Stompbox** — motor de guitarra de [Mike Oliphant](https://github.com/mikeoliphant/Stompbox), licenciado em GPL-3.0. Este repositório inclui um fork com alterações próprias: amplificadores em paralelo (cadeias `Split`/`Branch`), plugin `AmpTone` (Bass/Middle/Treble/Presence), `MicSim`, host `VstHost`, remoção do limite de 2048 amostras nas IRs de cabinet, entre outras.
+- **NeuralAudio** — capturas NAM, licença MIT. Avisos de terceiros em `Stompbox/THIRD-PARTY-NOTICES.txt` e `Stompbox/Dependencies/NeuralAudio/THIRD-PARTY-NOTICES.txt`.
+- **Avalonia**, **AudioIOSharp** e restantes dependências mantêm as suas próprias licenças.
 
-## Collaborate with your team
+O PeStal é distribuído sob **GPL-3.0** (ver [`LICENSE`](LICENSE)), por incorporar o motor Stompbox.
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+---
 
-## Test and Deploy
-
-Use the built-in continuous integration in GitLab.
-
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
-
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+Feito por **Pedro Sousa**.

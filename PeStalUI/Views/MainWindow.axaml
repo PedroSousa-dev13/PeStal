@@ -1,0 +1,1038 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:util="using:PeStalUI.Utilities"
+        xmlns:ctrl="using:PeStalUI.Controls"
+        x:Class="PeStalUI.Views.MainWindow"
+        Classes="app-window"
+        Width="1320" Height="780" MinWidth="980" MinHeight="560" FontFamily="Segoe UI"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource PestalBg}"
+        Title="PeStal · Guitar Rig"
+        DragDrop.AllowDrop="True"
+        DragDrop.DragOver="Window_DragOver"
+        DragDrop.DragLeave="Window_DragLeave"
+        DragDrop.Drop="Window_Drop">
+
+	<Window.Resources>
+		<!-- One engine parameter: compact knob, choice or switch, generated from the schema -->
+		<DataTemplate x:Key="ParameterTemplate">
+			<StackPanel Orientation="Vertical" Spacing="2" Margin="0,0,6,4" MinWidth="88">
+				<ctrl:Knob IsVisible="{Binding IsKnob}" Width="80" Height="98"
+						   NormalizedValue="{Binding NormalizedValue, Mode=TwoWay}"
+						   DefaultValue="{Binding DefaultNormalizedValue}"
+						   Label="{Binding Name}" AutomationProperties.Name="{Binding Name}"
+						   IsReadOnly="{Binding IsOutput}"
+						   ToolTip.Tip="{Binding Description}" />
+
+				<StackPanel IsVisible="{Binding IsChoice}" Spacing="3" MinWidth="150" VerticalAlignment="Center">
+					<TextBlock Text="{Binding Name}" FontSize="10" FontWeight="SemiBold" LetterSpacing="1"
+							   Foreground="{StaticResource PestalTextDim}" />
+					<ComboBox ItemsSource="{Binding ChoiceValues}"
+							  SelectedItem="{Binding SelectedChoice, Mode=TwoWay}"
+							  PlaceholderText="Select…"
+							  Width="220" MinHeight="28" FontSize="12" HorizontalAlignment="Left"
+							  AutomationProperties.Name="{Binding Name}"
+							  ToolTip.Tip="{Binding Description}" />
+				</StackPanel>
+
+				<StackPanel IsVisible="{Binding IsBool}" Spacing="3" VerticalAlignment="Center">
+					<ToggleButton Classes="pestal-switch" Content="{Binding Name}" IsChecked="{Binding BoolValue, Mode=TwoWay}" HorizontalAlignment="Left"
+								  Padding="10,5" FontSize="10" AutomationProperties.Name="{Binding Name}"
+								  ToolTip.Tip="{Binding Description}" />
+				</StackPanel>
+			</StackPanel>
+		</DataTemplate>
+
+        <DataTemplate x:Key="DialTemplate">
+            <Grid HorizontalAlignment="Center">
+                <ctrl:Knob Width="94" Classes="dial" IsReadOnly="{Binding IsOutput}" Label="{Binding Name}" IsVisible="{Binding IsKnob}"
+                           NormalizedValue="{Binding NormalizedValue, Mode=TwoWay}"
+                           DefaultValue="{Binding DefaultNormalizedValue}" AutomationProperties.Name="{Binding Name}"
+                           ToolTip.Tip="{Binding Description}" />
+                <ContentControl IsVisible="{Binding !IsKnob}" Content="{Binding}" ContentTemplate="{StaticResource ParameterTemplate}" />
+            </Grid>
+        </DataTemplate>
+
+		<!-- Live module controls, shared by every stage of the rig. Header row: name + category + bypass switch.
+		     The parameter cluster is centred inside the card so wide cards never look like empty shelves. -->
+		<DataTemplate x:Key="PluginDeckTemplate">
+			<StackPanel Classes="module-stack">
+				<Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+					<StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+						<TextBlock Text="{Binding PedalTitle}" MaxWidth="300" ToolTip.Tip="{Binding PedalTitle}" FontSize="22" FontWeight="SemiBold"
+								   Foreground="{StaticResource PestalText}" TextTrimming="CharacterEllipsis" />
+						<TextBlock Text="{Binding Category}" Classes="caption" FontSize="10" VerticalAlignment="Center"
+								   IsVisible="{Binding ShowCategory}" />
+					</StackPanel>
+					<ToggleButton Grid.Column="1" Classes="pestal-switch" IsChecked="{Binding Enabled, Mode=TwoWay}"
+								  AutomationProperties.Name="Module enabled" ToolTip.Tip="Enable or bypass this module"
+								  Padding="12,5" FontSize="12" VerticalAlignment="Center">
+						<StackPanel Orientation="Horizontal" Spacing="6">
+							<Ellipse Width="6" Height="6" VerticalAlignment="Center"
+									 Fill="{Binding $parent[ToggleButton].IsChecked, Converter={x:Static util:BoolToLedBrushConverter.Instance}}" />
+							<TextBlock Text="{Binding PowerLabel}" />
+						</StackPanel>
+					</ToggleButton>
+				</Grid>
+				<Border Height="1" Background="{StaticResource PestalBorder}" />
+				<ItemsControl ItemsSource="{Binding BasicParameters}" IsVisible="{Binding IsGraphicPedal}" HorizontalAlignment="Stretch">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Spacing="3">
+                                <TextBlock Classes="legend" Text="{Binding Name}" HorizontalAlignment="Center" />
+                                <Grid>
+                                    <Border Background="#88888A" Height="1" Margin="4,0" VerticalAlignment="Center" />
+                                    <Slider Classes="eq-band" Orientation="Vertical" HorizontalAlignment="Center"
+                                            Minimum="0" Maximum="1" SmallChange="0.01" LargeChange="0.05"
+                                            Value="{Binding NormalizedValue, Mode=TwoWay}" AutomationProperties.Name="{Binding Name}"
+                                            DoubleTapped="EqBand_Reset" ToolTip.Tip="Double-click to reset to zero" />
+                                </Grid>
+                                <TextBlock Text="{Binding DisplayValue}" FontFamily="Consolas" FontSize="11" Foreground="White" HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ItemsControl ItemsSource="{Binding BasicParameters}" IsVisible="{Binding !IsGraphicPedal}" ItemTemplate="{StaticResource DialTemplate}"
+							  HorizontalAlignment="Center">
+					<ItemsControl.ItemsPanel>
+						<ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+					</ItemsControl.ItemsPanel>
+				</ItemsControl>
+				<StackPanel IsVisible="{Binding HasAdvanced}" Spacing="4" HorizontalAlignment="Center">
+					<ToggleButton Classes="pestal-switch" Content="Advanced controls" IsChecked="{Binding ShowAdvanced, Mode=TwoWay}"
+								  Padding="9,4" FontSize="10" HorizontalAlignment="Center" />
+					<ItemsControl IsVisible="{Binding ShowAdvanced}" ItemsSource="{Binding AdvancedParameters}"
+								  ItemTemplate="{StaticResource ParameterTemplate}" HorizontalAlignment="Center">
+						<ItemsControl.ItemsPanel>
+							<ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+						</ItemsControl.ItemsPanel>
+					</ItemsControl>
+				</StackPanel>
+			</StackPanel>
+		</DataTemplate>
+
+		<!-- A rig block as a hardware tile on the signal chain: icon, name, type caption, bypass LED.
+		     Click opens the block, drag reorders it; the ‹ › × controls appear on hover. -->
+		<DataTemplate x:Key="RigChipTemplate">
+			<Border Classes="chain-chip" Focusable="True" KeyDown="RigChip_KeyDown" AutomationProperties.Name="{Binding Title}" Classes.active="{Binding IsSelected}" ToolTip.Tip="{Binding Title}"
+					PointerPressed="RigChip_PointerPressed" PointerMoved="RigChip_PointerMoved"
+					PointerReleased="RigChip_PointerReleased" PointerCaptureLost="RigChip_PointerCaptureLost">
+				<Grid RowDefinitions="*,Auto">
+                    <Grid ColumnDefinitions="44,*,12,90,132,26" ColumnSpacing="6" Grid.RowSpan="2" Margin="6,0"
+                          IsVisible="{Binding IsAmp}">
+                        <Border Background="#080809" BorderBrush="#777477" BorderThickness="1" CornerRadius="2" Height="26">
+                            <Grid RowDefinitions="*,7">
+                                <Image Source="/Assets/Grille.png" Stretch="Uniform" />
+                                <Border Grid.Row="1" Background="#464548">
+                                    <StackPanel Orientation="Horizontal" Spacing="3" HorizontalAlignment="Center">
+                                        <Ellipse Width="4" Height="4" Fill="#FF3942" />
+                                        <Ellipse Width="4" Height="4" Fill="#DCDCDD" />
+                                        <Ellipse Width="4" Height="4" Fill="#DCDCDD" />
+                                        <Ellipse Width="4" Height="4" Fill="#DCDCDD" />
+                                        <Ellipse Width="4" Height="4" Fill="#DCDCDD" />
+                                        <Ellipse Width="4" Height="4" Fill="#DCDCDD" />
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" ToolTip.Tip="{Binding Unit.CaptureName}">
+                            <TextBlock Text="{Binding Title}" FontWeight="Bold" FontSize="12" Foreground="White" />
+                            <TextBlock Text="{Binding Unit.CaptureName}" IsVisible="{Binding Unit.HasCapture}"
+                                       TextTrimming="CharacterEllipsis" Foreground="#C6C6C9" FontSize="11" />
+                            <TextBlock Text="Choose model" IsVisible="{Binding !Unit.HasCapture}" Foreground="#C6C6C9" FontSize="11" />
+                        </StackPanel>
+                        <Path Grid.Column="2" Data="M0,4 H10 M6,0 L10,4 6,8" Stroke="#EF555E" StrokeThickness="1.5" VerticalAlignment="Center" />
+                        <Button Grid.Column="3" Classes="utility" Padding="4,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                Command="{Binding DataContext.OpenBranchCabCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                CommandParameter="{Binding}" ToolTip.Tip="Open this amp’s cabinet" AutomationProperties.Name="Edit branch cabinet">
+                            <Grid ColumnDefinitions="26,*" ColumnSpacing="7">
+                                <Border BorderBrush="#98989B" BorderThickness="1" Background="#0D0D10" CornerRadius="2" Width="26" Height="26">
+                                    <UniformGrid Rows="2" Columns="2">
+                                        <Ellipse Margin="1" Fill="#343336" Stroke="#97969A" />
+                                        <Ellipse Margin="1" Fill="#343336" Stroke="#97969A" />
+                                        <Ellipse Margin="1" Fill="#343336" Stroke="#97969A" />
+                                        <Ellipse Margin="1" Fill="#343336" Stroke="#97969A" />
+                                    </UniformGrid>
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="CAB" FontSize="11" FontWeight="Bold" />
+                                    <TextBlock FontSize="11" Text="{Binding Unit.IrName}" TextTrimming="CharacterEllipsis" IsVisible="{Binding Unit.HasIr}" />
+                                    <TextBlock FontSize="11" Text="No IR" IsVisible="{Binding !Unit.HasIr}" />
+                                </StackPanel>
+                            </Grid>
+                        </Button>
+                        <Grid Grid.Column="4" ColumnDefinitions="*,57" IsVisible="{Binding Unit.HasLevel}" VerticalAlignment="Center">
+                            <Viewbox Height="28" Stretch="Uniform">
+                                <Slider Width="145" Height="48" Minimum="0" Maximum="1" SmallChange="0.01" LargeChange="0.05"
+                                    Value="{Binding Unit.Level.NormalizedValue, Mode=TwoWay}" AutomationProperties.Name="{Binding Unit.LevelLabel}"
+                                    ToolTip.Tip="Blend this amp into the mix" />
+                            </Viewbox>
+                            <TextBlock Grid.Column="1" Text="{Binding Unit.Level.DisplayValue}" HorizontalAlignment="Center" FontFamily="Consolas"
+                                       VerticalAlignment="Center" FontSize="11" Foreground="White" />
+                        </Grid>
+                        <Button Grid.Column="5" Classes="chip-icon" Content="⋯" Padding="0" Width="26" Height="24"
+                                IsVisible="{Binding CanRemove}" AutomationProperties.Name="Amp actions" ToolTip.Tip="Remove this amp (amps are fixed in the chain)">
+                            <Button.Flyout>
+                                <MenuFlyout Placement="TopEdgeAlignedRight">
+                                    <MenuItem Header="Remove amp" Command="{Binding Owner.RemoveBlockCommand}"
+                                              CommandParameter="{Binding}" IsVisible="{Binding CanRemove}" />
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                    </Grid>
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="7" IsVisible="{Binding IsFx}" Margin="6,0">
+                        <!-- Effect: a stompbox with three knobs and a footswitch -->
+						<Grid IsVisible="{Binding IsFx}" Width="22" Height="22" VerticalAlignment="Center">
+							<Border CornerRadius="4" Background="#1F1F22" BorderBrush="{Binding BackgroundColor, Converter={x:Static util:StringToBrushConverter.Instance}}" BorderThickness="1" />
+							<StackPanel Orientation="Horizontal" Spacing="1.5" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,3.5,0,0">
+								<Ellipse Width="3.5" Height="3.5" Fill="#DDDDE0" />
+								<Ellipse Width="3.5" Height="3.5" Fill="#DDDDE0" />
+								<Ellipse Width="3.5" Height="3.5" Fill="#DDDDE0" />
+							</StackPanel>
+							<Ellipse Width="5" Height="5" Fill="#939396" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,3.5" />
+						</Grid>
+						<TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="12" FontWeight="SemiBold"
+								   Foreground="{StaticResource PestalText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+						<ToggleButton Grid.Column="2" Classes="pestal-led" IsChecked="{Binding Enabled, Mode=TwoWay}" IsVisible="{Binding IsFx}"
+									  AutomationProperties.Name="Effect enabled" ToolTip.Tip="Enable or bypass effect" VerticalAlignment="Center" />
+					</Grid>
+					<TextBlock Grid.Row="1" Margin="9,0" Classes.effect="{Binding IsFx}" Classes="block-kind" Text="{Binding KindLabel}" Height="20" VerticalAlignment="Center" Padding="0,4" FontSize="9" FontWeight="SemiBold" LetterSpacing="1.4"
+							   Foreground="{StaticResource PestalTextDim}" />
+					<StackPanel Classes="chip-actions" Classes.effect="{Binding IsFx}" Orientation="Horizontal" Spacing="3" Grid.Row="1" Height="20"
+								VerticalAlignment="Center">
+						<Border Background="#101012" CornerRadius="3" Padding="1">
+							<StackPanel Orientation="Horizontal" Spacing="2">
+								<Button Classes="chip-icon" Width="26" Height="18" FontSize="14" Padding="0" Content="‹" AutomationProperties.Name="Move block left"
+										IsVisible="{Binding IsFx}"
+										Command="{Binding DataContext.MoveBlockLeftCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+										CommandParameter="{Binding}" IsEnabled="{Binding CanMoveLeft}" ToolTip.Tip="Move left" />
+								<Button Classes="chip-icon" Width="26" Height="18" FontSize="14" Padding="0" Content="›" AutomationProperties.Name="Move block right"
+										IsVisible="{Binding IsFx}"
+										Command="{Binding DataContext.MoveBlockRightCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+										CommandParameter="{Binding}" IsEnabled="{Binding CanMoveRight}" ToolTip.Tip="Move right" />
+								<Button Classes="chip-icon" Width="26" Height="18" FontSize="14" Padding="0" Content="×" AutomationProperties.Name="Remove block" IsVisible="{Binding CanRemove}"
+										Command="{Binding DataContext.RemoveBlockCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+										CommandParameter="{Binding}" ToolTip.Tip="Remove from chain" />
+							</StackPanel>
+						</Border>
+					</StackPanel>
+				</Grid>
+			</Border>
+		</DataTemplate>
+
+	</Window.Resources>
+
+<Grid RowDefinitions="Auto,Auto,*,Auto,Auto,Auto">
+    <!-- Top navigation: compact, horizontal, original PeStal identity; utilities on the right -->
+    <Border Grid.Row="0" Background="{StaticResource PestalSurface}" BorderBrush="{StaticResource PestalBorder}"
+            BorderThickness="0,0,0,1" Padding="18,0">
+        <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="28">
+
+            <Viewbox Width="114" Height="36" VerticalAlignment="Center" AutomationProperties.Name="PeStal">
+                <Path Stroke="#161619" StrokeThickness="0.65" Data="M0,0 L37,7 33,28 17,34 12,52 8,12 Z M15,13 L17,25 25,21 26,15 Z
+                    M40,7 H67 L62,15 H47 L46,20 H59 L56,27 H45 L44,33 H60 L62,40 32,45 Z
+                    M70,7 H94 L90,15 H73 L72,19 90,24 86,42 62,39 59,31 79,34 80,29 62,24 64,13 Z
+                    M97,7 H128 L123,15 H113 L104,49 101,15 H94 Z
+                    M131,7 L147,5 151,43 141,40 140,32 H127 L124,40 112,42 Z M137,14 L130,25 139,24 Z
+                    M150,5 L168,0 161,12 163,33 182,28 167,52 167,42 154,40 Z">
+                    <Path.Fill>
+                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                            <GradientStop Offset="0" Color="White" />
+                            <GradientStop Offset=".47" Color="#F2F1EE" />
+                            <GradientStop Offset=".51" Color="#969698" />
+                            <GradientStop Offset=".82" Color="#EFEFEE" />
+                            <GradientStop Offset="1" Color="#9E9999" />
+                        </LinearGradientBrush>
+                    </Path.Fill>
+                </Path>
+            </Viewbox>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                <Button Classes="nav" Classes.active="{Binding IsAmpTab}" Command="{Binding SelectTabCommand}" CommandParameter="amp"
+                        AutomationProperties.Name="Amp" Padding="13,6">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Path Width="16" Height="16" Stretch="Uniform" Stroke="{Binding $parent[Button].Foreground}" StrokeJoin="Round" StrokeThickness="1.5" Data="M1,3 H19 V17 H1 Z M2,10 H18 M5,6 L5,7 M9,6 L9,7 M13,6 L13,7 M6,13 H14" VerticalAlignment="Center" />
+                        <TextBlock Text="AMP" LetterSpacing="1.1" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="nav" Classes.active="{Binding IsCabTab}" Command="{Binding SelectTabCommand}" CommandParameter="cab"
+                        AutomationProperties.Name="Cabinet" Padding="13,6">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Path Width="16" Height="16" Stretch="Uniform" Stroke="{Binding $parent[Button].Foreground}" StrokeJoin="Round" StrokeThickness="1.5" Data="M2,1 H18 V19 H2 Z M10,4 A6,6 0 1 1 9.99,4 M10,8 A2,2 0 1 1 9.99,8" VerticalAlignment="Center" />
+                        <TextBlock Text="CABINET" LetterSpacing="1.1" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="nav" Classes.active="{Binding IsFxTab}" Command="{Binding SelectTabCommand}" CommandParameter="fx"
+                        AutomationProperties.Name="Effects" Padding="13,6">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Path Width="16" Height="16" Stretch="Uniform" Stroke="{Binding $parent[Button].Foreground}" StrokeJoin="Round" StrokeThickness="1.5" Data="M3,0 V4 M3,10 V20 M10,0 V11 M10,17 V20 M17,0 V6 M17,12 V20 M3,4 A3,3 0 1 0 3.01,4 M10,11 A3,3 0 1 0 10.01,11 M17,6 A3,3 0 1 0 17.01,6" VerticalAlignment="Center" />
+                        <TextBlock Text="EFFECTS" LetterSpacing="1.1" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="nav" Classes.active="{Binding IsTunerTab}" Command="{Binding SelectTabCommand}" CommandParameter="tuner"
+                        AutomationProperties.Name="Tuner" Padding="13,6">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Path Width="16" Height="16" Stretch="Uniform" Stroke="{Binding $parent[Button].Foreground}" StrokeJoin="Round" StrokeThickness="1.5" Data="M2,16 A9,9 0 1 1 18,16 M10,15 L14,6 M10,14 A2,2 0 1 1 9.99,14" VerticalAlignment="Center" />
+                        <TextBlock Text="TUNER" LetterSpacing="1.1" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+            <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
+                <Button Classes="utility" Content="Import" ToolTip.Tip="Add pedals or load an amp and cabinet">
+                    <Button.Flyout>
+                        <MenuFlyout>
+                            <MenuItem Header="Add pedals..." Click="ImportPedals_Click" />
+                            <MenuItem Header="Load amp or cabinet..." Click="ImportAsset_Click" />
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+                <Button Classes="utility" Content="Audio" Command="{Binding OpenAudioSettingsCommand}"
+                        ToolTip.Tip="Audio device settings and input calibration (Ctrl+,)" />
+                <Button Classes="utility" Content="MIDI" Command="{Binding OpenMidiMapCommand}"
+                        ToolTip.Tip="MIDI controller mapping" />
+                <Button Classes="utility" Content="Help" Command="{Binding ShowHelpCommand}"
+                        ToolTip.Tip="Help and keyboard shortcuts (F1)" />
+                <Button Classes="utility" Content="Rescan" Command="{Binding RescanFilesCommand}"
+                        ToolTip.Tip="Rescan the NAM and impulse response folders" />
+            </StackPanel>
+        </Grid>
+    </Border>
+
+    <!-- Performance strip: one preset workflow on the left, audio status chips on the right -->
+    <Border Grid.Row="1" Classes="presets" Background="{StaticResource PestalSurface}" BorderBrush="{StaticResource PestalBorder}"
+            BorderThickness="0,0,0,1">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <TextBlock Text="PRESET" Classes="caption" Margin="4,0,6,0" />
+                <Button Classes="pestal-ghost" Content="‹" Width="30" Height="30" Padding="0" FontSize="19"
+                        Command="{Binding PrevPresetCommand}" AutomationProperties.Name="Previous preset" ToolTip.Tip="Previous preset" />
+                <Button x:Name="PresetPicker" Classes="pestal-ghost" Width="238" Height="32" Padding="10,3"
+                        HorizontalContentAlignment="Stretch" AutomationProperties.Name="Browse presets" ToolTip.Tip="Browse and search presets (Ctrl+F)">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding PresetTitle}" ToolTip.Tip="{Binding SelectedPreset}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" FontSize="13" />
+                        <Path Grid.Column="1" Data="M0 0 L5 5 L10 0" Stroke="#D2D2D5" StrokeThickness="1.5" VerticalAlignment="Center" />
+                    </Grid>
+                    <Button.Flyout>
+                        <Flyout Placement="BottomEdgeAlignedLeft" Opened="PresetBrowser_Opened" Closed="PresetBrowser_Closed">
+                            <Grid Width="444" RowDefinitions="Auto,Auto,*" RowSpacing="10">
+                                <TextBox x:Name="PresetSearchBox" Classes="search" Watermark="Search all presets…" KeyDown="PresetSearch_KeyDown"
+                                         Text="{Binding PresetSearch, Mode=TwoWay}" AutomationProperties.Name="Search presets" />
+                                <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="10">
+                                    <TextBlock Classes="legend" Text="MY PRESETS" />
+                                    <TextBlock Classes="legend" Text="FACTORY" Grid.Column="1" />
+                                </Grid>
+                                <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="10" Height="240">
+                                    <ListBox ItemsSource="{Binding FilteredPresets}" SelectionChanged="PresetChosen" AutomationProperties.Name="My presets" />
+                                    <ListBox Grid.Column="1" ItemsSource="{Binding FactoryPresets}" Tag="SelectedFactoryPreset" SelectionChanged="PresetChosen" AutomationProperties.Name="Factory presets" />
+                                    <TextBlock IsVisible="{Binding !FilteredPresets.Count}" Text="No presets found" Classes="page-subtitle" Margin="10" />
+                                    <TextBlock Grid.Column="1" IsVisible="{Binding !FactoryPresets.Count}" Text="No presets found" Classes="page-subtitle" Margin="10" />
+                                </Grid>
+                            </Grid>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
+                <Button Classes="pestal-ghost" Content="›" Width="30" Height="30" Padding="0" FontSize="19"
+                        Command="{Binding NextPresetCommand}" AutomationProperties.Name="Next preset" ToolTip.Tip="Next preset" />
+                <Border Width="1" Height="20" Background="{StaticResource PestalBorder}" Margin="5,0" />
+                <Button Classes="pestal-accent" Content="Save" Command="{Binding SavePresetCommand}" Padding="18,5" FontSize="12" Height="30" ToolTip.Tip="Save (Ctrl+S)" />
+                <Button Classes="pestal-ghost" Content="⋯" Padding="8,3" Height="30" FontSize="16" AutomationProperties.Name="More preset actions"
+                        ToolTip.Tip="Save as, duplicate, rename or delete the preset">
+                    <Button.Flyout>
+                        <MenuFlyout Placement="BottomEdgeAlignedRight">
+                            <MenuItem Header="Save as…" Command="{Binding SaveAsPresetCommand}" HotKey="Ctrl+Shift+S" />
+                            <MenuItem Header="Duplicate" Command="{Binding DuplicatePresetCommand}" HotKey="Ctrl+D" />
+                            <MenuItem Header="Rename" Command="{Binding RenamePresetCommand}" HotKey="F2" />
+                            <Separator />
+                            <MenuItem Header="Delete preset" Command="{Binding DeletePresetCommand}" />
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                <Button Classes="pestal-ghost" Content="{Binding InputModeChip}" FontSize="11" Padding="8,4" ToolTip.Tip="Use input 1 or mix inputs 1 and 2 into the mono rig">
+                    <Button.Flyout>
+                        <MenuFlyout Placement="BottomEdgeAlignedRight">
+                            <MenuItem Header="Mono" Command="{Binding SetInputModeCommand}" CommandParameter="mono" />
+                            <MenuItem Header="Stereo input (mix to mono)" Command="{Binding SetInputModeCommand}" CommandParameter="stereo" />
+                            <Separator />
+                            <MenuItem Header="Audio settings…" Command="{Binding OpenAudioSettingsCommand}" />
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+                <Button Classes="pestal-ghost" Content="{Binding OversamplingChip}" FontSize="11" Padding="8,4" ToolTip.Tip="Engine oversampling">
+                    <Button.Flyout>
+                        <MenuFlyout Placement="BottomEdgeAlignedRight">
+                            <MenuItem Header="Off (1×)" Command="{Binding SetOversamplingCommand}" CommandParameter="1" />
+                            <MenuItem Header="2×" Command="{Binding SetOversamplingCommand}" CommandParameter="2" />
+                            <MenuItem Header="4×" Command="{Binding SetOversamplingCommand}" CommandParameter="4" />
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+                <TextBlock Text="{Binding TrimLabel}" FontSize="11" LetterSpacing="0.3" Classes="caption"
+                           Classes.calibrated="{Binding IsCalibrated}" ToolTip.Tip="Input trim · Adjust in Audio" Margin="4,0,0,0" />
+            </StackPanel>
+        </Grid>
+    </Border>
+
+    <Grid Grid.Row="2">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <Grid MinHeight="{Binding $parent[ScrollViewer].Bounds.Height}">
+<!-- ============================== AMP ============================== -->
+                <Grid x:Name="AmpTabPanel" Classes="tab-panel" RowDefinitions="Auto,*"
+                          Opacity="{Binding IsAmpTab, Converter={x:Static util:BoolToOpacityConverter.Instance}}"
+                          IsVisible="{Binding IsAmpTab}">
+
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="20">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="AMPLIFIER" Classes="workspace-title" />
+                            <TextBlock Text="{Binding AmpRouting}" MaxWidth="202" Classes="page-subtitle section-label" />
+                        </StackPanel>
+                        <ItemsControl Grid.Column="1" ItemsSource="{Binding Amps}" IsVisible="{Binding HasMultipleAmps}" VerticalAlignment="Center">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Classes="segment head-selector" Classes.active="{Binding IsSelected}"
+                                            Command="{Binding DataContext.SelectAmpCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding Slot}" AutomationProperties.Name="{Binding Label}"
+                                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="3,0"
+                                            ToolTip.Tip="{Binding CaptureName}">
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                            <TextBlock Text="{Binding Label}" Classes="legend" />
+                                            <TextBlock Grid.Column="1" Text="{Binding CaptureName}" TextTrimming="CharacterEllipsis"
+                                                       Foreground="#C5C5C9" FontSize="12" IsVisible="{Binding HasCapture}" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Name}" Foreground="#C5C5C9" FontSize="12" IsVisible="{Binding !HasCapture}" />
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <Button Classes="pestal-ghost" Content="Snapshots ▾" ToolTip.Tip="Preview or store a rig snapshot">
+                                <Button.Flyout>
+                                    <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                        <MenuItem Header="Preview slot 1" Command="{Binding PreviewSnapshotCommand}" CommandParameter="1" />
+                                        <MenuItem Header="Preview slot 2" Command="{Binding PreviewSnapshotCommand}" CommandParameter="2" />
+                                        <MenuItem Header="Preview slot 3" Command="{Binding PreviewSnapshotCommand}" CommandParameter="3" />
+                                        <MenuItem Header="Preview slot 4" Command="{Binding PreviewSnapshotCommand}" CommandParameter="4" />
+                                        <MenuItem Header="Preview slot 5" Command="{Binding PreviewSnapshotCommand}" CommandParameter="5" />
+                                        <Separator />
+                                        <MenuItem Header="Store snapshot" IsEnabled="{Binding !IsPreviewing}">
+                                            <MenuItem Header="Store in slot 1" Command="{Binding StoreSnapshotCommand}" CommandParameter="1" />
+                                            <MenuItem Header="Store in slot 2" Command="{Binding StoreSnapshotCommand}" CommandParameter="2" />
+                                            <MenuItem Header="Store in slot 3" Command="{Binding StoreSnapshotCommand}" CommandParameter="3" />
+                                            <MenuItem Header="Store in slot 4" Command="{Binding StoreSnapshotCommand}" CommandParameter="4" />
+                                            <MenuItem Header="Store in slot 5" Command="{Binding StoreSnapshotCommand}" CommandParameter="5" />
+                                        </MenuItem>
+                                    </MenuFlyout>
+                                </Button.Flyout>
+                            </Button>
+                            <Button Classes="pestal-ghost" Content="Expand to 3" Command="{Binding TripleAmpCommand}"
+                                    IsVisible="{Binding CanMakeTriple}" ToolTip.Tip="Add parallel amps until there are three. New lanes start at -10 dB." />
+                            <Button Classes="pestal-ghost" Content="+  Add amp" Command="{Binding AddAmpCommand}"
+                                    IsVisible="{Binding CanAddAmp}" AutomationProperties.Name="Add amp"
+                                    ToolTip.Tip="Add a parallel amp using the capture and cabinet from amp A" />
+                        </StackPanel>
+                    </Grid>
+
+                    <StackPanel Grid.Row="1" Spacing="8" IsVisible="{Binding !HasAnyAmp}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock Text="This rig has no amplifier" Classes="section-title" HorizontalAlignment="Center" />
+                        <TextBlock Text="Choose Add amp, then use Browse models to load a capture." Classes="page-subtitle" />
+                    </StackPanel>
+                    <Border Grid.Row="1" Classes="rack" IsVisible="{Binding HasSelectedAmp}">
+                        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="6">
+                            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="10">
+                                <TextBlock Classes="legend" Text="AMP MODEL" />
+                                <ComboBox Grid.Column="1" ItemsSource="{Binding SelectedAmpCard.Model.AmpChoices}"
+                                          SelectedItem="{Binding SelectedAmpCard.Model.SelectedChoice, Mode=TwoWay}"
+                                          HorizontalAlignment="Stretch" Background="#09090A" Foreground="#FF8387" FontSize="14" FontWeight="SemiBold"
+                                          Classes="model-choice" PlaceholderText="Import or select a NAM capture…" ToolTip.Tip="{Binding SelectedAmpCaptureName}"
+                                          AutomationProperties.Name="Amp model" />
+                                <Button Grid.Column="2" Classes="pestal-ghost" Padding="10,5" Content="Browse models" Command="{Binding OpenCaptureLibraryCommand}" />
+                                <ToggleButton Grid.Column="3" Classes="pestal-switch" Padding="10,5" IsVisible="{Binding SelectedAmpCard.HasAdvanced}"
+                                              Content="Advanced" IsChecked="{Binding SelectedAmpCard.ShowAdvanced, Mode=TwoWay}" />
+                                <ToggleButton Grid.Column="4" Classes="pestal-switch" Padding="10,5"
+                                              IsChecked="{Binding SelectedAmpCard.Enabled, Mode=TwoWay}" AutomationProperties.Name="Amp enabled">
+                                    <StackPanel Orientation="Horizontal" Spacing="7">
+                                        <Ellipse Width="7" Height="7" Fill="{Binding SelectedAmpCard.Enabled, Converter={x:Static util:BoolToLedBrushConverter.Instance}}" />
+                                        <TextBlock Text="{Binding SelectedAmpCard.PowerLabel}" />
+                                    </StackPanel>
+                                </ToggleButton>
+                            </Grid>
+                            <Grid Grid.Row="1" RowDefinitions="Auto,*,Auto" RowSpacing="4">
+                                <ctrl:RackVent Height="12" />
+                                <Grid Grid.Row="1" ColumnDefinitions="*,*,*,3.8*,*,*,*" ColumnSpacing="5">
+                                    <Viewbox Grid.Column="3" Classes="grille" Stretch="Uniform" Margin="6,0" VerticalAlignment="Center" MaxHeight="240">
+                                        <Border Width="900" Height="302" Background="#070708" BorderThickness="2" BorderBrush="#525256"
+                                                BoxShadow="0 2 2 0 #707070, 0 -4 4 0 #050505">
+                                            <Image Source="/Assets/Grille.png" Stretch="Uniform" />
+                                        </Border>
+                                    </Viewbox>
+                                    <ctrl:Knob Grid.Column="0" Classes="head-knob" DataContext="{Binding SelectedAmp.Gain}"
+                                               Label="Gain" AutomationProperties.Name="Gain" ToolTip.Tip="Input drive into the NAM capture"
+                                               NormalizedValue="{Binding NormalizedValue, Mode=TwoWay}"
+                                               DefaultValue="{Binding DefaultNormalizedValue}" />
+                                    <ctrl:Knob Grid.Column="1" Classes="head-knob" DataContext="{Binding SelectedAmp.Bass}"
+                                               Label="Bass" AutomationProperties.Name="Bass" ToolTip.Tip="Low end · 180 Hz shelf"
+                                               NormalizedValue="{Binding NormalizedValue, Mode=TwoWay}"
+                                               DefaultValue="{Binding DefaultNormalizedValue}" />
+                                    <ctrl:Knob Grid.Column="2" Classes="head-knob" DataContext="{Binding SelectedAmp.Middle}"
+                                               Label="Middle" AutomationProperties.Name="Middle" ToolTip.Tip="Body and punch · 700 Hz"
+                                               NormalizedValue="{Binding NormalizedValue, Mode=TwoWay}"
+                                               DefaultValue="{Binding DefaultNormalizedValue}" />
+                                    <ctrl:Knob Grid.Column="4" Classes="head-knob" DataContext="{Binding SelectedAmp.Treble}"
+                                               Label="Treble" AutomationProperties.Name="Treble" ToolTip.Tip="Attack and clarity · 2.4 kHz"
+                                               NormalizedValue="{Binding NormalizedValue, Mode=TwoWay}"
+                                               DefaultValue="{Binding DefaultNormalizedValue}" />
+                                    <ctrl:Knob Grid.Column="5" Classes="head-knob" DataContext="{Binding SelectedAmp.Presence}"
+                                               Label="Presence" AutomationProperties.Name="Presence" ToolTip.Tip="High end · 4.4 kHz shelf"
+                                               NormalizedValue="{Binding NormalizedValue, Mode=TwoWay}"
+                                               DefaultValue="{Binding DefaultNormalizedValue}" />
+                                    <ctrl:Knob Grid.Column="6" Classes="head-knob" DataContext="{Binding SelectedAmp.Master}"
+                                               Label="Master" AutomationProperties.Name="Master" ToolTip.Tip="Output volume for this amp. Mix paths with the sliders below."
+                                               NormalizedValue="{Binding NormalizedValue, Mode=TwoWay}"
+                                               DefaultValue="{Binding DefaultNormalizedValue}" />
+                                </Grid>
+                                <Grid Grid.Row="2" ColumnDefinitions="*,Auto,*" ColumnSpacing="14">
+                                    <ctrl:RackVent Height="12" VerticalAlignment="Center" />
+                                    <ToggleButton Grid.Column="1" Classes="pestal-switch" IsVisible="{Binding HasSelectedTone}"
+                                                  IsChecked="{Binding SelectedToneCard.Enabled, Mode=TwoWay}" AutomationProperties.Name="Tone enabled"
+                                                  ToolTip.Tip="Enable or bypass Bass, Middle, Treble and Presence" Padding="12,3">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock Text="TONE" Classes="legend" />
+                                            <TextBlock Text="{Binding SelectedToneCard.PowerLabel}" />
+                                        </StackPanel>
+                                    </ToggleButton>
+                                    <ctrl:RackVent Grid.Column="2" Height="12" VerticalAlignment="Center" />
+                                </Grid>
+                            </Grid>
+                            <ItemsControl Grid.Row="2" HorizontalAlignment="Center" IsVisible="{Binding SelectedAmpCard.ShowAdvanced}"
+                                          ItemsSource="{Binding SelectedAmpCard.AdvancedParameters}" ItemTemplate="{StaticResource ParameterTemplate}">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </Grid>
+                    </Border>
+                    <Border Grid.RowSpan="4" ZIndex="10" IsVisible="{Binding IsFileDragOver}"
+                            Background="#DE0B0B0D" BorderBrush="{StaticResource PestalAccent}" BorderThickness="2"
+                            CornerRadius="3" Margin="6,-4,6,-4" IsHitTestVisible="False">
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+                            <TextBlock Text="DROP TO LOAD" Classes="caption eyebrow" HorizontalAlignment="Center" />
+                            <TextBlock Text="Drop a capture to add an input pedal"
+                                       FontSize="17" Foreground="{StaticResource PestalText}" HorizontalAlignment="Center" />
+                            <TextBlock Text="A WAV adds a reverb pedal. Use Browse models to change the amp model."
+                                       FontSize="12" Foreground="{StaticResource PestalTextDim}" HorizontalAlignment="Center" />
+                            <TextBlock Text="Use Import for amp and cabinet ZIPs."
+                                       FontSize="12" Foreground="{StaticResource PestalTextDim}" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+<!-- ============================== CAB ============================== -->
+                <Grid x:Name="CabTabPanel" Classes="tab-panel" RowDefinitions="Auto,*" RowSpacing="8"
+                          Opacity="{Binding IsCabTab, Converter={x:Static util:BoolToOpacityConverter.Instance}}"
+                          IsVisible="{Binding IsCabTab}">
+
+                    <!-- Page header -->
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <StackPanel Spacing="1" VerticalAlignment="Center">
+                            <TextBlock Text="CABINET" Classes="workspace-title" />
+                            <TextBlock Text="Choose the cabinet response and microphones for this amp." Classes="page-subtitle section-label" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <ItemsControl ItemsSource="{Binding Amps}" IsVisible="{Binding HasMultipleAmps}" VerticalAlignment="Center">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Classes="segment" Classes.active="{Binding IsSelected}" Content="{Binding Label}"
+                                                Command="{Binding DataContext.SelectAmpCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                CommandParameter="{Binding Slot}"
+                                                AutomationProperties.Name="Select amp" ToolTip.Tip="Edit this amp's cabinet response" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding HasMicSim}">
+                                <TextBlock Classes="caption" Text="Both mics" VerticalAlignment="Center" />
+                                <Button Classes="segment" Content="Center" Command="{Binding PositionMicsCommand}" CommandParameter="center" />
+                                <Button Classes="segment" Content="Edge" Command="{Binding PositionMicsCommand}" CommandParameter="edge" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- With a MicSim: speaker pad on the left, cabinet + mic controls on the right -->
+                    <Grid Grid.Row="1" ColumnDefinitions="340,*" ColumnSpacing="12">
+                        <Border Classes="rack speaker">
+                            <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="5">
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="5">
+                                    <TextBlock Text="{Binding MicScopeLabel}" Classes="legend" VerticalAlignment="Center" />
+                                    <ToggleButton Grid.Column="1" IsVisible="{Binding HasMicSim}" Classes="pestal-switch" IsChecked="{Binding MicSimCard.Enabled, Mode=TwoWay}"
+                                                  AutomationProperties.Name="Module enabled" ToolTip.Tip="Enable or bypass MicSim"
+                                                  Padding="7,3" FontSize="10" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal" Spacing="5">
+                                            <Ellipse Width="6" Height="6" VerticalAlignment="Center"
+                                                     Fill="{Binding $parent[ToggleButton].IsChecked, Converter={x:Static util:BoolToLedBrushConverter.Instance}}" />
+                                            <TextBlock Text="{Binding MicSimCard.PowerLabel}" />
+                                        </StackPanel>
+                                    </ToggleButton>
+                                    <Button Grid.Column="2" Classes="pestal-ghost" Content="Remove" Padding="7,2" FontSize="10"
+                                            IsVisible="{Binding HasMicSim}" Command="{Binding RemoveMicSimCommand}"
+                                            AutomationProperties.Name="Remove microphones"
+                                            ToolTip.Tip="Remove the displayed microphones" />
+                                </Grid>
+                                <Viewbox Grid.Row="1" Classes="cone" MinHeight="120" Stretch="Uniform" StretchDirection="Both">
+                                    <ctrl:MicPlacement Width="256" Height="256" HorizontalAlignment="Center"
+                                                   ShowMics="{Binding HasMicSim}" IsHitTestVisible="{Binding HasMicSim}"
+                                                   PositionA="{Binding MicSimCard.MicAPosition.NormalizedValue, Mode=TwoWay}"
+                                                   AngleA="{Binding MicSimCard.MicAAngle.NormalizedValue, Mode=TwoWay}"
+                                                   DistanceA="{Binding MicSimCard.MicADistance.NormalizedValue, Mode=TwoWay}"
+                                                   PositionB="{Binding MicSimCard.MicBPosition.NormalizedValue, Mode=TwoWay}"
+                                                   AngleB="{Binding MicSimCard.MicBAngle.NormalizedValue, Mode=TwoWay}"
+                                                   DistanceB="{Binding MicSimCard.MicBDistance.NormalizedValue, Mode=TwoWay}"
+                                                   AutomationProperties.Name="Mic placement on the speaker"
+                                                   ToolTip.Tip="Drag a mic across the cone — centre is bright, edge is dark. Wheel: distance · Shift+wheel: angle · double-click: reset." />
+                                </Viewbox>
+                                <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" IsVisible="{Binding HasMicSim}">
+                                    <TextBlock Text="MIC A" FontSize="10" FontWeight="SemiBold" LetterSpacing="1.2"
+                                               Foreground="{StaticResource PestalAccent}" VerticalAlignment="Center" />
+                                    <ctrl:Knob Width="76" Classes="blend" Label="BLEND"
+                                               NormalizedValue="{Binding MicSimCard.MicBlend.NormalizedValue, Mode=TwoWay}"
+                                               DefaultValue="{Binding MicSimCard.MicBlend.DefaultNormalizedValue}"
+                                               AutomationProperties.Name="Mic blend"
+                                               ToolTip.Tip="Blend between mic A (left) and mic B (right)" />
+                                    <TextBlock Text="MIC B" FontSize="10" FontWeight="SemiBold" LetterSpacing="1.2"
+                                               Foreground="#7FA9D6" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <TextBlock Grid.Row="3" Classes="page-subtitle mic-help" TextAlignment="Center"
+                                           Text="Center for a brighter tone  ·  Edge for a darker tone" />
+                            </Grid>
+                        </Border>
+
+                        <Grid Grid.Column="1" RowDefinitions="*,1.2*" RowSpacing="8">
+                            <Border Classes="rack">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="18" VerticalAlignment="Center">
+                                    <StackPanel Spacing="10">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Text="CABINET IR" Classes="legend" />
+                                            <ToggleButton Grid.Column="1" Classes="pestal-switch" Padding="10,4" IsVisible="{Binding HasSelectedCab}"
+                                                          IsChecked="{Binding SelectedCabCard.Enabled, Mode=TwoWay}" AutomationProperties.Name="Cabinet enabled">
+                                                <StackPanel Orientation="Horizontal" Spacing="7">
+                                                    <Ellipse Width="7" Height="7" Fill="{Binding SelectedCabCard.Enabled, Converter={x:Static util:BoolToLedBrushConverter.Instance}}" />
+                                                    <TextBlock Text="{Binding SelectedCabCard.PowerLabel}" />
+                                                </StackPanel>
+                                            </ToggleButton>
+                                        </Grid>
+                                        <TextBlock Text="Drop a WAV file or import an impulse response." Classes="page-subtitle" IsVisible="{Binding !SelectedCabCard.HasImpulses}" />
+                                        <ComboBox ItemsSource="{Binding SelectedCabCard.Impulse.ChoiceValues}" IsVisible="{Binding SelectedCabCard.HasImpulses}"
+                                                  SelectedItem="{Binding SelectedCabCard.Impulse.SelectedChoice, Mode=TwoWay}" ToolTip.Tip="{Binding SelectedCabIrName}"
+                                                  PlaceholderText="Choose an impulse response…" AutomationProperties.Name="Cabinet response"
+                                                  HorizontalAlignment="Stretch" FontSize="13" Background="#09090A" />
+                                        <Button Classes="pestal-ghost" Padding="10,5" Content="Import WAV…" Click="ImportIr_Click" />
+                                    </StackPanel>
+                                    <ItemsControl Grid.Column="1" ItemsSource="{Binding SelectedCabCard.CabControls}" ItemTemplate="{StaticResource DialTemplate}">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    </ItemsControl>
+                                </Grid>
+                            </Border>
+                            <Border Grid.Row="1" Classes="rack" IsVisible="{Binding HasMicSim}">
+                                <StackPanel Spacing="10" VerticalAlignment="Center">
+                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="22">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                                <TextBlock Text="MIC A" Classes="legend" Foreground="#FF8387" />
+                                                <ComboBox Grid.Column="1" ItemsSource="{Binding MicSimCard.MicAType.ChoiceValues}"
+                                                          SelectedItem="{Binding MicSimCard.MicAType.SelectedChoice, Mode=TwoWay}"
+                                                          HorizontalAlignment="Stretch" Padding="6,4" FontSize="12" MinHeight="28" AutomationProperties.Name="Mic A type" />
+                                                <ToggleButton Grid.Column="2" Classes="pestal-switch" Content="Ø" FontSize="14" VerticalAlignment="Center"
+                                                              IsChecked="{Binding MicSimCard.MicAPhase.BoolValue, Mode=TwoWay}"
+                                                              Padding="8,4" AutomationProperties.Name="Mic A phase" ToolTip.Tip="Invert mic A polarity" />
+                                            </Grid>
+                                            <UniformGrid Rows="1">
+                                                <ctrl:Knob Classes="dial" Width="82" Label="POSITION"
+                                                           NormalizedValue="{Binding MicSimCard.MicAPosition.NormalizedValue, Mode=TwoWay}"
+                                                           DefaultValue="{Binding MicSimCard.MicAPosition.DefaultNormalizedValue}"
+                                                           AutomationProperties.Name="Mic A position" ToolTip.Tip="Center to edge" />
+                                                <ctrl:Knob Classes="dial" Width="82" Label="ANGLE"
+                                                           NormalizedValue="{Binding MicSimCard.MicAAngle.NormalizedValue, Mode=TwoWay}"
+                                                           DefaultValue="{Binding MicSimCard.MicAAngle.DefaultNormalizedValue}"
+                                                           AutomationProperties.Name="Mic A angle" ToolTip.Tip="Off-axis tilt" />
+                                                <ctrl:Knob Classes="dial" Width="82" Label="DISTANCE"
+                                                           NormalizedValue="{Binding MicSimCard.MicADistance.NormalizedValue, Mode=TwoWay}"
+                                                           DefaultValue="{Binding MicSimCard.MicADistance.DefaultNormalizedValue}"
+                                                           AutomationProperties.Name="Mic A distance" ToolTip.Tip="Distance from speaker" />
+                                            </UniformGrid>
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Column="1" Spacing="6">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                                <TextBlock Text="MIC B" Classes="legend" Foreground="#93BFF0" />
+                                                <ComboBox Grid.Column="1" ItemsSource="{Binding MicSimCard.MicBType.ChoiceValues}"
+                                                          SelectedItem="{Binding MicSimCard.MicBType.SelectedChoice, Mode=TwoWay}"
+                                                          HorizontalAlignment="Stretch" Padding="6,4" FontSize="12" MinHeight="28" AutomationProperties.Name="Mic B type" />
+                                                <ToggleButton Grid.Column="2" Classes="pestal-switch" Content="Ø" FontSize="14" VerticalAlignment="Center"
+                                                              IsChecked="{Binding MicSimCard.MicBPhase.BoolValue, Mode=TwoWay}"
+                                                              Padding="8,4" AutomationProperties.Name="Mic B phase" ToolTip.Tip="Invert mic B polarity" />
+                                            </Grid>
+                                            <UniformGrid Rows="1">
+                                                <ctrl:Knob Classes="dial" Width="82" Label="POSITION"
+                                                           NormalizedValue="{Binding MicSimCard.MicBPosition.NormalizedValue, Mode=TwoWay}"
+                                                           DefaultValue="{Binding MicSimCard.MicBPosition.DefaultNormalizedValue}"
+                                                           AutomationProperties.Name="Mic B position" ToolTip.Tip="Center to edge" />
+                                                <ctrl:Knob Classes="dial" Width="82" Label="ANGLE"
+                                                           NormalizedValue="{Binding MicSimCard.MicBAngle.NormalizedValue, Mode=TwoWay}"
+                                                           DefaultValue="{Binding MicSimCard.MicBAngle.DefaultNormalizedValue}"
+                                                           AutomationProperties.Name="Mic B angle" ToolTip.Tip="Off-axis tilt" />
+                                                <ctrl:Knob Classes="dial" Width="82" Label="DISTANCE"
+                                                           NormalizedValue="{Binding MicSimCard.MicBDistance.NormalizedValue, Mode=TwoWay}"
+                                                           DefaultValue="{Binding MicSimCard.MicBDistance.DefaultNormalizedValue}"
+                                                           AutomationProperties.Name="Mic B distance" ToolTip.Tip="Distance from speaker" />
+                                            </UniformGrid>
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Row="1" Classes="rack" IsVisible="{Binding !HasMicSim}">
+                                <StackPanel Spacing="12" VerticalAlignment="Center">
+                                    <TextBlock Text="MICROPHONE PLACEMENT" Classes="legend" />
+                                    <TextBlock Text="Shape the sound with two microphones" Classes="section-title" FontSize="19" TextWrapping="Wrap" />
+                                    <TextBlock Text="Drag the mics on the speaker, set their angle and distance, then blend them."
+                                               Classes="page-subtitle" FontSize="13" MaxWidth="530" HorizontalAlignment="Left" />
+                                    <Button Classes="pestal-accent" Content="+  Add microphones" Command="{Binding AddMicSimCommand}"
+                                            HorizontalAlignment="Left" Padding="14,8" AutomationProperties.Name="Add MicSim" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Grid>
+
+                    <Border Grid.RowSpan="2" ZIndex="10" IsVisible="{Binding IsFileDragOver}"
+                            Background="#DE0B0B0D" BorderBrush="{StaticResource PestalAccent}" BorderThickness="2"
+                            CornerRadius="3" Margin="6,-4,6,-4" IsHitTestVisible="False">
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+                            <TextBlock Text="DROP TO LOAD" Classes="caption eyebrow" HorizontalAlignment="Center" />
+                            <TextBlock Text="Drop a .wav IR to use it as this amp's cabinet"
+                                       FontSize="17" Foreground="{StaticResource PestalText}" HorizontalAlignment="Center" />
+                            <TextBlock Text="NAM and AIDA-X captures add pedals. Drop a WAV on the chain for reverb."
+                                       FontSize="12" Foreground="{StaticResource PestalTextDim}" HorizontalAlignment="Center" />
+                            <TextBlock Text="Use Import for amp and cabinet ZIPs."
+                                       FontSize="12" Foreground="{StaticResource PestalTextDim}" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+<!-- ============================== FX ============================== -->
+                <Grid x:Name="FxTabPanel" Classes="tab-panel"
+                      Opacity="{Binding IsFxTab, Converter={x:Static util:BoolToOpacityConverter.Instance}}"
+                      IsVisible="{Binding IsFxTab}">
+
+                    <Grid RowDefinitions="Auto,*" RowSpacing="8">
+                        <!-- Page header -->
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <StackPanel Spacing="1" VerticalAlignment="Center">
+                                <TextBlock Text="EFFECTS" Classes="workspace-title" />
+                                <TextBlock Text="Choose a destination, then add a pedal from the library." Classes="page-subtitle section-label" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <Button Classes="pestal-ghost" Content="Import pedals..." Click="ImportPedals_Click"
+                                        Padding="10,5" FontSize="11" ToolTip.Tip="Add NAM, AIDA-X or WAV files to the selected destination" />
+                                <Button Classes="pestal-ghost" Content="+ Input gate" Command="{Binding AddInputGateCommand}"
+                                        Padding="10,5" FontSize="11" AutomationProperties.Name="Add input gate"
+                                        ToolTip.Tip="SimpleGate at the front of the chain (pre-amp)" />
+                                <Button Classes="pestal-ghost" Content="+ Output gate" Command="{Binding AddPostGateCommand}"
+                                        Padding="10,5" FontSize="11" AutomationProperties.Name="Add post gate"
+                                        ToolTip.Tip="Multiband NoiseGate at the end of the chain" />
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Inspector on the left, always-visible library on the right.
+                             The signal chain itself lives only in the bottom dock: its tiles select the effect shown here. -->
+                        <Grid Grid.Row="1" ColumnDefinitions="*,380" ColumnSpacing="12">
+                            <Border Classes="rack">
+                                <Grid>
+                                    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10" IsVisible="{Binding HasSelectedFx}">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                                            <TextBlock Text="EFFECT CONTROLS" Classes="legend" />
+                                            <ctrl:RackVent Grid.Column="1" Height="12" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2" Text="{Binding EffectPosition}" Classes="caption" />
+                                        </Grid>
+                                        <ContentControl Grid.Row="1" VerticalAlignment="Center" Content="{Binding SelectedFxCard}" ContentTemplate="{StaticResource PluginDeckTemplate}" />
+                                        <Grid Grid.Row="2" ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="6">
+                                            <Button Classes="pestal-ghost" Content="‹  Move left" Command="{Binding MoveBlockLeftCommand}"
+                                                    CommandParameter="{Binding SelectedEffectBlock}" IsEnabled="{Binding SelectedEffectBlock.CanMoveLeft}" />
+                                            <Button Grid.Column="1" Classes="pestal-ghost" Content="Move right  ›" Command="{Binding MoveBlockRightCommand}"
+                                                    CommandParameter="{Binding SelectedEffectBlock}" IsEnabled="{Binding SelectedEffectBlock.CanMoveRight}" />
+                                            <Button Grid.Column="2" Classes="pestal-ghost" Content="Import reverb IR…" Click="ImportReverbIr_Click"
+                                                    IsVisible="{Binding SelectedFxCard.IsConvoReverb}"
+                                                    AutomationProperties.Name="Import reverb IR"
+                                                    ToolTip.Tip="Load a WAV impulse response into ConvoReverb (kept in the engine's Reverb folder)" />
+                                            <Button Grid.Column="4" Classes="utility" Content="Remove effect" Command="{Binding RemoveBlockCommand}"
+                                                    CommandParameter="{Binding SelectedEffectBlock}" />
+                                        </Grid>
+                                    </Grid>
+                                    <StackPanel Spacing="10" VerticalAlignment="Center" HorizontalAlignment="Center" IsVisible="{Binding NoSelectedFx}">
+                                        <TextBlock Text="Add your first effect" Classes="section-title" HorizontalAlignment="Center" FontSize="20" />
+                                        <TextBlock Text="Choose an effect on the right, then drag its block before or after the amp."
+                                                   Classes="page-subtitle" MaxWidth="340" TextAlignment="Center" />
+                                    </StackPanel>
+                                    <Border ZIndex="10" IsVisible="{Binding ShowReverbDropHint}"
+                                            Background="#DE0B0B0D" BorderBrush="{StaticResource PestalAccent}" BorderThickness="2"
+                                            CornerRadius="3" Margin="-6" IsHitTestVisible="False">
+                                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+                                            <TextBlock Text="DROP TO LOAD" Classes="caption eyebrow" HorizontalAlignment="Center" />
+                                            <TextBlock Text="Drop to add pedals at the selected destination"
+                                                       FontSize="17" Foreground="{StaticResource PestalText}" HorizontalAlignment="Center" />
+                                            <TextBlock Text="NAM and AIDA-X add capture pedals. WAV adds convolution reverb."
+                                                       FontSize="12" Foreground="{StaticResource PestalTextDim}" HorizontalAlignment="Center" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                            </Border>
+
+                            <Border Grid.Column="1" Classes="pestal-card" Padding="10,8">
+                                <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="6">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                        <TextBlock Text="EFFECT LIBRARY" Classes="legend" VerticalAlignment="Center" />
+                                        <ComboBox Grid.Column="1" ItemsSource="{Binding FxDestinations}" SelectedItem="{Binding SelectedFxDestination, Mode=TwoWay}"
+                                                  HorizontalAlignment="Stretch" Padding="6,2" FontSize="11" MinHeight="24"
+                                                  AutomationProperties.Name="Effect destination" ToolTip.Tip="Add to: where the next library pick lands — the shared input/output or one side of an amp lane">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Label}" FontSize="11" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </Grid>
+                                    <WrapPanel Grid.Row="1" Orientation="Horizontal">
+                                        <Button Classes="segment" Classes.active="{Binding IsFxCategoryAll}" Content="All" Margin="0,0,2,2" Padding="5,3" FontSize="10"
+                                                Command="{Binding SetFxCategoryCommand}" CommandParameter="All" ToolTip.Tip="Show every effect in the library" />
+                                        <Button Classes="segment" Classes.active="{Binding IsFxCategoryDynamics}" Content="Dynamics" Margin="0,0,2,2" Padding="5,3" FontSize="10"
+                                                Command="{Binding SetFxCategoryCommand}" CommandParameter="Dynamics" ToolTip.Tip="Compressors and dynamics" />
+                                        <Button Classes="segment" Classes.active="{Binding IsFxCategoryDrive}" Content="Drive" Margin="0,0,2,2" Padding="5,3" FontSize="10"
+                                                Command="{Binding SetFxCategoryCommand}" CommandParameter="Drive" ToolTip.Tip="Boosts, overdrive, fuzz and distortion" />
+                                        <Button Classes="segment" Classes.active="{Binding IsFxCategoryModulation}" Content="Mod" Margin="0,0,2,2" Padding="5,3" FontSize="10"
+                                                Command="{Binding SetFxCategoryCommand}" CommandParameter="Modulation" ToolTip.Tip="Chorus, phaser, tremolo and more" />
+                                        <Button Classes="segment" Classes.active="{Binding IsFxCategoryTime}" Content="Time" Margin="0,0,2,2" Padding="5,3" FontSize="10"
+                                                Command="{Binding SetFxCategoryCommand}" CommandParameter="Time" ToolTip.Tip="Delay and reverb" />
+                                        <Button Classes="segment" Classes.active="{Binding IsFxCategoryPost}" Content="EQ" Margin="0,0,2,2" Padding="5,3" FontSize="10"
+                                                Command="{Binding SetFxCategoryCommand}" CommandParameter="Post" ToolTip.Tip="EQ and post effects" />
+                                        <Button Classes="segment" Classes.active="{Binding IsFxCategoryGates}" Content="Gates" Margin="0,0,2,2" Padding="5,3" FontSize="10"
+                                                Command="{Binding SetFxCategoryCommand}" CommandParameter="Gates" ToolTip.Tip="Gate effects for the front or end of the chain" />
+                                        <Button Classes="segment" Classes.active="{Binding IsFxCategoryCaptures}" Content="Captures" Margin="0,0,2,2" Padding="5,3" FontSize="10"
+                                                Command="{Binding SetFxCategoryCommand}" CommandParameter="Captures" ToolTip.Tip="Neural captures usable as pedals" />
+                                    </WrapPanel>
+                                    <TextBox Grid.Row="2" Classes="search" Text="{Binding EffectSearch, Mode=TwoWay}"
+                                             Watermark="Search effects…" AutomationProperties.Name="Search effects" />
+                                    <Grid Grid.Row="3">
+                                        <ScrollViewer VerticalScrollBarVisibility="Auto" Classes="library-results">
+                                            <ItemsControl ItemsSource="{Binding FilteredEffectPlugins}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Grid ColumnDefinitions="Auto,*">
+                                                        <Border Background="Transparent" Padding="5,2" Cursor="SizeAll" ToolTip.Tip="Drag to a gap in the chain"
+                                                                PointerPressed="LibraryPress" PointerMoved="LibraryMove"
+                                                                PointerReleased="LibraryRelease" PointerCaptureLost="LibraryCancel">
+                                                            <TextBlock Text="&#x22EE;" FontSize="18" VerticalAlignment="Center" />
+                                                        </Border>
+                                                        <Button Grid.Column="1" Classes="library-item" HorizontalContentAlignment="Stretch" Margin="0,2,8,2"
+                                                                Command="{Binding DataContext.AddFxByNameCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                CommandParameter="{Binding}" ToolTip.Tip="Add to the destination chosen above">
+                                                            <Grid ColumnDefinitions="*,Auto">
+                                                                <TextBlock Text="{Binding}" FontSize="13" VerticalAlignment="Center" />
+                                                                <TextBlock Grid.Column="1" Text="+" FontSize="15" Foreground="{StaticResource PestalAccentHi}" />
+                                                            </Grid>
+                                                        </Button>
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
+                                        <TextBlock Text="No effects match this filter." IsVisible="{Binding NoFilteredEffects}"
+                                                   FontSize="11" Foreground="{StaticResource PestalTextDim}" Margin="2,2,0,0" />
+                                    </Grid>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </Grid>
+
+<!-- ============================== TUNER ============================== -->
+                <Grid x:Name="TunerTabPanel" Classes="tab-panel" RowDefinitions="Auto,*" RowSpacing="8"
+                      Opacity="{Binding IsTunerTab, Converter={x:Static util:BoolToOpacityConverter.Instance}}"
+                      IsVisible="{Binding IsTunerTab}">
+
+                    <!-- Page header -->
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <StackPanel Spacing="1" VerticalAlignment="Center">
+                            <TextBlock Text="TUNER" Classes="workspace-title" />
+                            <TextBlock Text="Chromatic tuning  ·  A4 = 440 Hz"
+                                       Classes="page-subtitle section-label" FontSize="11" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Border Background="#401319" CornerRadius="3" HorizontalAlignment="Right" VerticalAlignment="Center" Padding="12,6">
+                        <TextBlock Text="Output muted while tuning" Foreground="{StaticResource PestalAccentHi}" FontWeight="SemiBold" FontSize="12" />
+                    </Border>
+                    <!-- One big tuner: the display takes the whole page -->
+                    <Border Grid.Row="1" Classes="pestal-card" Padding="18,16">
+                        <Grid RowDefinitions="*,Auto" RowSpacing="10">
+                            <ctrl:TunerDisplay MinHeight="168"
+                                               NoteName="{Binding TunerState.NoteName}"
+                                               Octave="{Binding TunerState.Octave}"
+                                               FrequencyText="{Binding TunerState.FrequencyText}"
+                                               Cents="{Binding TunerState.Cents}"
+                                               CentsText="{Binding TunerState.CentsText}"
+                                               InTune="{Binding TunerState.InTune}"
+                                               HasSignal="{Binding TunerState.HasSignal}"
+                                               Strobe="{Binding TunerState.StrobeHistory}"
+                                               AutomationProperties.Name="Chromatic tuner display" />
+                            <TextBlock Grid.Row="1" Text="Play one string at a time. The marker turns green within 3 cents of the target."
+                                       FontSize="11" Foreground="{StaticResource PestalTextDim}" HorizontalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Grid>
+        </ScrollViewer>
+
+        <!-- Snapshot preview stays below the scroll area so no controls are covered. -->
+        <Border Grid.Row="1" HorizontalAlignment="Center" Margin="0,0,0,6"
+                Background="#42181A" BorderBrush="{StaticResource PestalAccentHi}" BorderThickness="1"
+                CornerRadius="3" Padding="12,8" BoxShadow="0 8 24 0 #AA000000"
+                IsVisible="{Binding IsPreviewing}">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+                <TextBlock Text="{Binding PreviewText}" Foreground="{StaticResource PestalAccentHi}" FontSize="12" VerticalAlignment="Center" />
+                <Button Classes="pestal-ghost" Content="Cancel" Command="{Binding CancelPreviewCommand}" Padding="9,4" FontSize="11" />
+                <Button Classes="pestal-accent" Content="Save &amp; Play" Command="{Binding SaveAndPlayCommand}" Padding="10,4" FontSize="11" MinHeight="0" />
+            </StackPanel>
+        </Border>
+
+    </Grid>
+
+    <!-- Analyzer: only rendered while its toggle is on (strip above the rig strip) -->
+    <Border Grid.Row="3" Background="{StaticResource PestalDeck}" BorderBrush="{StaticResource PestalBorder}"
+            BorderThickness="0,1,0,0" Padding="16,5" IsVisible="{Binding SpectrumOn}">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+            <ctrl:Spectrum Height="48" Audio="{Binding Audio}" Mode="{Binding SpectrumMode}" IsOn="{Binding SpectrumOn}"
+                           AutomationProperties.Name="Audio spectrum" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                <Button Classes="segment" Classes.active="{Binding SpectrumMode, Converter={x:Static util:StringEqualsToVisibilityConverter.Instance}, ConverterParameter=spectrum}" Content="Spectrum" FontSize="11" Padding="7,2"
+                        Command="{Binding SetSpectrumModeCommand}" CommandParameter="spectrum" ToolTip.Tip="Frequency spectrum" />
+                <Button Classes="segment" Classes.active="{Binding SpectrumMode, Converter={x:Static util:StringEqualsToVisibilityConverter.Instance}, ConverterParameter=waveform}" Content="Waveform" FontSize="11" Padding="7,2"
+                        Command="{Binding SetSpectrumModeCommand}" CommandParameter="waveform" ToolTip.Tip="Time-domain waveform" />
+            </StackPanel>
+        </Grid>
+    </Border>
+
+    <!-- Signal chain: IN → pedals → amps → OUT, hardware tiles wired left to right. Click a tile to open
+         its page, drag it to reorder; the Analyzer toggle shows the spectrum strip above. -->
+    <Border Grid.Row="4" Background="{StaticResource PestalDeck}" BorderBrush="{StaticResource PestalBorder}"
+            BorderThickness="0,1,0,0" Classes="chain-bar">
+        <Grid ColumnDefinitions="88,*,88" ColumnSpacing="8">
+            <ScrollViewer x:Name="ChainViewport" Grid.Column="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" PointerWheelChanged="Chain_Wheel">
+                <Grid VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <!-- The wire the blocks sit on is drawn by RoutingPanel from the actual group bounds. -->
+                    <StackPanel Orientation="Horizontal" Spacing="0" VerticalAlignment="Center">
+                        <Border Classes="chain-end" Width="108" Height="74" ToolTip.Tip="Input gain before the rig">
+                            <StackPanel Spacing="0" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock Text="IN" Classes="caption" FontSize="10" HorizontalAlignment="Center" />
+                                <Slider Width="88" Height="24" Minimum="0" Maximum="1" Value="{Binding InputLevel.NormalizedValue, Mode=TwoWay}"
+                                        IsEnabled="{Binding HasInputLevel}"
+                                        AutomationProperties.Name="Input gain" />
+                                <TextBlock Text="{Binding InputLevel.DisplayValue}" FontSize="10" HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+
+                        <Grid x:Name="RigStripHost" VerticalAlignment="Center">
+                            <ItemsControl x:Name="RigStrip" ItemsSource="{Binding RigChips}" ItemTemplate="{StaticResource RigChipTemplate}" Margin="0">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><ctrl:RoutingPanel /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                            <Border x:Name="DropIndicator" Width="3" CornerRadius="1" Background="#FFFFFF" BoxShadow="0 0 5 1 #FF3942"
+                                    IsHitTestVisible="False" IsVisible="False" HorizontalAlignment="Left" VerticalAlignment="Top" />
+                        </Grid>
+
+                        <Border Classes="chain-end" Width="108" Height="74" ToolTip.Tip="Master output level after the rig">
+                            <StackPanel Spacing="0" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock Text="OUT" Classes="caption" FontSize="10" HorizontalAlignment="Center" />
+                                <Slider Width="88" Height="24" Minimum="0" Maximum="1" Value="{Binding OutputLevel.NormalizedValue, Mode=TwoWay}"
+                                        IsEnabled="{Binding HasOutputLevel}"
+                                        AutomationProperties.Name="Output level" />
+                                <TextBlock Text="{Binding OutputLevel.DisplayValue}" FontSize="10" HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </ScrollViewer>
+            <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="6">
+                <ToggleButton Classes="pestal-switch" Content="Analyzer" HorizontalAlignment="Stretch" IsChecked="{Binding SpectrumOn, Mode=TwoWay}"
+                          FontSize="11" Padding="9,3" VerticalAlignment="Center" ToolTip.Tip="Show or hide the analyzer strip" />
+            </StackPanel>
+        </Grid>
+    </Border>
+
+    <!-- Slim status bar: read-only summary of the audio device -->
+    <Border Grid.Row="5" Background="{StaticResource PestalSurface}" BorderBrush="{StaticResource PestalBorder}"
+            BorderThickness="0,1,0,0" Padding="16,3">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+            <TextBlock Text="AUDIO" Classes="caption" />
+            <TextBlock Grid.Column="1" Text="{Binding AudioStatus}" ToolTip.Tip="{Binding AudioStatus}"
+                       TextTrimming="CharacterEllipsis" FontSize="11" Foreground="{StaticResource PestalTextDim}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="2" Text="Knobs 0-10   ·   Shift for fine control   ·   Double-click to reset" Classes="page-subtitle" FontSize="11" />
+        </Grid>
+    </Border>
+
+    <!-- Transient feedback for a dropped file -->
+    <Border Grid.Row="4" Grid.RowSpan="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" MaxWidth="840" Margin="0,0,0,12" ZIndex="15"
+            IsVisible="{Binding DropMessage, Converter={x:Static util:StringNotEmptyToVisibilityConverter.Instance}}"
+            Background="{StaticResource PestalRaised}" BorderBrush="{StaticResource PestalAccent}" BorderThickness="1"
+            CornerRadius="3" Padding="10,6" BoxShadow="0 8 24 0 #AA000000" IsHitTestVisible="False">
+        <TextBlock Text="{Binding DropMessage}" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource PestalText}" />
+    </Border>
+
+    <!-- First-run tour, also available from Help. -->
+    <Grid Grid.RowSpan="6" IsVisible="{Binding ShowTour}" Background="#D009090C" ZIndex="20">
+        <Border VerticalAlignment="Center" Width="520" MaxWidth="600" Background="{StaticResource PestalSurface}" BorderBrush="{StaticResource PestalAccent}"
+                BorderThickness="1" CornerRadius="14" Padding="26" BoxShadow="0 24 60 0 #CC000000">
+            <StackPanel Spacing="14">
+                <TextBlock Text="WELCOME TO PESTAL" Classes="caption eyebrow" />
+                <TextBlock Text="{Binding TourTitle}" FontSize="22" FontWeight="Bold" Foreground="{StaticResource PestalText}" />
+                <TextBlock Text="{Binding TourText}" FontSize="13" Foreground="{StaticResource PestalTextDim}" TextWrapping="Wrap" />
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                    <TextBlock Text="{Binding TourCounter}" Classes="caption" VerticalAlignment="Center" />
+                    <Button Grid.Column="2" Classes="pestal-ghost" Content="Skip tour" Command="{Binding SkipTourCommand}" />
+                    <Button Grid.Column="3" Classes="pestal-accent" Content="Next" Command="{Binding NextTourCommand}" />
+                </Grid>
+                <TextBlock Text="Esc closes this overlay · Audio keeps running" FontSize="10" Foreground="{StaticResource PestalTextDim}" />
+            </StackPanel>
+        </Border>
+    </Grid>
+
+    <!-- A3: the real shortcut list (F1 / ?) -->
+    <Grid Grid.RowSpan="6" IsVisible="{Binding ShowHelp}" Background="#D009090C" ZIndex="21">
+        <Border VerticalAlignment="Center" Width="620" MaxWidth="680" Background="{StaticResource PestalSurface}" BorderBrush="{StaticResource PestalAccent}"
+                BorderThickness="1" CornerRadius="14" Padding="26" BoxShadow="0 24 60 0 #CC000000">
+            <StackPanel Spacing="12">
+                <TextBlock Text="HELP" Classes="caption eyebrow" />
+                <TextBlock Text="Keyboard shortcuts" FontSize="21" FontWeight="Bold" Foreground="{StaticResource PestalText}" />
+                <UniformGrid Columns="2" Margin="0,4,0,0">
+                    <TextBlock Text="1 … 4" Classes="caption" /><TextBlock Text="Amp / Cabinet / Effects / Tuner" FontSize="12" Foreground="{StaticResource PestalTextDim}" />
+                    <TextBlock Text="Ctrl+S / Ctrl+Shift+S" Classes="caption" /><TextBlock Text="Save / Save as…" FontSize="12" Foreground="{StaticResource PestalTextDim}" />
+                    <TextBlock Text="Ctrl+D / F2" Classes="caption" /><TextBlock Text="Duplicate / Rename preset" FontSize="12" Foreground="{StaticResource PestalTextDim}" />
+                    <TextBlock Text="Ctrl+← / → or [ / ]" Classes="caption" /><TextBlock Text="Previous / next preset" FontSize="12" Foreground="{StaticResource PestalTextDim}" />
+                    <TextBlock Text="Ctrl+F / Ctrl+," Classes="caption" /><TextBlock Text="Focus search / Audio settings" FontSize="12" Foreground="{StaticResource PestalTextDim}" />
+                    <TextBlock Text="↑ ↓ · Shift · PgUp/PgDn · Home" Classes="caption" /><TextBlock Text="Knob step · fine · coarse · default" FontSize="12" Foreground="{StaticResource PestalTextDim}" />
+                </UniformGrid>
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <Button Classes="pestal-ghost" Content="Show tour" Click="ReplayTour_Click" />
+                    <Button Grid.Column="2" Classes="pestal-accent" Content="Close" HorizontalAlignment="Right" Command="{Binding CloseHelpCommand}" />
+                </Grid>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Grid>
+</Window>

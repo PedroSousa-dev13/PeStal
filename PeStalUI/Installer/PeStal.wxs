@@ -1,0 +1,65 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="PeStal" Manufacturer="PeStal" Version="0.5.6" Scope="perUser" UpgradeCode="F0045857-604C-4828-B2F3-06C2E638E19F">
+    <Icon Id="PeStal.ico" SourceFile="..\Assets\PeStal.ico" />
+    <Property Id="ARPPRODUCTICON" Value="PeStal.ico" />
+    <MajorUpgrade DowngradeErrorMessage="A newer PeStal version is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="none" />
+    <StandardDirectory Id="DesktopFolder" />
+    <StandardDirectory Id="ProgramMenuFolder" />
+    <StandardDirectory Id="LocalAppDataFolder">
+        <Directory Id="INSTALLFOLDER" Name="PeStal">
+          <Component Id="Application" Guid="73041DF0-2F5B-4A7D-A26A-5ADB5B8BBC7B">
+            <RegistryValue Root="HKCU" Key="Software\PeStal\Install" Name="Folder" Value="[INSTALLFOLDER]" Type="string" KeyPath="yes" />
+            <File Id="AppExe" Source="$(var.PublishDir)\PeStal.exe" />
+            <File Id="CRT0" Source="$(var.PublishDir)\msvcp140.dll" />
+            <File Id="CRT1" Source="$(var.PublishDir)\msvcp140_atomic_wait.dll" />
+            <File Id="CRT2" Source="$(var.PublishDir)\vcruntime140.dll" />
+            <File Id="CRT3" Source="$(var.PublishDir)\vcruntime140_1.dll" />
+            <Shortcut Id="DesktopLink" Directory="DesktopFolder" Name="PeStal" Target="[#AppExe]" WorkingDirectory="INSTALLFOLDER" Icon="PeStal.ico" IconIndex="0" />
+            <Shortcut Id="StartLink" Directory="ProgramMenuFolder" Name="PeStal" Target="[#AppExe]" WorkingDirectory="INSTALLFOLDER" Icon="PeStal.ico" IconIndex="0" />
+            <RemoveFolder Id="CleanApp" On="uninstall" />
+          </Component>
+          <Directory Id="Licenses" Name="licenses">
+            <Component Id="License" Guid="4F218998-725B-4869-B595-5F6E5C1F8359">
+              <RegistryValue Root="HKCU" Key="Software\PeStal\Install" Name="License" Value="1" Type="integer" KeyPath="yes" />
+              <File Id="StompboxLicense" Source="..\..\Stompbox\LICENSE.md" />
+              <RemoveFolder Id="CleanLicenses" On="uninstall" />
+            </Component>
+            <Directory Id="Dir0" Name="AudioIOSharp">
+              <Component Id="Notice0" Guid="B7942AB8-CB9D-478C-8BD9-5C47B9AB10B6">
+                <RegistryValue Root="HKCU" Key="Software\PeStal\Install" Name="Notice0" Type="integer" Value="1" KeyPath="yes" />
+                <RemoveFolder Id="RemoveNotice0" On="uninstall" />
+                <File Id="NoticeFile0_0" Source="$(var.PublishDir)\licenses\AudioIOSharp\LICENSE" />
+                <File Id="NoticeFile0_1" Source="$(var.PublishDir)\licenses\AudioIOSharp\THIRD-PARTY-NOTICES.txt" />
+              </Component>
+            </Directory>
+            <Directory Id="Dir1" Name="JackSharpCore">
+              <Component Id="Notice1" Guid="B46EA3F2-55A6-4CEC-9E8D-9AA999F4E615">
+                <RegistryValue Root="HKCU" Key="Software\PeStal\Install" Name="Notice1" Type="integer" Value="1" KeyPath="yes" />
+                <RemoveFolder Id="RemoveNotice1" On="uninstall" />
+                <File Id="NoticeFile1_0" Source="$(var.PublishDir)\licenses\JackSharpCore\LICENSE" />
+              </Component>
+            </Directory>
+            <Directory Id="Dir2" Name="NeuralAudio">
+              <Component Id="Notice2" Guid="222F30E9-7671-4E26-8A93-9FC3DD3D371B">
+                <RegistryValue Root="HKCU" Key="Software\PeStal\Install" Name="Notice2" Type="integer" Value="1" KeyPath="yes" />
+                <RemoveFolder Id="RemoveNotice2" On="uninstall" />
+                <File Id="NoticeFile2_0" Source="$(var.PublishDir)\licenses\NeuralAudio\LICENSE" />
+                <File Id="NoticeFile2_1" Source="$(var.PublishDir)\licenses\NeuralAudio\THIRD-PARTY-NOTICES.txt" />
+              </Component>
+            </Directory>
+            <Directory Id="Dir3" Name="Stompbox">
+              <Component Id="Notice3" Guid="E58EFB66-12A2-4905-AEDD-08B5E1DD15F1">
+                <RegistryValue Root="HKCU" Key="Software\PeStal\Install" Name="Notice3" Type="integer" Value="1" KeyPath="yes" />
+                <RemoveFolder Id="RemoveNotice3" On="uninstall" />
+                <File Id="NoticeFile3_0" Source="$(var.PublishDir)\licenses\Stompbox\THIRD-PARTY-NOTICES.txt" />
+              </Component>
+            </Directory>
+          </Directory>
+        </Directory>
+    </StandardDirectory>
+    <Feature Id="Main"><ComponentRef Id="Application" /><ComponentRef Id="License" />
+      <ComponentRef Id="Notice0" /><ComponentRef Id="Notice1" /><ComponentRef Id="Notice2" /><ComponentRef Id="Notice3" />
+    </Feature>
+  </Package>
+</Wix>

@@ -1,0 +1,231 @@
+# Builds SymDsp's NuGet packages, called by the Release workflow, or by hand (Actions > Package > Run workflow) to try
+# the packaging without a release. The Build workflow builds and tests on every platform (macOS included), then the
+# packages are made and tried on every platform as a consumer would use them.
+#
+# The packages (each with its symbols, .snupkg), all managed code, one version:
+#   SymDsp          lib/net10.0/SymDsp.dll and its doc comments
+#   SymDsp.StdLib   lib/net10.0/SymDsp.StdLib.dll and its doc comments; depends on SymDsp
+#   each: README.md, LICENSE
+#
+# The artifact: nuget-packages, the four files. The version is <Version> in SymDsp.Package.props.
+name: Package
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: "The commit to build (default: the workflow's)"
+        type: string
+        required: false
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  # The build and the tests on every platform, macOS included (build.yml)
+  build:
+    uses: ./.github/workflows/build.yml
+    with:
+      ref: ${{ inputs.ref }}
+      macos: true
+
+  pack:
+    name: Pack
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+      with:
+        ref: ${{ inputs.ref }}
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: 10.0.x
+
+    - name: Pack
+      run: |
+        dotnet pack SymDsp/SymDsp.csproj -c Release -o packages
+        dotnet pack SymDsp.StdLib/SymDsp.StdLib.csproj -c Release -o packages
+
+    - name: The packages have what they should
+      run: |
+        version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' SymDsp.Package.props | head -n 1)
+
+        check() {
+          package=packages/$1.$version.nupkg
+          shift
+
+          listing=$(unzip -l "$package") || { echo "missing $package"; ls packages; exit 1; }
+          for f in "$@" LICENSE README.md; do
+            echo "$listing" | grep -q " $f$" || { echo "$package: missing $f"; echo "$listing"; exit 1; }
+          done
+
+          [ -f "packages/$(basename "$package" .nupkg).snupkg" ] || { echo "no symbols for $package"; exit 1; }
+        }
+
+        check SymDsp lib/net10.0/SymDsp.dll lib/net10.0/SymDsp.xml
+        check SymDsp.StdLib lib/net10.0/SymDsp.StdLib.dll lib/net10.0/SymDsp.StdLib.xml
+
+        unzip -p "packages/SymDsp.StdLib.$version.nupkg" SymDsp.StdLib.nuspec | grep -q "dependency id=\"SymDsp\" version=\"$version\"" ||
+          { echo "SymDsp.StdLib doesn't depend on SymDsp $version"; exit 1; }
+
+        echo "packages complete"
+
+    - name: Upload
+      uses: actions/upload-artifact@v7
+      with:
+        name: nuget-packages
+        path: packages/
+        if-no-files-found: error
+
+  # The packages as a consumer uses them, on each platform: a program that references SymDsp.StdLib (and through it
+  # SymDsp) compiles a lowpass to a .NET delegate, checks what it passes and what it cuts, and writes its C++
+  smoke:
+    name: Try the packages (${{ matrix.rid }})
+    needs: pack
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: win-x64
+            os: windows-latest
+          - rid: linux-x64
+            os: ubuntu-latest
+          - rid: linux-arm64
+            os: ubuntu-24.04-arm
+          - rid: osx-arm64
+            os: macos-latest
+    runs-on: ${{ matrix.os }}
+    # Long, though the job takes a minute or two: the wait for a runner counts, and macOS arm64 runners can be scarce
+    # (at 15 minutes the macOS job was cancelled before it got one)
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: 10.0.x
+
+    - name: Download the packages
+      uses: actions/download-artifact@v8
+      with:
+        name: nuget-packages
+        path: packages
+
+    - name: Try them
+      run: |
+        version=$(ls packages/SymDsp.StdLib.*.snupkg | sed 's:.*/SymDsp\.StdLib\.\(.*\)\.snupkg:\1:')
+        feed=$PWD/packages
+        if [ "$RUNNER_OS" = "Windows" ]; then feed=$(cygpath -m "$feed"); fi
+
+        mkdir smoke
+        cd smoke
+
+        cat > Smoke.csproj <<EOF
+        <Project Sdk="Microsoft.NET.Sdk">
+          <PropertyGroup>
+            <OutputType>Exe</OutputType>
+            <TargetFramework>net10.0</TargetFramework>
+            <Nullable>enable</Nullable>
+            <ImplicitUsings>enable</ImplicitUsings>
+          </PropertyGroup>
+          <ItemGroup>
+            <PackageReference Include="SymDsp.StdLib" Version="$version" />
+          </ItemGroup>
+        </Project>
+        EOF
+
+        # SymDsp's packages from here only (a test package's version must not come from anywhere else)
+        cat > nuget.config <<EOF
+        <?xml version="1.0" encoding="utf-8"?>
+        <configuration>
+          <packageSources>
+            <clear />
+            <add key="local" value="$feed" />
+            <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+          </packageSources>
+          <packageSourceMapping>
+            <packageSource key="local">
+              <package pattern="SymDsp" />
+              <package pattern="SymDsp.*" />
+            </packageSource>
+            <packageSource key="nuget.org">
+              <package pattern="*" />
+            </packageSource>
+          </packageSourceMapping>
+        </configuration>
+        EOF
+
+        cat > Program.cs <<'EOF'
+        using SymDsp;
+        using SymDsp.StdLib;
+
+        const double rate = 48000;
+
+        var jit = DspCompiler.CompileJit<Lowpass>();
+
+        // The level of a sine through it, once settled (the second half of a second)
+        double Gain(double frequency)
+        {
+            jit.Prepare(rate);
+            jit.SetParameter("cutoff", 500);
+
+            float[] input = new float[(int)rate];
+            float[] output = new float[input.Length];
+
+            for (int i = 0; i < input.Length; i++)
+                input[i] = (float)Math.Sin(2 * Math.PI * frequency * i / rate);
+
+            jit.Process(input, output);
+
+            double inSum = 0, outSum = 0;
+
+            for (int i = input.Length / 2; i < input.Length; i++)
+            {
+                inSum += input[i] * input[i];
+                outSum += output[i] * output[i];
+            }
+
+            return Math.Sqrt(outSum / inSum);
+        }
+
+        double low = Gain(100);
+        double high = Gain(10000);
+
+        string cpp = DspCompiler.CompileCpp<Lowpass>();
+
+        Console.WriteLine($"500 Hz lowpass: 100 Hz x {low:F3}, 10 kHz x {high:F5}; C++ {cpp.Length} characters");
+
+        if ((low < 0.9) || (low > 1.1) || (high > 0.01))
+        {
+            Console.WriteLine("expected 100 Hz through and 10 kHz cut");
+
+            return 1;
+        }
+
+        if (!cpp.Contains("Process"))
+        {
+            Console.WriteLine("no Process in the C++");
+
+            return 1;
+        }
+
+        return 0;
+
+        class Lowpass : DspEffect
+        {
+            public override Signal Build(Signal input) => input.ButterworthLP2(Param("cutoff", 1000.0, 20.0, 20000.0));
+        }
+        EOF
+
+        dotnet build -c Release
+        dotnet bin/Release/net10.0/Smoke.dll

@@ -1,0 +1,33 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="PeStalUI.Views.CaptureLibraryWindow"
+        Classes="app-window"
+        Width="600" Height="500" MinWidth="420" MinHeight="340"
+        Background="{StaticResource PestalBg}" Title="My amps — NAM captures"
+        WindowStartupLocation="CenterOwner">
+    <Border Classes="dialog-surface" Margin="16">
+        <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="14">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <StackPanel Spacing="5">
+                    <TextBlock Text="CAPTURE LIBRARY" Classes="dialog-kicker" />
+                    <TextBlock Text="My amps" Classes="dialog-title" />
+                    <TextBlock Text="Choose a model for the selected amp." Foreground="{StaticResource PestalTextDim}" FontSize="11" />
+                </StackPanel>
+                <Button x:Name="ImportButton" Grid.Column="1" Classes="pestal-ghost" Content="Import capture…" VerticalAlignment="Center" />
+            </Grid>
+            <TextBox x:Name="FilterBox" Classes="search" Grid.Row="1" Watermark="Search models…" AutomationProperties.Name="Search amp models" />
+            <ListBox x:Name="CaptureList" Grid.Row="2" Background="Transparent" BorderThickness="0">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding Name}" Foreground="{StaticResource PestalText}" FontSize="13" />
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <Grid Grid.Row="3" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                <TextBlock x:Name="StatusText" Classes="page-subtitle" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <Button x:Name="UseSelected" Grid.Column="2" Classes="pestal-accent" Content="Use on selected amp" />
+                <Button x:Name="CloseButton" Grid.Column="1" Classes="pestal-ghost" Content="Close" />
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

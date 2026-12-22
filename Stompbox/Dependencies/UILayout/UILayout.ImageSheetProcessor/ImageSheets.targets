@@ -1,0 +1,271 @@
+<Project>
+
+	<!--
+		Image sheets in the build: renders images into sheets with the image processor and embeds them, so nothing has
+		to be run by hand. Import it after declaring the images:
+
+		  ImageSource (items)          SVGs and PNGs, named as the files (a later set's image replaces an earlier one's
+		                               of the same name). Metadata, all optional:
+		                                 NamePrefix   put before the name ("Audio.")
+		                                 ForceWhite   true: made white, keeping their alpha, so they tint
+		                                 NinePatch    true (SVGs): an even number of pixels at every density
+		                                 Size         SVGs: the size in units, "N" or "WxH" (default: the SVG's own)
+		                                 Density      PNGs: the pixels per unit they're drawn for (default 1)
+		                                 Name         instead of the file's name
+		  ImageFont (items)            fonts (.ttf, .otf) rendered as bitmap fonts. Metadata: Name and Size (points at
+		                               96 DPI), both required; NamePrefix
+		  ImageSetAssembly (items)     image DLLs: code (ImageSet) for what items can't say, as computed images. An image
+		                               DLL project is a project reference in the project file, built first:
+
+		    <ProjectReference Include="..\MyImages\MyImages.csproj" ReferenceOutputAssembly="false" Private="false"
+		      OutputItemType="ImageSetAssembly" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained" />
+
+		                               (not an item this file turns into one: from the package, NuGet wouldn't see it on
+		                               a clean checkout, and wouldn't restore the project)
+
+		and, all optional:
+
+		  ImageSheetName               the sheets' base name (default "ImageSheet"; UILayout's: "DefaultSheet")
+		  ImageSheetResourcePrefix     the embedded resources' name prefix, as the content loader looks them up
+		                               (default "<AssemblyName>.Textures.", as Layout.ImageAssembly loads them)
+		  ImageSheetDensities          pixels per unit, comma separated (default 1,1.25,1.5,2: the scales a layout
+		                               snaps to, Layout.ScaleSteps)
+		  ImageSheetIncludeReferences  true for an app's combined sheets: the images of all its package and project
+		                               references (UILayout's defaults, AudioPlugSharpUILayout's, ...) come first, then
+		                               its own. The app sets Layout.ImageAssembly to its assembly, and the libraries'
+		                               prebuilt sheets aren't loaded. Default false: a library's sheets of its own images.
+		  ImageSheetMaxSize            a sheet's largest width and height in pixels (default 1024). Larger when images
+		                               must share one sheet (drawn with one texture) and don't fit in 1024
+
+		The sheets and ImageManifest.xml are written to obj/ (ImageSheets/), and only rendered again when an image, an
+		image DLL, the processor or the settings change. Unknown metadata on the items is an error (a misspelling would
+		otherwise be ignored).
+
+		Packages: a library packed with dotnet pack takes its ImageSource and ImageFont files along (images/<PackageId>/)
+		with a buildTransitive/<PackageId>.props that declares them as ImageSheetPackageImage items, so an app's combined
+		sheets include them as they include a project reference's. Image DLLs (ImageSetAssembly) can't be
+		packed yet. From the UILayout.ImageSheetProcessor package, ImageSheetProcessorPath names the processor (in the
+		package's tools/) instead of its project, and an image DLL project referencing the package sets ImageSetLibrary
+		to true: it then compiles against the processor (ImageSet) instead of rendering sheets.
+	-->
+
+	<PropertyGroup>
+		<ImageSheetDensities Condition="'$(ImageSheetDensities)' == ''">1,1.25,1.5,2</ImageSheetDensities>
+		<ImageSheetName Condition="'$(ImageSheetName)' == ''">ImageSheet</ImageSheetName>
+		<ImageSheetMaxSize Condition="'$(ImageSheetMaxSize)' == ''">1024</ImageSheetMaxSize>
+		<ImageSheetIncludeReferences Condition="'$(ImageSheetIncludeReferences)' == ''">false</ImageSheetIncludeReferences>
+		<ImageSheetProcessorProject>$(MSBuildThisFileDirectory)UILayout.ImageSheetProcessor.csproj</ImageSheetProcessorProject>
+		<_ImageSheetDotnet>$(DOTNET_HOST_PATH)</_ImageSheetDotnet>
+		<_ImageSheetDotnet Condition="'$(_ImageSheetDotnet)' == ''">dotnet</_ImageSheetDotnet>
+	</PropertyGroup>
+
+	<!--
+		Built first, but not referenced: its output comes back as ImageSheetProcessorAssembly. A tool run by the build on
+		this machine, so it doesn't take an app's runtime (an Android app's RID, for example).
+	-->
+	<ItemGroup>
+		<ProjectReference Include="$(ImageSheetProcessorProject)" ReferenceOutputAssembly="false" Private="false"
+			OutputItemType="ImageSheetProcessorAssembly" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained"
+			Condition="'$(ImageSheetProcessorPath)' == ''" />
+		<ImageSheetProcessorAssembly Include="$(ImageSheetProcessorPath)" Condition="'$(ImageSheetProcessorPath)' != ''" />
+	</ItemGroup>
+
+	<!-- Unknown metadata on image items (a misspelled NinePatch, for example) -->
+	<UsingTask TaskName="CheckImageSheetItems" TaskFactory="RoslynCodeTaskFactory"
+		AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+		<ParameterGroup>
+			<Items ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+			<ItemType ParameterType="System.String" Required="true" />
+			<Allowed ParameterType="System.String" Required="true" />
+		</ParameterGroup>
+		<Task>
+			<Code Type="Fragment" Language="cs"><![CDATA[
+				var allowed = new System.Collections.Generic.HashSet<string>(Allowed.Split(';'),
+					System.StringComparer.OrdinalIgnoreCase);
+
+				foreach (Microsoft.Build.Framework.ITaskItem item in Items)
+				{
+					foreach (System.Collections.DictionaryEntry metadata in item.CloneCustomMetadata())
+					{
+						if (!allowed.Contains((string)metadata.Key))
+						{
+							Log.LogError(ItemType + " \"" + item.ItemSpec + "\": unknown metadata \"" + metadata.Key +
+								"\" (it takes " + Allowed.Replace(";", ", ") + ")");
+						}
+					}
+				}
+			]]></Code>
+		</Task>
+	</UsingTask>
+
+	<Target Name="BuildImageSheets" BeforeTargets="AssignTargetPaths" DependsOnTargets="ResolveProjectReferences;_RenderImageSheets"
+		Condition="'$(DesignTimeBuild)' != 'true'">
+
+		<ItemGroup>
+			<_ImageSheetFile Include="$(ImageSheetOutputDir)*.png;$(ImageSheetOutputDir)ImageManifest.xml" />
+
+			<EmbeddedResource Include="@(_ImageSheetFile)" LogicalName="$(ImageSheetResourcePrefix)%(Filename)%(Extension)"
+				WithCulture="false" Type="Non-Resx" />
+
+			<FileWrites Include="@(_ImageSheetFile);$(ImageSheetOutputDir)settings.txt;$(ImageSheetOutputDir)references.txt;$(ImageSheetOutputDir)own.txt" />
+		</ItemGroup>
+	</Target>
+
+	<!--
+		This project's own images and image DLLs, with full paths, which set they're from (the project) and what kind
+		they are: for an app that includes its references' (ImageSheetIncludeReferences), and for this project's sheets
+	-->
+	<Target Name="GetOwnImageSets" DependsOnTargets="ResolveProjectReferences" Returns="@(_OwnImageSet)">
+		<ItemGroup>
+			<_OwnImageSet Remove="@(_OwnImageSet)" />
+			<_OwnImageSet Include="@(ImageFont->'%(FullPath)')" ImageSetKind="font" ImageSetName="$(MSBuildProjectName)" />
+			<_OwnImageSet Include="@(ImageSource->'%(FullPath)')" ImageSetKind="image" ImageSetName="$(MSBuildProjectName)" />
+			<_OwnImageSet Include="@(ImageSetAssembly->'%(FullPath)')" ImageSetKind="assembly" ImageSetName="$(MSBuildProjectName)" />
+		</ItemGroup>
+	</Target>
+
+	<!--
+		What to render: an app's references' images first (every project reference, transitive ones too, asked as
+		ResolveProjectReferences asks for their outputs; projects without image sheets are skipped), then its own
+	-->
+	<Target Name="_CollectImageSets" DependsOnTargets="ResolveProjectReferences;GetOwnImageSets">
+		<!-- Removed: otherwise ignored, and its images would be missing -->
+		<Error Condition="'@(ImageSetProject)' != ''"
+			Text="ImageSheets.targets: ImageSetProject (@(ImageSetProject)) is no longer supported: reference the image DLL project with a ProjectReference with ReferenceOutputAssembly=&quot;false&quot; Private=&quot;false&quot; OutputItemType=&quot;ImageSetAssembly&quot; GlobalPropertiesToRemove=&quot;RuntimeIdentifier;SelfContained&quot;" />
+
+		<CheckImageSheetItems Items="@(ImageSource)" ItemType="ImageSource"
+			Allowed="NamePrefix;ForceWhite;NinePatch;Size;Density;Name" Condition="'@(ImageSource)' != ''" />
+		<CheckImageSheetItems Items="@(ImageFont)" ItemType="ImageFont" Allowed="Name;Size;NamePrefix"
+			Condition="'@(ImageFont)' != ''" />
+
+		<MSBuild Projects="@(_MSBuildProjectReferenceExistent)"
+			Targets="GetOwnImageSets"
+			BuildInParallel="$(BuildInParallel)"
+			Properties="%(_MSBuildProjectReferenceExistent.SetConfiguration); %(_MSBuildProjectReferenceExistent.SetPlatform); %(_MSBuildProjectReferenceExistent.SetTargetFramework)"
+			RemoveProperties="%(_MSBuildProjectReferenceExistent.GlobalPropertiesToRemove)$(_GlobalPropertiesToRemoveFromProjectReferences)"
+			SkipNonexistentTargets="true"
+			Condition="'$(ImageSheetIncludeReferences)' == 'true' and '@(_MSBuildProjectReferenceExistent)' != ''">
+
+			<Output TaskParameter="TargetOutputs" ItemName="_ReferenceImageSet" />
+		</MSBuild>
+
+		<!-- Package references' images (their buildTransitive props) first, then project references' -->
+		<ItemGroup>
+			<_ReferenceImageFile Include="@(ImageSheetPackageImage)" Condition="'$(ImageSheetIncludeReferences)' == 'true'" />
+			<_ReferenceImageFile Include="@(_ReferenceImageSet)" Condition="'%(ImageSetKind)' != 'assembly'" />
+			<_ReferenceImageSetAssembly Include="@(_ReferenceImageSet)" Condition="'%(ImageSetKind)' == 'assembly'" />
+			<_OwnImageFile Include="@(_OwnImageSet)" Condition="'%(ImageSetKind)' != 'assembly'" />
+			<_OwnImageSetAssembly Include="@(_OwnImageSet)" Condition="'%(ImageSetKind)' == 'assembly'" />
+		</ItemGroup>
+
+		<!-- A library reached through two references appears twice -->
+		<RemoveDuplicates Inputs="@(_ReferenceImageSetAssembly)">
+			<Output TaskParameter="Filtered" ItemName="_UniqueReferenceImageSetAssembly" />
+		</RemoveDuplicates>
+	</Target>
+
+	<!--
+		The lists of image files for the processor (ImageSheetBuild.AddSourceList), and the settings: inputs too, so a
+		changed image list, metadata, density or name renders again
+	-->
+	<Target Name="_WriteImageSheetSettings" DependsOnTargets="_CollectImageSets">
+		<!-- Set here: IntermediateOutputPath and AssemblyName aren't defined yet where this file is imported (from a
+		     shared project, or a project's body) -->
+		<PropertyGroup>
+			<ImageSheetOutputDir>$([System.IO.Path]::Combine($(MSBuildProjectDirectory), $(IntermediateOutputPath), 'ImageSheets'))\</ImageSheetOutputDir>
+			<ImageSheetResourcePrefix Condition="'$(ImageSheetResourcePrefix)' == ''">$(AssemblyName).Textures.</ImageSheetResourcePrefix>
+		</PropertyGroup>
+
+		<Error Condition="'@(_ReferenceImageFile)' == '' and '@(_UniqueReferenceImageSetAssembly)' == '' and '@(_OwnImageSet)' == ''"
+			Text="ImageSheets.targets: no images (ImageSource, ImageFont or ImageSetAssembly items, or references' with ImageSheetIncludeReferences)" />
+
+		<MakeDir Directories="$(ImageSheetOutputDir)" />
+
+		<!-- A library's images can be in its list twice (reached through two references): RemoveDuplicates would merge
+		     items with different metadata, so the lines are deduplicated instead -->
+		<ItemGroup>
+			<_ReferenceImageLine Include="@(_ReferenceImageFile->'%(ImageSetKind)%09%(ImageSetName)%09%(Identity)%09%(Name)%09%(NamePrefix)%09%(ForceWhite)%09%(NinePatch)%09%(Size)%09%(Density)')" />
+			<_OwnImageLine Include="@(_OwnImageFile->'%(ImageSetKind)%09%(ImageSetName)%09%(Identity)%09%(Name)%09%(NamePrefix)%09%(ForceWhite)%09%(NinePatch)%09%(Size)%09%(Density)')" />
+		</ItemGroup>
+
+		<RemoveDuplicates Inputs="@(_ReferenceImageLine)">
+			<Output TaskParameter="Filtered" ItemName="_UniqueReferenceImageLine" />
+		</RemoveDuplicates>
+
+		<WriteLinesToFile File="$(ImageSheetOutputDir)references.txt" Overwrite="true" WriteOnlyWhenDifferent="true"
+			Lines="@(_UniqueReferenceImageLine)" />
+		<WriteLinesToFile File="$(ImageSheetOutputDir)own.txt" Overwrite="true" WriteOnlyWhenDifferent="true"
+			Lines="@(_OwnImageLine)" />
+
+		<WriteLinesToFile File="$(ImageSheetOutputDir)settings.txt" Overwrite="true" WriteOnlyWhenDifferent="true"
+			Lines="$(ImageSheetName);$(ImageSheetDensities);$(ImageSheetMaxSize);@(_UniqueReferenceImageSetAssembly);@(_OwnImageSetAssembly)" />
+
+		<!-- The processor's inputs, in order: the references' images and image DLLs, then this project's -->
+		<PropertyGroup>
+			<_ImageSheetInputs></_ImageSheetInputs>
+			<_ImageSheetInputs Condition="'@(_UniqueReferenceImageLine)' != ''">--sources &quot;$(ImageSheetOutputDir)references.txt&quot;</_ImageSheetInputs>
+			<_ImageSheetInputs>$(_ImageSheetInputs) @(_UniqueReferenceImageSetAssembly->'&quot;%(Identity)&quot;', ' ') @(_OwnImageSetAssembly->'&quot;%(Identity)&quot;', ' ')</_ImageSheetInputs>
+			<_ImageSheetInputs Condition="'@(_OwnImageLine)' != ''">$(_ImageSheetInputs) --sources &quot;$(ImageSheetOutputDir)own.txt&quot;</_ImageSheetInputs>
+		</PropertyGroup>
+	</Target>
+
+	<Target Name="_RenderImageSheets" DependsOnTargets="_WriteImageSheetSettings"
+		Inputs="@(ImageSheetProcessorAssembly);@(_ReferenceImageFile);@(_ReferenceImageSet);@(_OwnImageSet);$(ImageSheetOutputDir)settings.txt;$(ImageSheetOutputDir)references.txt;$(ImageSheetOutputDir)own.txt"
+		Outputs="$(ImageSheetOutputDir)ImageManifest.xml">
+
+		<!-- Sheets of an earlier run (other densities, more sheets) mustn't be embedded -->
+		<ItemGroup>
+			<_OldImageSheetFile Include="$(ImageSheetOutputDir)*.png;$(ImageSheetOutputDir)ImageManifest.xml" />
+		</ItemGroup>
+
+		<Delete Files="@(_OldImageSheetFile)" />
+
+		<Exec Command="&quot;$(_ImageSheetDotnet)&quot; &quot;@(ImageSheetProcessorAssembly)&quot; --out &quot;$(ImageSheetOutputDir.TrimEnd('\'))&quot; --name $(ImageSheetName) --densities $(ImageSheetDensities) --max-size $(ImageSheetMaxSize) $(_ImageSheetInputs)" />
+	</Target>
+
+	<!--
+		Packing a library (dotnet pack): its own image files go into the package at images/<PackageId>/, and a generated
+		buildTransitive/<PackageId>.props declares them with their metadata as ImageSheetPackageImage items. An app with
+		ImageSheetIncludeReferences then renders them into its combined sheets, wherever the package is in its graph.
+	-->
+	<PropertyGroup>
+		<TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);_ImageSheetPackageContent</TargetsForTfmSpecificContentInPackage>
+	</PropertyGroup>
+
+	<Target Name="_ImageSheetPackageContent" DependsOnTargets="GetOwnImageSets">
+		<Error Condition="'@(ImageSetAssembly)' != ''"
+			Text="ImageSheets.targets: image DLLs (ImageSetAssembly) can't be packed yet: declare the images as ImageSource and ImageFont items" />
+
+		<PropertyGroup>
+			<_ImageSheetPackageProps>$([System.IO.Path]::Combine($(MSBuildProjectDirectory), $(IntermediateOutputPath), 'ImageSheets', '$(PackageId).props'))</_ImageSheetPackageProps>
+		</PropertyGroup>
+
+		<!-- One file in the package for each source file (the same font can be two items), named as the file -->
+		<ItemGroup>
+			<_ImageSheetPackageImage Remove="@(_ImageSheetPackageImage)" />
+			<_ImageSheetPackageImage Include="@(_OwnImageSet)" Condition="'%(ImageSetKind)' != 'assembly'" />
+			<_ImageSheetPackageFile Remove="@(_ImageSheetPackageFile)" />
+			<_ImageSheetPackageFile Include="@(_ImageSheetPackageImage->Distinct())" />
+			<_ImageSheetPackageFileName Remove="@(_ImageSheetPackageFileName)" />
+			<_ImageSheetPackageFileName Include="@(_ImageSheetPackageFile->'%(Filename)%(Extension)'->Distinct())" />
+		</ItemGroup>
+
+		<Error Condition="'@(_ImageSheetPackageFile->Count())' != '@(_ImageSheetPackageFileName->Count())'"
+			Text="ImageSheets.targets: two image files with the same name can't be packed (images/$(PackageId)/ holds them by file name)" />
+
+		<ItemGroup>
+			<_ImageSheetPackageLine Remove="@(_ImageSheetPackageLine)" />
+			<_ImageSheetPackageLine Include="@(_ImageSheetPackageImage->'    &lt;ImageSheetPackageImage Include=&quot;%24(MSBuildThisFileDirectory)..\images\$(PackageId)\%(Filename)%(Extension)&quot; ImageSetKind=&quot;%(ImageSetKind)&quot; ImageSetName=&quot;$(PackageId)&quot; Name=&quot;%(Name)&quot; NamePrefix=&quot;%(NamePrefix)&quot; ForceWhite=&quot;%(ForceWhite)&quot; NinePatch=&quot;%(NinePatch)&quot; Size=&quot;%(Size)&quot; Density=&quot;%(Density)&quot; /&gt;')" />
+		</ItemGroup>
+
+		<MakeDir Directories="$([System.IO.Path]::GetDirectoryName($(_ImageSheetPackageProps)))" />
+
+		<WriteLinesToFile File="$(_ImageSheetPackageProps)" Overwrite="true" WriteOnlyWhenDifferent="true"
+			Lines="&lt;Project&gt;;  &lt;!-- $(PackageId)'s images, for an app's combined image sheets (UILayout's ImageSheets.targets, ImageSheetIncludeReferences) --&gt;;  &lt;ItemGroup&gt;;@(_ImageSheetPackageLine);  &lt;/ItemGroup&gt;;&lt;/Project&gt;" />
+
+		<ItemGroup>
+			<TfmSpecificPackageFile Include="@(_ImageSheetPackageFile)" PackagePath="images/$(PackageId)/%(Filename)%(Extension)" />
+			<TfmSpecificPackageFile Include="$(_ImageSheetPackageProps)" PackagePath="buildTransitive/$(PackageId).props" />
+		</ItemGroup>
+	</Target>
+</Project>

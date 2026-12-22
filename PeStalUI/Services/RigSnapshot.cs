@@ -1,0 +1,103 @@
+using PeStalUI.ViewModels;
+
+namespace PeStalUI.Services;
+
+/// <summary>
+/// A lightweight in-memory snapshot of the live rig. Used by the five-slot
+/// recall. It never writes a preset file; Save & Play is the explicit commit path.
+/// </summary>
+public sealed class RigSnapshot
+{
+    public sealed class Entry
+    {
+        public string PluginId { get; init; } = "";
+        public string ParameterName { get; init; } = "";
+        public float Value { get; init; }
+    }
+
+    public sealed class CardEntry
+    {
+        public string PluginId { get; init; } = "";
+        public bool? Enabled { get; init; }
+    }
+
+    public DateTime CapturedAt { get; init; } = DateTime.Now;
+    public List<Entry> Parameters { get; init; } = new();
+    public List<CardEntry> Cards { get; init; } = new();
+}
+
+public static class RigSnapshotService
+{
+    public static RigSnapshot Capture(MainViewModel vm, bool includeEffects = true)
+    {
+        RigSnapshot snapshot = new();
+
+        foreach (PluginCardViewModel card in vm.GetAllCards())
+        {
+            if (!includeEffects && card.Role == "Fx") continue;
+
+            snapshot.Cards.Add(new RigSnapshot.CardEntry { PluginId = card.Id, Enabled = card.Plugin.Enabled });
+
+            foreach (ParameterViewModel parameter in card.BasicParameters.Concat(card.AdvancedParameters))
+                if (!parameter.IsOutput)
+                    snapshot.Parameters.Add(new RigSnapshot.Entry
+                    {
+                        PluginId = card.Id,
+                        ParameterName = parameter.Name,
+                        Value = parameter.Parameter.Value,
+                    });
+        }
+
+        foreach (AmpUnitViewModel unit in vm.Amps)
+        {
+            if (unit.Level == null) continue;
+
+            snapshot.Parameters.Add(new RigSnapshot.Entry
+            {
+                PluginId = "Level#" + unit.Slot,
+                ParameterName = unit.Level.Name,
+                Value = unit.Level.Parameter.Value,
+            });
+        }
+
+        return snapshot;
+    }
+
+    public static void Apply(RigSnapshot snapshot, MainViewModel vm)
+    {
+        Dictionary<string, PluginCardViewModel> cards = vm.GetAllCards()
+            .GroupBy(c => c.Id)
+            .ToDictionary(g => g.Key, g => g.First());
+
+        foreach (RigSnapshot.CardEntry entry in snapshot.Cards)
+            if (cards.TryGetValue(entry.PluginId, out PluginCardViewModel? card) && entry.Enabled.HasValue)
+                card.Enabled = entry.Enabled.Value;
+
+        foreach (RigSnapshot.Entry entry in snapshot.Parameters)
+        {
+            if (entry.PluginId.StartsWith("Level#", StringComparison.Ordinal))
+            {
+                int slot = int.TryParse(entry.PluginId.AsSpan(6), out int parsed) ? parsed : 0;
+                ParameterViewModel? level = vm.Amps.FirstOrDefault(a => a.Slot == slot)?.Level;
+
+                if (level != null)
+                {
+                    level.Parameter.Value = entry.Value;
+                    level.RefreshValue();
+                }
+
+                continue;
+            }
+
+            if (!cards.TryGetValue(entry.PluginId, out PluginCardViewModel? card)) continue;
+
+            ParameterViewModel? parameter = card.BasicParameters.Concat(card.AdvancedParameters)
+                .FirstOrDefault(p => p.Name == entry.ParameterName);
+
+            if (parameter == null) continue;
+
+            parameter.Parameter.Value = entry.Value;
+            parameter.RefreshValue();
+        }
+    }
+}

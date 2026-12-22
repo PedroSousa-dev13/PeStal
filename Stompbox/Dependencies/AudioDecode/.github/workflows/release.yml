@@ -1,0 +1,148 @@
+# Makes a release, by hand (Actions > Release > Run workflow): builds and tries the NuGet package (package.yml) and
+# creates a draft GitHub release on the tag v<version>, with the package and its symbols attached and no notes. Write
+# the notes and publish it on GitHub. The package isn't pushed to nuget.org here: push the two files from the release
+# (dotnet nuget push AudioDecode.<version>.nupkg; the .snupkg next to it goes with it).
+#
+# The version is <Version> in CSharp/AudioDecode/AudioDecode.csproj (the C API reports it too): set it and commit it before
+# running this. The tag input is optional; if given, it must be v<version>. A version with a suffix (0.1.0-preview.1)
+# makes a pre-release.
+#
+# The tag is made on the commit the workflow runs on, and pushed only once the package is built and tried, so a failed
+# run leaves nothing behind. A tag that already has a release (a draft or published) is refused: delete a draft on
+# GitHub to run again, so its notes aren't lost to a rerun. A tag without one (left by a deleted draft) is reused, and
+# moved to this commit if it's on another, so an unreleased version can be rebuilt from newer commits.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag: leave empty for v<project version>, or give it to check (v0.1.0)"
+        required: false
+
+# One release at a time
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  REQUESTED_TAG: ${{ inputs.tag }}
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  # The version, the tag and the release checked before anything is built
+  check:
+    name: Check the version and the tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      tag: ${{ steps.check.outputs.tag }}
+      sha: ${{ steps.check.outputs.sha }}
+      new_tag: ${{ steps.check.outputs.new_tag }}
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+
+    - name: Check the version and the tag
+      id: check
+      run: |
+        version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' CSharp/AudioDecode/AudioDecode.csproj | head -n 1)
+        if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+          echo "The project's version '$version' isn't like 0.1.0 (or 0.1.0-preview.1)."; exit 1
+        fi
+
+        tag="v$version"
+        if [ -n "$REQUESTED_TAG" ] && [ "$REQUESTED_TAG" != "$tag" ]; then
+          echo "The tag asked for is $REQUESTED_TAG, but the project's version makes it $tag."; exit 1
+        fi
+
+        # gh release view finds drafts too
+        if gh release view "$tag" --json isDraft > release.json 2> /dev/null; then
+          if [ "$(jq -r .isDraft release.json)" = "true" ]; then
+            echo "There's a draft release $tag. Delete it on GitHub, then run this again."
+          else
+            echo "$tag is already released: bump the project's version."
+          fi
+          exit 1
+        fi
+
+        rm release.json
+
+        # With no release on it, an existing tag is one a deleted draft left behind: it's reused, moved here if need be
+        sha=$(git rev-parse HEAD)
+        if existing=$(git rev-parse -q --verify "refs/tags/$tag^{commit}"); then
+          if [ "$existing" != "$sha" ]; then
+            echo "$tag is on $existing, with no release: it will be moved to this commit ($sha)."
+            new_tag=true
+          else
+            echo "$tag is already on this commit: reusing it."
+            new_tag=false
+          fi
+        else
+          echo "$tag is new: it will be made on $sha."
+          new_tag=true
+        fi
+
+        {
+          echo "version=$version"
+          echo "tag=$tag"
+          echo "sha=$sha"
+          echo "new_tag=$new_tag"
+        } >> "$GITHUB_OUTPUT"
+
+  # The package (package.yml, which builds and tests with build.yml), of the commit checked
+  package:
+    needs: check
+    uses: ./.github/workflows/package.yml
+    with:
+      ref: ${{ needs.check.outputs.sha }}
+
+  release:
+    name: Release (${{ needs.check.outputs.tag }})
+    needs: [check, package]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      TAG: ${{ needs.check.outputs.tag }}
+      SHA: ${{ needs.check.outputs.sha }}
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+
+    - name: Download the package
+      uses: actions/download-artifact@v8
+      with:
+        name: nuget-package
+        path: packages
+
+    - name: Push the tag
+      if: needs.check.outputs.new_tag == 'true'
+      run: |
+        # Forced: a tag left by a deleted draft is moved (the check found no release on it)
+        git tag -f "$TAG" "$SHA"
+
+        git push --force origin "refs/tags/$TAG"
+
+    - name: Create the draft release
+      run: |
+        flags=()
+        if [[ "$VERSION" == *-* ]]; then flags+=(--prerelease); fi
+
+        assets=(packages/AudioDecode."$VERSION".nupkg packages/AudioDecode."$VERSION".snupkg)
+        for f in "${assets[@]}"; do
+          [ -f "$f" ] || { echo "missing $f"; ls packages; exit 1; }
+        done
+
+        gh release create "$TAG" "${assets[@]}" \
+          --verify-tag --draft --title "AudioDecode $VERSION" --notes "" "${flags[@]}"

@@ -1,0 +1,11 @@
+<Project>
+
+  <!--
+    The AudioPlugSharp packages the plugin and standalone projects build with (AudioPlugSharp, AudioPlugSharpUILayout,
+    AudioPlugSharpStandalone), in one place. The NuGet packages SymDsp makes share SymDsp.Package.props instead.
+  -->
+  <PropertyGroup>
+    <AudioPlugSharpVersion>0.8.0</AudioPlugSharpVersion>
+  </PropertyGroup>
+
+</Project>

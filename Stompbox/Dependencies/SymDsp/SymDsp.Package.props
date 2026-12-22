@@ -1,0 +1,28 @@
+<!-- What SymDsp's NuGet packages (SymDsp, SymDsp.StdLib) share; their projects import it. <Version> is SymDsp's one
+     version: every package has it, and release.yml tags it v<Version>. Not in Directory.Build.props, which every
+     project gets: the examples, tests, plugin and standalone projects aren't packaged. -->
+<Project>
+
+  <PropertyGroup>
+    <Version>0.1.0-preview.1</Version>
+    <Authors>Mike Oliphant</Authors>
+    <Copyright>Copyright © Mike Oliphant</Copyright>
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
+    <PackageProjectUrl>https://github.com/mikeoliphant/SymDsp</PackageProjectUrl>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>audio;dsp;faust;codegen</PackageTags>
+    <!-- The doc comments, for IntelliSense; members without one don't warn -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="/" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)LICENSE" Pack="true" PackagePath="/" Visible="false" />
+  </ItemGroup>
+
+</Project>

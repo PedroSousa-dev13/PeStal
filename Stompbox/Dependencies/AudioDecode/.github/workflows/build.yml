@@ -1,0 +1,165 @@
+# Builds the C API for Windows x64, Linux x64 and Linux arm64 (and macOS arm64 when asked for), checks the binaries
+# and tests them through the C# wrapper (CSharp/AudioDecode.SmokeTest) on each platform. Each platform's library is
+# attached to the run as native-<rid>, laid out as the package's runtimes/ folder.
+#
+# Runs on pushes to master and pull requests, and by hand. The Package workflow calls it (with macOS) before it packs.
+# macOS is left out of the pushes' builds: its runners can take many minutes to get, and the Mac build differs from the
+# Linux one only in CMake settings and the exports list. Package and Release build and test it, or run Build by hand
+# with macOS.
+name: Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      macos:
+        description: "Build and test on macOS too"
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      ref:
+        description: "The commit to build (default: the workflow's)"
+        type: string
+        required: false
+      macos:
+        description: "Build and test on macOS too"
+        type: boolean
+        default: false
+  # Documentation-only changes run nothing
+  pull_request:
+    paths-ignore: ['**.md']
+  push:
+    branches: [master]
+    paths-ignore: ['**.md']
+
+# One run per branch or pull request: a newer push cancels the run still going for the older one. Called by Package or
+# Release, github.workflow is theirs, so their builds have groups of their own and never cancel a push's (or the other
+# way round).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  # The C API on each platform, checked, tested and uploaded as native-<rid> (laid out as the package's runtimes/ folder)
+  #
+  # The runners: Linux on Ubuntu 22.04, so the library needs glibc 2.35 or newer (glibc is backward compatible only).
+  # macOS is Apple silicon only; the oldest version the library runs on is set by CMake (CMAKE_OSX_DEPLOYMENT_TARGET),
+  # not by the runner's version. The platforms are listed, not made with include: entries, so leaving macOS out stays
+  # simple (include: would add an excluded platform back).
+  native:
+    name: Native (${{ matrix.rid }})
+    strategy:
+      fail-fast: false
+      matrix:
+        rid: ${{ fromJSON(inputs.macos && '["win-x64", "linux-x64", "linux-arm64", "osx-arm64"]' || '["win-x64", "linux-x64", "linux-arm64"]') }}
+    runs-on: ${{ fromJSON('{"win-x64":"windows-latest", "linux-x64":"ubuntu-22.04", "linux-arm64":"ubuntu-22.04-arm", "osx-arm64":"macos-latest"}')[matrix.rid] }}
+    # Long, though the job takes a few minutes: the wait for a runner counts, and macOS ones can take many minutes to get
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      RID: ${{ matrix.rid }}
+      # The library each platform builds
+      LIBS: ${{ fromJSON('{"win-x64":"audiodecode-capi.dll", "linux-x64":"libaudiodecode-capi.so", "linux-arm64":"libaudiodecode-capi.so", "osx-arm64":"libaudiodecode-capi.dylib"}')[matrix.rid] }}
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+      with:
+        ref: ${{ inputs.ref }}
+
+    - name: Build
+      run: |
+        cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+        cmake --build build --config Release --parallel
+
+    - name: Stage
+      # Visual Studio (multi-config) puts them in bin/Release/, Linux's single-config build in bin/
+      run: |
+        dir=build/bin
+        if [ -d build/bin/Release ]; then dir=build/bin/Release; fi
+
+        mkdir -p "stage/$RID/native"
+        for f in $LIBS; do
+          cp "$dir/$f" "stage/$RID/native/" || { echo "missing $f"; ls "$dir"; exit 1; }
+        done
+
+        ls -l "stage/$RID/native"
+
+    - name: Linux binary check
+      if: runner.os == 'Linux'
+      # The library exports only the C API (audiodecode-capi.map), doesn't depend on a dynamic libstdc++/libgcc_s (linked
+      # statically), and needs at most glibc 2.35
+      run: |
+        cd "stage/$RID/native"
+        for f in $LIBS; do
+          others=$(nm -D --defined-only "$f" | awk '{print $3}' | grep -v '^audiodecode_' || true)
+          if [ -n "$others" ]; then echo "$f exports more than the C API: $others"; exit 1; fi
+
+          if objdump -p "$f" | grep -E 'NEEDED.*(libstdc\+\+|libgcc_s)'; then echo "$f: dynamic C++ runtime"; exit 1; fi
+
+          max=$(objdump -T "$f" | grep -o 'GLIBC_[0-9.]*' | sed 's/GLIBC_//' | sort -uV | tail -1)
+          if [ "$(printf '%s\n' "$max" 2.35 | sort -V | tail -1)" != "2.35" ]; then echo "$f needs glibc $max (> 2.35)"; exit 1; fi
+
+          echo "$f: ok ($(nm -D --defined-only "$f" | grep -c ' audiodecode_') exports; glibc >= $max)"
+        done
+
+    - name: macOS binary check
+      if: runner.os == 'macOS'
+      # The library exports only the C API (audiodecode-capi.exports), is arm64, depends only on the system's libc++ and
+      # libSystem, and runs on macOS 11.0 or newer
+      run: |
+        cd "stage/$RID/native"
+        for f in $LIBS; do
+          others=$(nm -gU "$f" | awk '{print $3}' | grep -v '^_audiodecode_' || true)
+          if [ -n "$others" ]; then echo "$f exports more than the C API: $others"; exit 1; fi
+
+          archs=$(lipo -archs "$f")
+          if [ "$archs" != "arm64" ]; then echo "$f is $archs, not arm64"; exit 1; fi
+
+          # otool -L lists the library's own install name first
+          deps=$(otool -L "$f" | tail -n +3 | awk '{print $1}')
+          if echo "$deps" | grep -vE '^/usr/lib/(libc\+\+\.1|libSystem\.B)\.dylib$'; then echo "$f: unexpected dependency"; exit 1; fi
+
+          minos=$(otool -l "$f" | awk '/LC_BUILD_VERSION/ {found = 1} found && $1 == "minos" {print $2; exit}')
+          if [ "$minos" != "11.0" ]; then echo "$f needs macOS $minos (expected 11.0)"; exit 1; fi
+
+          echo "$f: ok ($(nm -gU "$f" | grep -c ' _audiodecode_') exports; macOS >= $minos; depends on $(echo $deps))"
+        done
+
+    - name: Windows binary check
+      if: runner.os == 'Windows'
+      # No Visual C++ runtime DLLs (the static runtime is linked in): the library loads without the redistributable
+      run: |
+        dumpbin=$(find "/c/Program Files/Microsoft Visual Studio" -name dumpbin.exe -path '*Hostx64/x64/*' | head -1)
+        cd "stage/$RID/native"
+        for f in $LIBS; do
+          # The dependencies are the indented lines (the header names the file itself)
+          deps=$("$dumpbin" -nologo -dependents "$f" | tr -d '\r' | grep -E '^ +[^ ]+\.dll$' | tr -d ' ' || true)
+          if echo "$deps" | grep -iE 'vcruntime|msvcp|ucrtbase|api-ms-win-crt'; then echo "$f needs the C++ runtime"; exit 1; fi
+          echo "$f: ok (depends on $(echo $deps))"
+        done
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: 10.0.x
+
+    - name: Test
+      # Through the C# wrapper, with the library just built (AudioDecode.csproj copies it from build/bin)
+      run: |
+        dotnet build CSharp/AudioDecode.SmokeTest -c Release -o smoketest
+
+        dotnet smoketest/AudioDecode.SmokeTest.dll
+
+    - name: Upload
+      uses: actions/upload-artifact@v7
+      with:
+        name: native-${{ matrix.rid }}
+        path: stage/
+        if-no-files-found: error

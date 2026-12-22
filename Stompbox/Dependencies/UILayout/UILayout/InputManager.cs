@@ -1,0 +1,256 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Numerics;
+using System.Runtime.InteropServices;
+using System.Text;
+
+namespace UILayout
+{
+    public interface IInputMapping
+    {
+        bool DoRepeat { get; set; }
+        float RepeatDelay { get; set; }
+
+        bool CheckRepeat(InputManager inputManager, float secondsElapsed);
+
+        bool IsDown(InputManager inputManager);
+        bool WasPressed(InputManager inputManager);
+        bool WasReleased(InputManager inputManager);
+    }
+
+    public class InputMappingBase : IInputMapping
+    {
+        public bool DoRepeat { get; set; }
+        public float InitialDelay { get; set; }
+        public float RepeatDelay { get; set; }
+
+        bool inInitialRepeat;
+        float secondsSinceRepeat { get; set; }
+
+        // Repeats as the OS repeats typed text with its default keyboard settings (Windows: half a second, then about 30
+        // a second), so keys (Backspace, the arrows) keep pace with typing
+        public InputMappingBase()
+        {
+            DoRepeat = false;
+            InitialDelay = 0.5f;
+            RepeatDelay = 1.0f / 30;
+        }
+
+        public virtual bool IsDown(InputManager inputManager)
+        {
+            return false;
+        }
+
+        public virtual bool WasPressed(InputManager inputManager)
+        {
+            return false;
+        }
+
+        public virtual bool WasReleased(InputManager inputManager)
+        {
+            return false;
+        }
+
+        public bool CheckRepeat(InputManager inputManager, float secondsElapsed)
+        {
+            if (!DoRepeat)
+                return false;
+
+            if (!IsDown(inputManager))
+            {
+                secondsSinceRepeat = 0;
+                inInitialRepeat = true;
+
+                return false;
+            }
+
+            secondsSinceRepeat += secondsElapsed;
+
+            if (inInitialRepeat)
+            {
+                if (secondsSinceRepeat > InitialDelay)
+                {
+                    secondsSinceRepeat -= InitialDelay;
+
+                    inInitialRepeat = false;
+
+                    return true;
+                }
+            }
+            else
+            {
+                if (secondsSinceRepeat > RepeatDelay)
+                {
+                    secondsSinceRepeat -= RepeatDelay;
+
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+
+    public partial class InputManager
+    {
+        Dictionary<string, List<IInputMapping>> inputMappings = new Dictionary<string, List<IInputMapping>>();
+        float secondsElapsed;
+
+        public int MouseWheelDelta { get; private set; }
+        public Vector2 MousePosition { get; private set; }
+
+        public void AddMapping(string name, IInputMapping mapping)
+        {
+            if (!inputMappings.ContainsKey(name))
+            {
+                inputMappings[name] = new List<IInputMapping>();
+            }
+
+            inputMappings[name].Add(mapping);
+        }
+
+        public void AddMappingAlias(string alias, string existingName)
+        {
+            if (inputMappings.ContainsKey(existingName))
+            {
+                inputMappings[alias] = inputMappings[existingName];
+            }
+        }
+
+        public bool MappingExists(string name)
+        {
+            return inputMappings.ContainsKey(name);
+        }
+
+        static readonly IReadOnlyList<IInputMapping> noMappings = new IInputMapping[0];
+
+        /// <summary>
+        /// The named input's mappings, in the order they were added (empty for an unknown name). For example a game shows
+        /// the image of the gamepad button an input is on.
+        /// </summary>
+        public IReadOnlyList<IInputMapping> GetMappings(string name)
+        {
+            return inputMappings.TryGetValue(name, out List<IInputMapping> mappings) ? mappings : noMappings;
+        }
+
+        /// <summary>
+        /// Whether any key mapping that claims its keys (<see cref="KeyMapping.ClaimsKeys"/>) reads the key. For
+        /// example a plugin editor tells its host which keys it uses (the others can stay host shortcuts). Does not
+        /// allocate.
+        /// </summary>
+        public bool IsKeyMapped(InputKey key)
+        {
+            foreach (List<IInputMapping> mappings in inputMappings.Values)
+            {
+                foreach (IInputMapping mapping in mappings)
+                {
+                    if ((mapping is KeyMapping keyMapping) && keyMapping.ClaimsKeys && keyMapping.UsesKey(key))
+                        return true;
+                }
+            }
+
+            return false;
+        }
+
+        public void SwapMappings(string name1, string name2)
+        {
+            List<IInputMapping> tmp = inputMappings[name1];
+            inputMappings[name1] = inputMappings[name2];
+            inputMappings[name2] = tmp;
+        }
+
+        public bool IsDown(string name)
+        {
+            if (inputMappings.ContainsKey(name))
+            {
+                foreach (IInputMapping mapping in inputMappings[name])
+                {
+                    if (mapping.IsDown(this))
+                        return true;
+                }
+            }
+
+            return false;
+        }
+
+        public bool WasPressed(string name)
+        {
+            if (inputMappings.ContainsKey(name))
+            {
+                foreach (IInputMapping mapping in inputMappings[name])
+                {
+                    if (mapping.WasPressed(this) || mapping.CheckRepeat(this, secondsElapsed))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        public bool WasReleased(string name)
+        {
+            if (inputMappings.ContainsKey(name))
+            {
+                foreach (IInputMapping mapping in inputMappings[name])
+                {
+                    if (mapping.WasReleased(this))
+                        return true;
+                }
+            }
+
+            return false;
+        }
+
+        Dictionary<object, string> clickRequests = new Dictionary<object, string>();
+
+        public bool WasClicked(string name, object sender)
+        {
+            if (sender != null)
+            {
+                if (WasPressed(name))
+                {
+                    clickRequests[sender] = name;
+                }
+                else if (!clickRequests.ContainsKey(sender))
+                {
+                    return false;
+                }
+            }
+
+            if (inputMappings.ContainsKey(name))
+            {
+                foreach (IInputMapping mapping in inputMappings[name])
+                {
+                    if (mapping.WasReleased(this) || mapping.CheckRepeat(this, secondsElapsed))
+                    {
+                        if (sender != null)
+                        {
+                            clickRequests.Remove(sender);
+                        }
+
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        public void UpdateUserInterface(Layout userInterface)
+        {
+            foreach (Touch touch in GetTouches())
+            {
+                userInterface.HandleTouch(touch);
+            }
+        }
+
+        public void Update(float secondsElapsed)
+        {
+            this.secondsElapsed = secondsElapsed;
+
+            PlatformUpdate(secondsElapsed);
+        }
+    }
+}

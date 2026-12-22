@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!--
+	  Stage 2 preset-robustness harness (vault: "PeStal - Plano Grafo Móvel e Dual Amp" § Stage 2).
+	  Headless console test over the REAL PeStalUI EngineService (its source files are compiled in here,
+	  like the app does): every preset on disk plus synthetic edge-case presets (legacy topologies,
+	  unknown/multi-plugin/garbage chains, empty files, Save As name handling, delete, round-trips).
+	  Preset loads need Process running (the ramps only advance there), so a background real-time audio
+	  thread runs like the real app. Same reference pattern as Stage0Spike: StompboxAPI copies the native
+	  stompbox-capi DLL into the output.
+	-->
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<TargetFramework>net10.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+		<AssemblyName>Stage2PresetTests</AssemblyName>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<!-- The code under test: the app's own graph/preset core, unmodified -->
+		<Compile Include="..\..\PeStalUI\Services\EngineService.cs" />
+		<Compile Include="..\..\PeStalUI\Services\RigBlock.cs" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Stompbox\StompboxUI\StompboxClient\StompboxAPI\StompboxAPI.csproj" />
+	</ItemGroup>
+
+</Project>

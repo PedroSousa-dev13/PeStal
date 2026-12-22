@@ -1,0 +1,3 @@
+# The C API's exports on macOS (CAPI/CMakeLists.txt): its audiodecode_ functions only, as audiodecode-capi.map on
+# Linux. C names carry a leading underscore in Mach-O.
+_audiodecode_*

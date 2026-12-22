@@ -1,0 +1,34 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="PeStalUI.Views.MidiMapWindow"
+        Width="600" Height="470" MinWidth="460" MinHeight="360"
+        Classes="app-window"
+        Background="{StaticResource PestalBg}" Title="MIDI map"
+        WindowStartupLocation="CenterOwner">
+    <Border Classes="dialog-surface" Margin="16">
+        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="14">
+            <StackPanel Spacing="5">
+                <TextBlock Text="MIDI CONTROL" Classes="dialog-kicker" />
+                <TextBlock Text="MIDI map" Classes="dialog-title" />
+                <TextBlock Text="Select a parameter, enter a controller number and choose Map. Save the preset to keep your assignments. Live MIDI requires an external source."
+                           Foreground="{StaticResource PestalTextDim}" FontSize="12" TextWrapping="Wrap" />
+            </StackPanel>
+            <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+                <TextBlock Text="CONTROLLER (CC)" Classes="caption" VerticalAlignment="Center" />
+                <NumericUpDown x:Name="CcBox" Grid.Column="1" Minimum="0" Maximum="127" Value="1" Width="100" FormatString="0" />
+                <Button x:Name="MapButton" Grid.Column="2" Classes="pestal-accent" Content="Map" />
+                <Button x:Name="ClearButton" Grid.Column="3" Classes="pestal-ghost" Content="Clear all" />
+            </Grid>
+            <ListBox x:Name="ParameterList" Grid.Row="2" Background="Transparent" BorderThickness="0">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="{Binding Display}" Foreground="{StaticResource PestalText}" FontSize="13" />
+                            <TextBlock Text="{Binding Detail}" Foreground="{StaticResource PestalTextDim}" FontSize="11" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
+    </Border>
+</Window>

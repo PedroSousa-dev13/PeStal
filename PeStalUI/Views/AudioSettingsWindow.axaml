@@ -1,0 +1,48 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="PeStalUI.Views.AudioSettingsWindow"
+        Classes="app-window"
+        Width="620" MinWidth="460" SizeToContent="Height"
+        Background="{StaticResource PestalBg}"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        Title="Audio settings">
+    <Border Classes="dialog-surface" Margin="16">
+        <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="16">
+            <StackPanel Spacing="5">
+                <TextBlock Text="DEVICE CONFIGURATION" Classes="dialog-kicker" />
+                <TextBlock Text="Audio settings" Classes="dialog-title" />
+                <TextBlock Text="Choose your audio driver and tune input performance." Foreground="{StaticResource PestalTextDim}" FontSize="11" />
+            </StackPanel>
+            <Grid Grid.Row="1" ColumnDefinitions="130,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8" VerticalAlignment="Center">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Driver" Foreground="{StaticResource PestalTextDim}" VerticalAlignment="Center" />
+                <ComboBox x:Name="DriverBox" Grid.Row="0" Grid.Column="1" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Device" Foreground="{StaticResource PestalTextDim}" VerticalAlignment="Center" />
+                <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <ComboBox x:Name="DeviceBox" HorizontalAlignment="Stretch" />
+                    <Button x:Name="ControlPanelButton" Grid.Column="1" Classes="pestal-ghost" Content="Control panel…" />
+                </Grid>
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Sample rate" Foreground="{StaticResource PestalTextDim}" VerticalAlignment="Center" />
+                <ComboBox x:Name="SampleRateBox" Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch" />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Buffer size" Foreground="{StaticResource PestalTextDim}" VerticalAlignment="Center" />
+                <ComboBox x:Name="BufferSizeBox" Grid.Row="3" Grid.Column="1" HorizontalAlignment="Stretch" />
+                <TextBlock Grid.Row="4" Grid.Column="0" Text="Input mode" Foreground="{StaticResource PestalTextDim}" VerticalAlignment="Center" />
+                <ComboBox x:Name="InputModeBox" Grid.Row="4" Grid.Column="1" HorizontalAlignment="Stretch" />
+                <TextBlock Grid.Row="5" Grid.Column="0" Text="Oversampling" Foreground="{StaticResource PestalTextDim}" VerticalAlignment="Center" />
+                <ComboBox x:Name="OversamplingBox" Grid.Row="5" Grid.Column="1" HorizontalAlignment="Stretch" />
+                <TextBlock Grid.Row="6" Grid.Column="0" Text="Input trim" Foreground="{StaticResource PestalTextDim}" VerticalAlignment="Center" />
+                <Grid Grid.Row="6" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                    <Slider x:Name="TrimSlider" Minimum="0.25" Maximum="2.0" TickFrequency="0.05" IsSnapToTickEnabled="True" />
+                    <TextBlock x:Name="TrimText" Grid.Column="1" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource PestalText}" />
+                </Grid>
+            </Grid>
+            <Grid Grid.Row="2" RowDefinitions="Auto,Auto" RowSpacing="12">
+                <TextBlock x:Name="StatusText" Text="" Foreground="{StaticResource PestalTextDim}" FontSize="12" TextWrapping="Wrap" />
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                    <Button x:Name="CancelButton" Content="Cancel" Classes="pestal-ghost" />
+                    <Button x:Name="ApplyButton" Content="Apply" Classes="pestal-accent" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

@@ -1,0 +1,3 @@
+# The C API's exports on macOS (CAPI/CMakeLists.txt): its audiodsp_ functions only, as audiodsp-capi.map on Linux.
+# C names carry a leading underscore in Mach-O.
+_audiodsp_*

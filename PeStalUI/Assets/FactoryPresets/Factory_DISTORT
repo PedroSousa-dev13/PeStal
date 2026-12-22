@@ -1,0 +1,24 @@
+SetPreset Factory_DISTORT
+SetChain Input 
+SetChain Amp1 Distortion NAM AmpTone Level Cabinet 
+SetParam Distortion Enabled 1
+SetParam Distortion Drive 0.720000
+SetParam Distortion Edge 0.650000
+SetParam Distortion Tone 0.500000
+SetParam Distortion Level -9.000000
+SetParam NAM Enabled 1
+SetParam NAM Model 
+SetParam NAM Quality 1.000000
+SetParam AmpTone Enabled 1
+SetParam AmpTone Bass 2.000000
+SetParam AmpTone Middle -1.500000
+SetParam AmpTone Treble 2.500000
+SetParam AmpTone Presence 2.000000
+SetParam Level Enabled 1
+SetParam Level Volume 0.000000
+SetParam Cabinet Enabled 1
+SetParam Cabinet Impulse 
+SetParam Cabinet Dry 0.000000
+SetParam Cabinet Wet 1.000000
+SetChain Output 
+EndProgram

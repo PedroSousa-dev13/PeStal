@@ -1,0 +1,29 @@
+<Project>
+
+	<!--
+		What UILayout's packages share: one version for all of them (release.yml tags it v<Version>), the license, the
+		repository, and the README, LICENSE and THIRD-PARTY-NOTICES.txt in each package's root.
+		Imported by the projects that are packed: UILayout.Windowing, UILayout.MonoGame, UILayout.Skia and
+		UILayout.ImageSheetProcessor.
+	-->
+	<PropertyGroup>
+		<Version>0.1.1</Version>
+		<Authors>Mike Oliphant</Authors>
+		<Copyright>Copyright © Mike Oliphant</Copyright>
+		<PackageLicenseExpression>MPL-2.0</PackageLicenseExpression>
+		<PackageProjectUrl>https://github.com/mikeoliphant/UILayout</PackageProjectUrl>
+		<RepositoryUrl>https://github.com/mikeoliphant/UILayout</RepositoryUrl>
+		<RepositoryType>git</RepositoryType>
+		<PackageReadmeFile>README.md</PackageReadmeFile>
+		<PackageTags>ui;layout;gui;monogame;skia;cross-platform</PackageTags>
+		<IncludeSymbols>true</IncludeSymbols>
+		<SymbolPackageFormat>snupkg</SymbolPackageFormat>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="\" Visible="false" />
+		<None Include="$(MSBuildThisFileDirectory)LICENSE" Pack="true" PackagePath="/" Visible="false" />
+		<None Include="$(MSBuildThisFileDirectory)THIRD-PARTY-NOTICES.txt" Pack="true" PackagePath="/" Visible="false" />
+	</ItemGroup>
+
+</Project>

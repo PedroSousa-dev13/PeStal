@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="SymDsp.AudioPlugSharp/SymDsp.AudioPlugSharp.csproj" Id="8cd6c303-cb52-455d-b66b-180a9a11003b" />
+  <Project Path="SymDsp.Examples/SymDsp.Examples.csproj" Id="f6a5a560-2414-4863-9917-2d65fad2286b" />
+  <Project Path="SymDsp.StandAlone/SymDsp.StandAlone.csproj" Id="8e2d92e1-e020-4091-9fef-a90d3da1c2b8" />
+  <Project Path="SymDsp.StdLib/SymDsp.StdLib.csproj" Id="93e17453-a981-49d5-b62b-39670fcddf68" />
+  <Project Path="SymDsp.Tests/SymDsp.Tests.csproj" />
+  <Project Path="SymDsp/SymDsp.csproj" />
+</Solution>

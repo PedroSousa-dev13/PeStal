@@ -1,0 +1,23 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="PeStalUI.Views.PresetDialog"
+        Width="440" MinWidth="360" SizeToContent="Height"
+        Classes="app-window"
+        Background="{StaticResource PestalBg}"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        Title="PeStal">
+	<Border Classes="dialog-surface" Margin="16">
+		<StackPanel Spacing="14">
+			<StackPanel Spacing="5">
+				<TextBlock Text="PRESET" Classes="dialog-kicker" />
+				<TextBlock x:Name="PromptText" Text="Preset name" Classes="dialog-title" />
+			</StackPanel>
+			<TextBox x:Name="NameBox" Watermark="Preset name" />
+			<StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+				<Button x:Name="CancelButton" Content="Cancel" Classes="pestal-ghost" />
+				<Button x:Name="OkButton" Content="Save" Classes="pestal-accent" />
+			</StackPanel>
+		</StackPanel>
+	</Border>
+</Window>

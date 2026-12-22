@@ -1,0 +1,534 @@
+PeStal - AI Image Generation Prompts
+====================================
+Style: brutal metal / molten ember ("Molten Ember" palette)
+Purpose: art assets for the PeStal guitar rig UI (Avalonia app).
+
+HOW TO USE
+- Generate 01 AMP hero first. Once you like it, keep the same seed/model and
+  attach it as a style reference for 02-05 and the optional textures so the
+  whole set matches.
+- Every prompt below is self-contained: copy the block as-is.
+- Aspect: 21:9 (or 16:9 then crop). Full-bleed, no black bars/letterbox.
+- Resolution: at least 2560 px wide; 3840 px if the model allows.
+- Save as PNG. Transparent-background assets (marked [PNG alpha]) should be
+  exported with alpha, no background.
+- If a model needs a negative prompt, use the GLOBAL NEGATIVE block at the end.
+- Never include real text in the image (labels, numbers and titles are drawn by
+  the app). Do not copy DuFFuL's alien skull, logo or layout, or any real amp
+  brand trade dress.
+- Save files to: PeStalUI/Assets/ using the filenames in brackets.
+
+Recommended order: 01 -> 17 -> 06, 07, 10, 11 -> 02-05 -> 12-16, 18 -> optional 19-24.
+
+GLOBAL NEGATIVE (use for every asset)
+-------------------------------------
+text, letters, typography, words, numbers, logo, brand name, watermark,
+signature, alien skull face, DuFFuL, existing mascot, trademarked design, UI
+screenshot, buttons, knobs baked into scene, sliders, screens, people, hands,
+guitar, cables, clean minimal design, Apple style, sleek chrome, brushed
+aluminium hi-fi, blue glow, blue neon, purple, green, pink, cartoon, anime,
+flat vector, low contrast, grey washed out, blurry, soft focus, black bars,
+letterbox, border, cut-off frame, busy top corners
+
+
+============================================================
+SECTION 1 - HERO FACEPLATES (non-interactive background art)
+============================================================
+
+------------------------------------------------------------
+01 - AMP hero [amp-hero.png]
+------------------------------------------------------------
+Ultra-wide cinematic key-art hero banner of a brutalist heavy-metal guitar
+amplifier faceplate, designed to sit behind a dark software interface. Aspect
+ratio 21:9, full-bleed: the artwork fills the entire frame edge to edge with no
+black bars, no letterboxing and no border. Keep the subject centered so it can
+be cropped to a very wide strip.
+
+SUBJECT
+A monstrous, hand-forged valve amplifier front, built like a piece of medieval
+war machinery. The outer frame is thick blackened steel with hammered, pitted,
+scorched texture, brutal chamfered edges, heavy hex bolts and rivets, and short
+iron spikes and fangs projecting inward from the corners. The frame is sculpted
+with aggressive gothic-organic relief: rib-like metal struts, twisted root or
+sinew forms and clawed brackets that grip the grille. Inside, a deep black
+honeycomb and diamond perforated mesh grille. Behind the mesh glow four exposed
+vacuum tubes, two on each side of centre, their filaments burning white-hot at
+the core and molten amber-orange around the edges, with embers and sparks
+drifting off them. In the exact centre, an original menacing emblem: an abstract
+horned, fanged crest carved from black steel, with narrow glowing amber eyes and
+molten light leaking through its cracks. The emblem must be a new, original
+design - not an alien face, not a skull, not any existing brand's mark. Around
+it, thin seams of glowing molten metal run through the frame like cracks in
+cooling lava. At the bottom, dark shadow and faint orange smoke.
+
+LIGHTING & MOOD
+Low-key, dramatic, brutal. Hard rim light from above and behind, deep black
+shadows, intense warm glow from the tubes and emblem, subtle ember particles in
+the air, heat haze around the tubes. Dark smoky cosmic/industrial background
+with drifting ash and a faint molten nebula. High contrast, rich blacks, glowing
+highlights.
+
+COLOUR PALETTE
+Obsidian and blackened steel: #050608, #0D0F13, #1B1D22, #2E3036, cold grey edge
+highlights. Molten amber and ember: #FFB347, #FF7A1A, #E8430F, deep ember red
+#7A1E08. No blue, no purple, no green. The only saturated colours are fire tones.
+
+COMPOSITION & SAFE ZONES
+Straight-on, symmetrical, eye-level view of the faceplate, filling the full
+width. The top-left 20% and top-right 20% must stay darker and less busy (simple
+blackened metal and shadow) because the interface places a small label pill on
+the left and a toggle button on the right. Keep the tube pairs, emblem and main
+relief in the middle 60%. Do not let the spikes or frame get cut off at the top
+or bottom; the artwork must survive a tight horizontal crop.
+
+CAMERA & RENDER STYLE
+Photorealistic dark fantasy product photography mixed with AAA game key art.
+Physically based materials: blackened forged steel, glowing glass, embers,
+smoke. Crisp micro-detail: hammer marks, rust pits, scratches, soot, molten
+seams. Cinematic 85mm lens look, shallow depth of field in the background,
+sharp on the emblem and tubes.
+
+STRICT CONSTRAINTS
+Absolutely no text, letters, numbers, words, brand names, logos, signatures or
+watermarks. No people, hands, guitars, cables, screens, knobs, buttons or UI
+elements. No clean minimal industrial design. No polished chrome. No cheerful
+colours.
+
+------------------------------------------------------------
+02 - CAB hero [cab-hero.png]
+------------------------------------------------------------
+Ultra-wide cinematic key-art hero banner of a brutalist heavy-metal speaker
+cabinet front, designed to sit behind a dark software interface. Aspect ratio
+21:9, full-bleed, no black bars, no letterboxing, no border. Subject centered so
+it can be cropped to a very wide strip.
+
+SUBJECT
+The same monstrous hand-forged amplifier frame as a battle-worn war machine:
+thick blackened steel, hammered and scorched texture, chamfered brutal edges,
+heavy hex bolts and rivets, short iron spikes and fangs at the corners, gothic
+rib-like relief struts gripping the edges. The interior is a torn, armoured
+speaker grille: black woven cloth stretched behind a damaged dark steel grille
+with clawed iron brackets, and four large speaker cones faintly visible behind
+the cloth, two on each side of centre, with a subtle warm ember glow behind the
+centres. Thin seams of glowing molten metal run along the frame cracks like
+cooling lava. A circular blank blackened-steel medallion ring sits in the exact
+centre (empty, no symbol). No vacuum tubes. Dark shadow and orange smoke at the
+bottom.
+
+LIGHTING & MOOD
+Low-key, dramatic, brutal. Hard warm rim light from above and behind, deep black
+shadows, glowing ember accents, drifting sparks and ash, faint heat haze. Dark
+smoky cosmic/industrial background with a faint molten nebula. High contrast,
+rich blacks.
+
+COLOUR PALETTE
+Obsidian and blackened steel: #050608, #0D0F13, #1B1D22, #2E3036, cold grey edge
+highlights. Molten amber and ember: #FFB347, #FF7A1A, #E8430F, deep ember red
+#7A1E08. No blue, no purple, no green.
+
+COMPOSITION & SAFE ZONES
+Straight-on, symmetrical, eye-level view, full width. Top-left 20% and top-right
+20% darker and calmer (simple blackened metal and shadow) for interface
+overlays. Main grille and medallion in the middle 60%. Nothing important cut at
+top or bottom; must survive a tight horizontal crop.
+
+CAMERA & RENDER STYLE
+Photorealistic dark fantasy product photography mixed with AAA game key art.
+Physically based materials: blackened forged steel, worn cloth, glassy cones,
+embers, smoke. Crisp micro-detail: hammer marks, rust pits, scratches, soot,
+molten seams. Cinematic 85mm look, sharp on the grille and brackets.
+
+STRICT CONSTRAINTS
+Absolutely no text, letters, numbers, brand names, logos, signatures or
+watermarks. No people, hands, guitars, cables, screens, knobs, buttons or UI
+elements. Original design only.
+
+------------------------------------------------------------
+03 - TONE hero [tone-hero.png]
+------------------------------------------------------------
+Ultra-wide cinematic key-art hero banner of a brutalist heavy-metal equalizer
+control plate, designed to sit behind a dark software interface. Aspect ratio
+21:9, full-bleed, no black bars, no letterboxing, no border. Subject centered so
+it can be cropped to a very wide strip.
+
+SUBJECT
+The same monstrous hand-forged amplifier frame: thick blackened steel, hammered
+and scorched texture, chamfered brutal edges, heavy hex bolts and rivets, short
+iron spikes and fangs at the corners, gothic rib-like relief struts gripping the
+inner plate. Inside is a dark forged control deck with a single horizontal row
+of seven evenly spaced, empty circular knob wells: recessed machined rings with
+tiny rivets around each well and a flat blank dark disc inside every well. No
+knobs are drawn in the wells - they are empty sockets waiting for live controls.
+A thin seam of glowing molten metal runs above and below the row like cracks in
+cooling lava. Dark shadow and orange smoke at the bottom.
+
+LIGHTING & MOOD
+Low-key, dramatic, brutal. Hard warm rim light from above and behind, deep black
+shadows, glowing ember accents, drifting sparks and ash. Dark smoky
+cosmic/industrial background with a faint molten nebula. High contrast, rich
+blacks.
+
+COLOUR PALETTE
+Obsidian and blackened steel: #050608, #0D0F13, #1B1D22, #2E3036, cold grey edge
+highlights. Molten amber and ember: #FFB347, #FF7A1A, #E8430F, deep ember red
+#7A1E08. No blue, no purple, no green.
+
+COMPOSITION & SAFE ZONES
+Straight-on, symmetrical, eye-level view, full width. The row of seven empty
+wells spans the middle 70% of the width, vertically centered slightly low.
+Top-left 20% and top-right 20% darker and calmer for interface overlays. Nothing
+important cut at top or bottom; must survive a tight horizontal crop.
+
+CAMERA & RENDER STYLE
+Photorealistic dark fantasy product photography mixed with AAA game key art.
+Physically based materials: blackened forged steel, machined rings, embers,
+smoke. Crisp micro-detail: hammer marks, rust pits, scratches, soot, molten
+seams. Cinematic 85mm look.
+
+STRICT CONSTRAINTS
+Absolutely no text, letters, numbers, labels, brand names, logos, signatures or
+watermarks. No knobs, pointers, switches, buttons or UI elements. No people,
+hands or cables. Original design only.
+
+------------------------------------------------------------
+04 - FX hero [fx-hero.png]
+------------------------------------------------------------
+Ultra-wide cinematic key-art hero banner of a brutalist heavy-metal effects
+chain, designed to sit behind a dark software interface. Aspect ratio 21:9,
+full-bleed, no black bars, no letterboxing, no border. Subject centered so it
+can be cropped to a very wide strip.
+
+SUBJECT
+The same monstrous hand-forged amplifier frame: thick blackened steel, hammered
+and scorched texture, chamfered brutal edges, heavy hex bolts and rivets, short
+iron spikes and fangs at the corners, gothic rib-like relief struts. Inside, a
+low wide row of dark armoured stompbox pedal enclosures, each a blank forged
+steel box with clawed corner guards, heavy footswitch studs and a small glowing
+ember LED on its top edge; no labels, no knobs drawn. Heavy iron chain links and
+armoured cables run between the pedals, binding them together like a chain of
+war relics. Thin seams of glowing molten metal run through the frame cracks.
+Dark shadow and orange smoke at the bottom.
+
+LIGHTING & MOOD
+Low-key, dramatic, brutal. Hard warm rim light from above and behind, deep black
+shadows, glowing ember LEDs and accents, drifting sparks and ash. Dark smoky
+cosmic/industrial background with a faint molten nebula. High contrast, rich
+blacks.
+
+COLOUR PALETTE
+Obsidian and blackened steel: #050608, #0D0F13, #1B1D22, #2E3036, cold grey edge
+highlights. Molten amber and ember: #FFB347, #FF7A1A, #E8430F, deep ember red
+#7A1E08. No blue, no purple, no green.
+
+COMPOSITION & SAFE ZONES
+Straight-on, symmetrical, eye-level view, full width. Pedal row sits in the
+middle 70% of the width, low in the frame. Top-left 20% and top-right 20% darker
+and calmer for interface overlays. Nothing important cut at top or bottom; must
+survive a tight horizontal crop.
+
+CAMERA & RENDER STYLE
+Photorealistic dark fantasy product photography mixed with AAA game key art.
+Physically based materials: blackened forged steel, chain iron, embers, smoke.
+Crisp micro-detail: hammer marks, rust pits, scratches, soot, molten seams.
+Cinematic 85mm look.
+
+STRICT CONSTRAINTS
+Absolutely no text, letters, numbers, brand names, logos, signatures or
+watermarks. No people, hands, guitars, screens, knobs, buttons or UI elements.
+Original design only.
+
+------------------------------------------------------------
+05 - TUNER hero [tuner-hero.png]
+------------------------------------------------------------
+Ultra-wide cinematic key-art hero banner of a brutalist heavy-metal tuner
+display, designed to sit behind a dark software interface. Aspect ratio 21:9,
+full-bleed, no black bars, no letterboxing, no border. Subject centered so it
+can be cropped to a very wide strip.
+
+SUBJECT
+The same monstrous hand-forged amplifier frame: thick blackened steel, hammered
+and scorched texture, chamfered brutal edges, heavy hex bolts and rivets, short
+iron spikes and fangs at the corners, gothic rib-like relief struts. Inside is a
+wide, deep obsidian-glass display window inset into a riveted bezel, blank and
+dark, with a faint warm ember glow breathing behind the glass and subtle
+reflections on its surface. Around the glass, dark honeycomb mesh and clawed
+brackets grip the edges. A thin seam of glowing molten metal runs along the
+bezel like a crack in cooling lava. The display itself is completely empty - no
+scale, no needle, no letters. Dark shadow and orange smoke at the bottom.
+
+LIGHTING & MOOD
+Low-key, dramatic, brutal. Hard warm rim light from above and behind, deep black
+shadows, soft ember glow from the display, drifting sparks and ash. Dark smoky
+cosmic/industrial background with a faint molten nebula. High contrast, rich
+blacks.
+
+COLOUR PALETTE
+Obsidian and blackened steel: #050608, #0D0F13, #1B1D22, #2E3036, cold grey edge
+highlights. Molten amber and ember: #FFB347, #FF7A1A, #E8430F, deep ember red
+#7A1E08. No blue, no purple, no green.
+
+COMPOSITION & SAFE ZONES
+Straight-on, symmetrical, eye-level view, full width. Glass display spans the
+middle 70% of the width. Top-left 20% and top-right 20% darker and calmer for
+interface overlays. Nothing important cut at top or bottom; must survive a tight
+horizontal crop.
+
+CAMERA & RENDER STYLE
+Photorealistic dark fantasy product photography mixed with AAA game key art.
+Physically based materials: blackened forged steel, thick glass, embers, smoke.
+Crisp micro-detail: hammer marks, rust pits, scratches, soot, molten seams.
+Cinematic 85mm look.
+
+STRICT CONSTRAINTS
+Absolutely no text, letters, numbers, notes, scales, brand names, logos,
+signatures or watermarks. No people, hands, cables, buttons or UI elements.
+Original design only.
+
+
+============================================================
+SECTION 2 - CONTROLS & SKINS (transparent PNG)
+============================================================
+
+------------------------------------------------------------
+06 - Knob base [knob-base.png]  [PNG alpha]
+------------------------------------------------------------
+Top-down studio product render of a single ornate heavy-metal rotary knob,
+perfectly centered and facing the camera, isolated on a transparent background.
+Blackened forged steel body with a brutal gothic relief ring: twisted rib and
+claw carvings around the skirt, heavy beveled edge, tiny rivets, hammered and
+scorched texture with micro-scratches and soot. The top face is a flat blank
+dark disc with a thin engraved ring - completely empty centre, no pointer, no
+indicator line, no symbol, no lettering. Warm ember rim light catching the top
+and side edges, deep shadow on the opposite side. Square 1:1 composition, knob
+fills about 80% of the frame, crisp detail, physically based materials, no
+background, no floor, no shadow cast on the background.
+
+STRICT: no text, no letters, no numbers, no logos, no pointer, no glowing
+indicator line, no background.
+
+------------------------------------------------------------
+07 - Knob pointer [knob-pointer.png]  [PNG alpha]
+------------------------------------------------------------
+A single glowing amber pointer tick for a heavy-metal knob, isolated on a
+transparent background. Vertical at 12 o'clock: a tapered needle like a sliver
+of molten metal, wider at the base and sharp at the top, white-hot amber core
+with a molten orange glow halo around it, subtle ember particles. Centered
+horizontally, pointing straight up. Clean, crisp, no text, no letters, no
+background, no knob body.
+
+------------------------------------------------------------
+08 - Knob glow ring [knob-glow-ring.png]  [PNG alpha]
+------------------------------------------------------------
+A soft circular ring of molten amber glow, isolated on a transparent background:
+a thin bright ember ring fading outward into a warm orange halo, slightly
+uneven like heat shimmer, with a few tiny spark specks. Perfectly circular,
+centered, hollow transparent middle. No text, no objects, no knob body, no
+background.
+
+------------------------------------------------------------
+09 - Knob hover/active face [knob-active.png]  [PNG alpha]
+------------------------------------------------------------
+Top-down studio product render of the same ornate heavy-metal rotary knob as a
+matching set: blackened forged steel body with brutal gothic rib and claw relief
+ring, rivets, hammered scorched texture, flat blank dark top disc with engraved
+ring, no pointer, no symbol, no lettering. This is the hovered/engaged state: the
+outer bevel and relief edges are lit hotter with molten amber rim light and thin
+glowing ember cracks, as if the knob is energised. Transparent background, knob
+centered and filling about 80% of the frame, square 1:1, crisp detail, no text,
+no background, no floor shadow.
+
+------------------------------------------------------------
+10 - Power button OFF [power-off.png]  [PNG alpha]
+------------------------------------------------------------
+Top-down studio product render of a brutal heavy-metal power button, isolated
+on a transparent background: a forged iron hexagonal plate with heavy beveled
+edges, rivets on each corner, hammered scorched texture, gothic relief notches
+around the rim, and an embossed universal power symbol (circle with a vertical
+line at the top) in the centre, dark and unlit. Cold steel edge highlights only,
+no glow. Centered, square 1:1, fills about 80% of the frame, physically based
+materials, crisp detail. No text, no letters, no logos, no background.
+
+------------------------------------------------------------
+11 - Power button ON [power-on.png]  [PNG alpha]
+------------------------------------------------------------
+Top-down studio product render of the same brutal heavy-metal power button as a
+matching set: forged iron hexagonal plate, beveled edges, corner rivets,
+hammered scorched texture, gothic relief notches, embossed universal power
+symbol in the centre. This is the ON state: the power symbol and the inner bevel
+are glowing molten amber-white, molten light leaking through thin cracks in the
+plate, warm ember halo around the button. Transparent background, centered,
+square 1:1, fills about 80% of the frame, crisp detail. No text, no letters, no
+logos, no background.
+
+------------------------------------------------------------
+12 - Engage toggle plate OFF [toggle-off.png]  [PNG alpha]
+------------------------------------------------------------
+Front-on studio render of a blank horizontal toggle plate for a heavy-metal
+interface, isolated on a transparent background: a wide pill-shaped plate of
+blackened forged steel with heavy beveled edges, hammered scorched texture,
+small rivets at the left and right ends, gothic notch accents, completely blank
+centre (no text, no icon). Unlit, cold steel edge highlights, dark and dormant.
+Aspect ratio roughly 8:3 (wide rectangle), centered, fills the frame, physically
+based materials, crisp detail, no background.
+
+------------------------------------------------------------
+13 - Engage toggle plate ON [toggle-on.png]  [PNG alpha]
+------------------------------------------------------------
+Front-on studio render of the same blank horizontal toggle plate as a matching
+set: wide pill-shaped blackened forged steel plate with heavy beveled edges,
+hammered scorched texture, small rivets at the left and right ends, gothic notch
+accents, completely blank centre (no text, no icon). This is the ON state: the
+inner bevel and notches glow molten amber, thin ember cracks run through the
+steel, warm halo around the plate. Aspect ratio roughly 8:3, centered, fills the
+frame, transparent background, crisp detail, no text, no background.
+
+------------------------------------------------------------
+14a - LED jewel OFF [led-off.png]  [PNG alpha]
+------------------------------------------------------------
+Tiny round jewel indicator light seen straight on, isolated on a transparent
+background: a faceted dark glass dome set in a small blackened-steel bezel with
+a thin riveted rim, unlit and dark with a faint cold highlight. Centered, square
+1:1, fills about 80% of the frame, photorealistic, no text, no background.
+
+------------------------------------------------------------
+14b - LED jewel ON [led-on.png]  [PNG alpha]
+------------------------------------------------------------
+Tiny round jewel indicator light seen straight on, isolated on a transparent
+background: a faceted glass dome set in a small blackened-steel bezel with a
+thin riveted rim, glowing molten amber from within, white-hot centre fading to
+deep ember orange at the edges, soft warm halo. Centered, square 1:1, fills
+about 80% of the frame, photorealistic, no text, no background.
+
+------------------------------------------------------------
+15 - Card plate [card-plate.png]
+------------------------------------------------------------
+Seamless dark forged-steel surface texture, straight-on and flat, evenly lit, for
+use as a UI card background. Blackened hammered metal with subtle dents, soot
+smudges, fine scratches, occasional tiny rivet heads, very dark overall (values
+stay in the #0D0F13 to #23262C range) with a faint warm ember sheen in the
+crevices. No objects, no borders, no text, no logos, no lighting hotspots, no
+vignette, tileable, square 1:1, high detail, photorealistic.
+
+------------------------------------------------------------
+16 - Deck/panel plate [deck-plate.png]
+------------------------------------------------------------
+Seamless very dark forged-steel panel texture, straight-on and flat, evenly lit,
+for use as a wide UI control deck background. Blackened hammered metal with a
+subtle horizontal grain, faint soot, fine scratches, a few small rivet heads
+along the top and bottom edges, very dark overall (values stay in the #0D0F13 to
+#202329 range) with a barely visible warm ember sheen in the crevices. Calm and
+low-contrast so white UI labels stay readable on top. No objects, no borders, no
+text, no logos, no hotspots, no vignette, tileable, wide 4:1 composition, high
+detail, photorealistic.
+
+------------------------------------------------------------
+17 - PeStal emblem [emblem.png]  [PNG alpha]
+------------------------------------------------------------
+A single original menacing emblem for a heavy-metal guitar brand, isolated on a
+transparent background, centered and symmetrical, filling about 80% of a square
+1:1 frame. An abstract horned, fanged crest forged from blackened steel: sharp
+sweeping horns curving upward, a narrow faceted demonic mask with two thin
+glowing molten-amber eyes, a jagged crown ridge, and glowing ember cracks
+running through the metal like cooling lava. Heavy beveled edges, hammered
+scorched texture, subtle ember rim light. Original design - not an alien face,
+not a skull, not any existing brand's logo or mascot. No text, no letters, no
+numbers, no background, no pedestal, crisp detail, photorealistic dark fantasy
+metalwork.
+
+------------------------------------------------------------
+18 - App icon [app-icon.png]
+------------------------------------------------------------
+App icon on a square 1:1 canvas: the same original heavy-metal emblem (abstract
+horned fanged crest of blackened steel with narrow glowing molten-amber eyes and
+ember cracks) centered on a dark rounded-square forge plate of hammered black
+metal, with a thin glowing ember seam around the inner rim and a warm amber rim
+light from above. Bold, high contrast, simple silhouette that stays readable at
+32 pixels. No text, no letters, no numbers, no border outside the rounded
+square, no background beyond the plate, no existing brand resemblance.
+
+
+============================================================
+SECTION 3 - OPTIONAL / SECOND PASS
+============================================================
+
+------------------------------------------------------------
+19 - Window backdrop [window-backdrop.png]
+------------------------------------------------------------
+Dark ambient 16:9 backdrop for a desktop app: blackened smoke and drifting ash
+over a near-black void, a very faint molten ember nebula low and to the right,
+tiny distant sparks, subtle forged-metal texture fading into darkness. Very low
+contrast and very dark overall (values mostly #050608 to #121419) so bright UI
+text stays readable on top. No objects, no frame, no text, no logos, no bright
+hotspots, no vignette edge, photorealistic, cinematic.
+
+------------------------------------------------------------
+20 - Tab/preset bar plate [bar-plate.png]  [PNG alpha]
+------------------------------------------------------------
+Front-on studio render of a blank horizontal heavy-metal UI bar, isolated on a
+transparent background: a long wide strip of blackened forged steel with beveled
+top and bottom edges, hammered scorched texture, evenly spaced hex rivets along
+the top and bottom, and a thin molten ember seam glowing faintly along the
+bottom edge. Completely blank centre, no text, no icons. Very wide banner
+proportion (about 12:1), flat even lighting, tileable horizontally, physically
+based materials, crisp detail, no background.
+
+------------------------------------------------------------
+21 - Honeycomb mesh overlay [mesh-tile.png]  [PNG alpha]
+------------------------------------------------------------
+Seamless tileable texture of perforated dark metal honeycomb mesh, seen straight
+on: hexagonal holes in blackened steel with beveled edges, tiny ember reflections
+on some hole rims, dark and semi-transparent holes, clean uniform pattern. Flat
+even lighting, no border, no text, no logos, tileable in all directions, square
+1:1, high detail, photorealistic.
+
+------------------------------------------------------------
+22 - Hammered steel tile [steel-tile.png]
+------------------------------------------------------------
+Seamless tileable texture of blackened hammered steel, straight-on flat
+lighting, very dark (#0D0F13 to #23262C), dents, forge scale, fine scratches,
+soot, tiny rust pits, a faint warm ember sheen in the deepest crevices. No
+objects, no text, no logos, no hotspots, no vignette, tileable in all
+directions, square 1:1, high detail, photorealistic.
+
+------------------------------------------------------------
+23 - Ember sprite sheet [embers-sheet.png]  [PNG alpha]
+------------------------------------------------------------
+Sprite sheet of 16 small glowing ember particles arranged in a clean 4x4 grid
+on a transparent background, evenly spaced and centered in each cell: tiny
+molten orange and white-hot sparks, irregular organic shapes, soft glow halos,
+varying sizes and brightness. No text, no grid lines, no background, no other
+objects.
+
+------------------------------------------------------------
+24 - ABYSSAL BLUE variant set
+------------------------------------------------------------
+Re-run assets 01-05, 10-13, 17-18 with the SAME prompts, replacing every
+"COLOUR PALETTE" paragraph with:
+
+Obsidian and blackened steel: #050608, #0D0F13, #1B1D22, #2E3036, cold steel
+edge highlights. Frozen electric blue and cyan: #7FE3FF, #2FA8FF, #1450FF, deep
+abyss blue #071A4A. No warm tones, no orange, no red, no green.
+
+and replacing the lighting mood lines with:
+
+Cold bioluminescent glow from the tubes, emblem and cracks, icy blue rim light,
+blue energy mist and floating luminous particles, deep space-blue nebula
+background, same brutal heavy-metal mood and contrast.
+
+Use filenames with a "-blue" suffix (e.g. amp-hero-blue.png).
+
+
+============================================================
+FILE CHECKLIST (save under PeStalUI/Assets/)
+============================================================
+[ ] amp-hero.png          [ ] cab-hero.png        [ ] tone-hero.png
+[ ] fx-hero.png           [ ] tuner-hero.png
+[ ] knob-base.png         [ ] knob-pointer.png    [ ] knob-glow-ring.png
+[ ] knob-active.png       [ ] power-off.png       [ ] power-on.png
+[ ] toggle-off.png        [ ] toggle-on.png       [ ] led-off.png
+[ ] led-on.png            [ ] card-plate.png      [ ] deck-plate.png
+[ ] emblem.png            [ ] app-icon.png
+[ ] window-backdrop.png   [ ] bar-plate.png       [ ] mesh-tile.png
+[ ] steel-tile.png        [ ] embers-sheet.png
+
+Core set to get the brutal look: 01-05, 06-08, 10-13, 15-16, 17-18.

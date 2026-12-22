@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="AudioDecode/AudioDecode.csproj" />
+  <Project Path="AudioDecode.SmokeTest/AudioDecode.SmokeTest.csproj" />
+</Solution>

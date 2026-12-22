@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!--
+	  Stage 0 spike for the movable rig graph + dual amp upgrade (vault: "PeStal - Plano Grafo Móvel e Dual Amp").
+	  Headless console harness over the engine API: builds arbitrary graphs with SetGlobalChain (incl. the
+	  SplitChain dual-amp region with full per-path contents), checks chain reuse/orphans, preset save ->
+	  topology reconstruction -> load round-trips, and measures DSP cost. Same reference pattern as PeStalUI:
+	  the StompboxAPI project copies the native stompbox-capi DLL into the output.
+	-->
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<TargetFramework>net10.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+		<AssemblyName>Stage0Spike</AssemblyName>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Stompbox\StompboxUI\StompboxClient\StompboxAPI\StompboxAPI.csproj" />
+	</ItemGroup>
+
+</Project>

@@ -1,0 +1,23 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="PeStalUI.Views.MessageDialog"
+        Classes="app-window"
+        Width="420" SizeToContent="Height"
+        Background="{StaticResource PestalBg}"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        Title="PeStal">
+	<Border Classes="dialog-surface" Margin="16">
+		<StackPanel Spacing="14">
+			<StackPanel Spacing="5">
+				<TextBlock Text="PESTAL" Classes="dialog-kicker" />
+				<TextBlock x:Name="Heading" Text="Notice" Classes="dialog-title" />
+			</StackPanel>
+			<TextBlock x:Name="MessageText" Foreground="{StaticResource PestalText}" FontSize="13" TextWrapping="Wrap" />
+			<StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                <Button x:Name="CancelButton" Classes="pestal-ghost" Content="Cancel" IsVisible="False" />
+                <Button x:Name="OkButton" Content="OK" Classes="pestal-accent" />
+            </StackPanel>
+		</StackPanel>
+	</Border>
+</Window>

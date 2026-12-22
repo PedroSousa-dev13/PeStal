@@ -1,0 +1,82 @@
+# Builds and tests SymDsp on Windows x64, Linux x64 and Linux arm64 (and macOS arm64 when asked for).
+#
+# Runs on pushes to master and pull requests, and by hand. The Package workflow calls it (with macOS) before it packs.
+# macOS is left out of the pushes' builds: its runners can take many minutes to get. Package and Release build and test
+# it, or run Build by hand with macOS.
+name: Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      macos:
+        description: "Build and test on macOS too"
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      ref:
+        description: "The commit to build (default: the workflow's)"
+        type: string
+        required: false
+      macos:
+        description: "Build and test on macOS too"
+        type: boolean
+        default: false
+  # Documentation-only changes run nothing
+  pull_request:
+    paths-ignore: ['**.md']
+  push:
+    branches: [master]
+    paths-ignore: ['**.md']
+
+# One run per branch or pull request: a newer push cancels the run still going for the older one. Called by Package or
+# Release, github.workflow is theirs, so their builds have groups of their own and never cancel a push's (or the other
+# way round).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  # The build and the tests on each platform. The C++ backend's tests are compiled with MSVC on Windows, GCC on Linux
+  # and Apple Clang on macOS (SymDsp.Tests/CppToolchain.cs); without a compiler they'd be skipped, so a skipped test
+  # fails the job. The platforms are listed, not made with include: entries, so leaving macOS out stays simple
+  # (include: would add an excluded platform back).
+  test:
+    name: Test (${{ matrix.rid }})
+    strategy:
+      fail-fast: false
+      matrix:
+        rid: ${{ fromJSON(inputs.macos && '["win-x64", "linux-x64", "linux-arm64", "osx-arm64"]' || '["win-x64", "linux-x64", "linux-arm64"]') }}
+    # (No space after the colons: in YAML, ": " inside this unquoted value would start a mapping)
+    runs-on: ${{ fromJSON('{"win-x64":"windows-latest", "linux-x64":"ubuntu-latest", "linux-arm64":"ubuntu-24.04-arm", "osx-arm64":"macos-latest"}')[matrix.rid] }}
+    # Long, though the job takes a few minutes: the wait for a runner counts, and macOS ones can take many minutes to get
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+      with:
+        ref: ${{ inputs.ref }}
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: 10.0.x
+
+    - name: Build
+      # Everything, the plugin and standalone projects (AudioPlugSharp from NuGet) included, though only the tests run
+      run: dotnet build SymDsp.slnx -c Release
+
+    - name: Test
+      run: |
+        dotnet test SymDsp.Tests/SymDsp.Tests.csproj -c Release --no-build 2>&1 | tee test.log
+
+        summary=$(grep -E 'Passed!|Failed!' test.log | tail -1)
+        if ! echo "$summary" | grep -qE 'Skipped: +0,'; then echo "Tests were skipped (no C++ compiler?): $summary"; exit 1; fi

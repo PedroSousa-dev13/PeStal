@@ -1,0 +1,183 @@
+# Builds AudioDsp's NuGet package, called by the Release workflow, or by hand (Actions > Package > Run workflow) to try
+# the packaging without a release. The Build workflow builds and tests the C API's native libraries on every platform
+# (macOS included); they're packed with the C# wrapper into one package, which is tried on every platform as a consumer
+# would use it.
+#
+# The package (AudioDsp.<version>.nupkg, and its symbols, .snupkg):
+#   lib/net10.0/                  AudioDsp.dll and its doc comments
+#   runtimes/win-x64/native/      audiodsp-capi.dll (SSE2) and audiodsp-capi-avx2.dll (AVX2 and FMA)
+#   runtimes/linux-x64/native/    libaudiodsp-capi.so and libaudiodsp-capi-avx2.so
+#   runtimes/linux-arm64/native/  libaudiodsp-capi.so (NEON)
+#   runtimes/osx-arm64/native/    libaudiodsp-capi.dylib (NEON; macOS 11.0 or newer)
+#   README.md, LICENSE, THIRD-PARTY-NOTICES.txt
+#
+# The artifact: nuget-package, the two files. The version is <Version> in CSharp/AudioDsp/AudioDsp.csproj (CMake reads
+# it too).
+name: Package
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: "The commit to build (default: the workflow's)"
+        type: string
+        required: false
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  # The native libraries on every platform, macOS included, built and tested (build.yml)
+  build:
+    uses: ./.github/workflows/build.yml
+    with:
+      ref: ${{ inputs.ref }}
+      macos: true
+
+  pack:
+    name: Pack
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+      with:
+        ref: ${{ inputs.ref }}
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: 10.0.x
+
+    - name: Download the native libraries
+      uses: actions/download-artifact@v8
+      with:
+        pattern: native-*
+        path: CSharp/AudioDsp/bin/runtimes
+        merge-multiple: true
+
+    - name: Pack
+      run: dotnet pack CSharp/AudioDsp/AudioDsp.csproj -c Release -o packages
+
+    - name: The package has every platform
+      run: |
+        listing=$(unzip -l packages/AudioDsp.*[0-9].nupkg)
+        for f in lib/net10.0/AudioDsp.dll lib/net10.0/AudioDsp.xml LICENSE THIRD-PARTY-NOTICES.txt README.md \
+                 runtimes/win-x64/native/audiodsp-capi.dll runtimes/win-x64/native/audiodsp-capi-avx2.dll \
+                 runtimes/linux-x64/native/libaudiodsp-capi.so runtimes/linux-x64/native/libaudiodsp-capi-avx2.so \
+                 runtimes/linux-arm64/native/libaudiodsp-capi.so \
+                 runtimes/osx-arm64/native/libaudiodsp-capi.dylib; do
+          echo "$listing" | grep -q " $f$" || { echo "missing $f"; echo "$listing"; exit 1; }
+        done
+        echo "all platforms present"
+
+    - name: Upload
+      uses: actions/upload-artifact@v7
+      with:
+        name: nuget-package
+        path: packages/
+        if-no-files-found: error
+
+  # The package as a consumer uses it, on each platform: the smoke test program, referencing it, detects a 440 Hz tone, with the
+  # build the CPU calls for and with the baseline one, run from its build output and from a platform-specific publish
+  smoke:
+    name: Try the package (${{ matrix.rid }})
+    needs: pack
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: win-x64
+            os: windows-latest
+          - rid: linux-x64
+            os: ubuntu-22.04
+          - rid: linux-arm64
+            os: ubuntu-22.04-arm
+          - rid: osx-arm64
+            os: macos-latest
+    runs-on: ${{ matrix.os }}
+    # Long, though the job takes a minute or two: the wait for a runner counts, and macOS arm64 runners can be scarce
+    # (at 15 minutes the macOS job was cancelled before it got one)
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      RID: ${{ matrix.rid }}
+
+    steps:
+    # For the test program only: in src/, so the consumer project below isn't inside the repository
+    - name: Checkout
+      uses: actions/checkout@v7
+      with:
+        ref: ${{ inputs.ref }}
+        path: src
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: 10.0.x
+
+    - name: Download the package
+      uses: actions/download-artifact@v8
+      with:
+        name: nuget-package
+        path: packages
+
+    - name: Try it
+      run: |
+        version=$(ls packages/AudioDsp.*.snupkg | sed 's:.*/AudioDsp\.\(.*\)\.snupkg:\1:')
+        feed=$PWD/packages
+        if [ "$RUNNER_OS" = "Windows" ]; then feed=$(cygpath -m "$feed"); fi
+
+        mkdir smoke
+        cd smoke
+
+        cat > Smoke.csproj <<EOF
+        <Project Sdk="Microsoft.NET.Sdk">
+          <PropertyGroup>
+            <OutputType>Exe</OutputType>
+            <TargetFramework>net10.0</TargetFramework>
+            <Nullable>enable</Nullable>
+            <ImplicitUsings>enable</ImplicitUsings>
+          </PropertyGroup>
+          <ItemGroup>
+            <PackageReference Include="AudioDsp" Version="$version" />
+          </ItemGroup>
+        </Project>
+        EOF
+
+        # The package from here only (a test package's version must not come from anywhere else)
+        cat > nuget.config <<EOF
+        <?xml version="1.0" encoding="utf-8"?>
+        <configuration>
+          <packageSources>
+            <clear />
+            <add key="local" value="$feed" />
+            <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+          </packageSources>
+          <packageSourceMapping>
+            <packageSource key="local">
+              <package pattern="AudioDsp" />
+            </packageSource>
+            <packageSource key="nuget.org">
+              <package pattern="*" />
+            </packageSource>
+          </packageSourceMapping>
+        </configuration>
+        EOF
+
+        # The same program the native job runs against the CMake build
+        cp ../src/CSharp/AudioDsp.SmokeTest/Program.cs .
+
+        dotnet build -c Release
+        dotnet bin/Release/net10.0/Smoke.dll
+        AUDIODSP_FORCE_BASELINE=1 dotnet bin/Release/net10.0/Smoke.dll
+
+        # A platform-specific publish copies the native libraries next to the program instead
+        dotnet publish -c Release -r "$RID" --self-contained false -o publish
+        dotnet publish/Smoke.dll

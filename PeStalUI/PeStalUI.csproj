@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!--
+	  PeStal: the premium standalone rig app. Runs the Stompbox engine in process (StompboxAPI, which also
+	  copies the native stompbox-capi DLL into the output) with AudioIOSharp for the audio device, and draws
+	  its own interface (Avalonia) instead of the old UILayout editor.
+	-->
+	<PropertyGroup>
+		<OutputType>WinExe</OutputType>
+		<TargetFramework>net10.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+		<!-- As AudioPlugSharpStandalone: tiered compilation recompiles methods seconds after they first run,
+		     which can cause dropouts at small buffer sizes -->
+		<TieredCompilation>false</TieredCompilation>
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+		<AssemblyName>PeStal</AssemblyName>
+		<RootNamespace>PeStalUI</RootNamespace>
+		<ApplicationManifest>app.manifest</ApplicationManifest>
+        <ApplicationIcon>Assets/PeStal.ico</ApplicationIcon>
+        <DefaultItemExcludes>$(DefaultItemExcludes);Installer/**</DefaultItemExcludes>
+		<!-- Product metadata -->
+		<Version>0.5.6</Version>
+		<AssemblyVersion>0.5.6.0</AssemblyVersion>
+		<FileVersion>0.5.6.0</FileVersion>
+		<Company>PeStal</Company>
+		<Product>PeStal Guitar Rig</Product>
+		<Description>Premium standalone guitar rig — Stompbox engine, NAM captures, impulse responses.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Avalonia" Version="11.3.24" />
+		<PackageReference Include="Avalonia.Desktop" Version="11.3.24" />
+		<PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.24" />
+		<PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.24" />
+		<!--Condition below is needed to remove Avalonia.Diagnostics package from build output in Release configuration.-->
+		<PackageReference Condition="'$(Configuration)' == 'Debug'" Include="Avalonia.Diagnostics" Version="11.3.24" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- The audio device: ASIO (ASIO4ALL), WASAPI, JACK, or the internal clock ("None") for testing without a device -->
+		<PackageReference Include="AudioIOSharp" Version="0.2.0" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Original factory tones, copied to the engine's preset folder on first run -->
+		<AvaloniaResource Include="Assets/*.png" />
+		<EmbeddedResource Include="Assets/FactoryPresets/*" LogicalName="FactoryPresets/%(Filename)%(Extension)" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- The engine's API: APIClient/StompboxProcessor over the native DLL (StompboxAPI copies it to the output) -->
+		<ProjectReference Include="..\Stompbox\StompboxUI\StompboxClient\StompboxAPI\StompboxAPI.csproj" />
+	</ItemGroup>
+
+</Project>

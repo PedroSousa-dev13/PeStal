@@ -1,0 +1,15 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="..\SymDsp.Package.props" />
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <Description>Audio effects written as math on signals in ordinary C#, compiled to C++ headers or to .NET delegates at run time, much like Faust. The building blocks are in SymDsp.StdLib.</Description>
+  </PropertyGroup>
+
+</Project>

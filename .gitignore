@@ -1,0 +1,45 @@
+# --- Build outputs ---
+bin/
+obj/
+build/
+*.pdb
+
+# --- IDE ---
+.vs/
+.idea/
+*.user
+*.suo
+
+# --- PeStalUI installer outputs (source files stay tracked) ---
+PeStalUI/Installer/Windows-*/
+PeStalUI/Installer/stage/
+PeStalUI/Installer/Publish/
+PeStalUI/Installer/AmpRelease/
+PeStalUI/Installer/.wix/
+PeStalUI/Installer/*.msi
+PeStalUI/Installer/*.exe
+PeStalUI/Installer/*.wixpdb
+PeStalUI/Installer/*.log
+PeStalUI/Installer/latest-layout-preview.png
+
+# --- Tests, screenshots and local renders ---
+PeStalUI/Tests/*.png
+PeStalUI/Tests/*.log
+PeStalUI/Tests/__pycache__/
+PeStalUI/Design/
+Spikes/**/shots/
+Spikes/**/*.png
+__pycache__/
+*.pyc
+
+# --- Internal planning notes ---
+PeStalUI/UI-PLAN-*.md
+
+# --- Local only (not part of the app) ---
+.workbuddy-ai/
+.hermes-tmp.*
+analysis/
+data/
+DuFFuL_*/
+PeStal-backup-*/
+*.log

@@ -1,0 +1,10 @@
+/* The C API's exports on Linux (CAPI/CMakeLists.txt): its audiodecode_ functions only. Everything else stays inside the
+   library, so it can't clash with other code loaded in the same process (another AudioDecode, libogg or libvorbis, in
+   another plugin). */
+{
+	global:
+		audiodecode_*;
+
+	local:
+		*;
+};

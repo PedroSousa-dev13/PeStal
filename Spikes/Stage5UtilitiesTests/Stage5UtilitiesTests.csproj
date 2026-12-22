@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!--
+	  Stage 5 harness: the v1 utility features (tuner, metronome, gates) and the IR SRC confirmation.
+	  Headless console over the REAL PeStalUI EngineService / TunerService / MetronomeViewModel sources,
+	  compiled in like the app. Manual Process loops drive the engine's ramps and the DSP (no audio device).
+	  Test presets and the synthetic IR carry the "Stage5_" prefix and are removed at the end.
+	-->
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<TargetFramework>net10.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+		<AssemblyName>Stage5UtilitiesTests</AssemblyName>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<Compile Include="..\..\PeStalUI\Services\EngineService.cs" />
+		<Compile Include="..\..\PeStalUI\Services\RigBlock.cs" />
+		<Compile Include="..\..\PeStalUI\Services\TunerService.cs" />
+		<Compile Include="..\..\PeStalUI\ViewModels\MetronomeViewModel.cs" />
+		<Compile Include="..\..\PeStalUI\Utilities\Mvvm.cs" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Stompbox\StompboxUI\StompboxClient\StompboxAPI\StompboxAPI.csproj" />
+	</ItemGroup>
+
+</Project>

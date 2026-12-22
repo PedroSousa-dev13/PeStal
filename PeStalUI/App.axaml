@@ -1,0 +1,632 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:util="using:PeStalUI.Utilities"
+             xmlns:ctrl="using:PeStalUI.Controls"
+             x:Class="PeStalUI.App"
+             RequestedThemeVariant="Dark">
+
+	<!--
+	  PeStal's look: charcoal and gunmetal, hairline borders, crimson glow.
+	  Avalonia styles by selector (there's no per-element Style property like WPF's), so the interface
+	  carries these as classes: pestal-card, pestal-led, deck, rig-shell, nav, active, pestal-accent, pestal-ghost.
+	  The Fluent theme's accent follows PeStal's red, so the standard controls match the custom ones.
+	-->
+	<Application.Resources>
+		<ResourceDictionary>
+			<SolidColorBrush x:Key="PestalBg" Color="#0B0B0D" />
+			<SolidColorBrush x:Key="PestalSurface" Color="#141416" />
+			<SolidColorBrush x:Key="PestalRaised" Color="#232326" />
+			<SolidColorBrush x:Key="PestalBorder" Color="#38383B" />
+			<SolidColorBrush x:Key="PestalBorderHi" Color="#535355" />
+			<SolidColorBrush x:Key="PestalText" Color="#F2F2F1" />
+			<SolidColorBrush x:Key="PestalTextDim" Color="#B3B3B7" />
+			<SolidColorBrush x:Key="PestalAccent" Color="#FF3942" />
+			<SolidColorBrush x:Key="PestalAccentHi" Color="#FF8387" />
+			<SolidColorBrush x:Key="PestalInk" Color="#FFFFFF" />
+			<SolidColorBrush x:Key="PestalDeck" Color="#101012" />
+
+			<LinearGradientBrush x:Key="PestalRedGradient" StartPoint="0%,0%" EndPoint="0%,100%">
+				<GradientStop Color="#F03641" Offset="0" />
+				<GradientStop Color="#B00817" Offset="1" />
+			</LinearGradientBrush>
+
+			<LinearGradientBrush x:Key="PestalRedGradientHi" StartPoint="0%,0%" EndPoint="0%,100%">
+				<GradientStop Color="#FF5661" Offset="0" />
+				<GradientStop Color="#D51925" Offset="1" />
+			</LinearGradientBrush>
+
+			<LinearGradientBrush x:Key="PestalChromeGradient" StartPoint="0%,0%" EndPoint="0%,100%">
+				<GradientStop Color="#3A3A3D" Offset="0" />
+				<GradientStop Color="#141417" Offset="1" />
+			</LinearGradientBrush>
+
+			<LinearGradientBrush x:Key="PestalWindowGradient" StartPoint="0%,0%" EndPoint="0%,100%">
+				<GradientStop Color="#151518" Offset="0" />
+				<GradientStop Color="#0D0D10" Offset="1" />
+			</LinearGradientBrush>
+
+			<!-- The Fluent theme's accent: these are Colors (the theme derives its brushes from them —
+			     giving it a brush here crashes the theme with an InvalidCastException) -->
+			<Color x:Key="SystemAccentColor">#FF3942</Color>
+			<Color x:Key="SystemAccentColorLight1">#FF686D</Color>
+			<Color x:Key="SystemAccentColorLight2">#FF999D</Color>
+			<Color x:Key="SystemAccentColorDark1">#D21322</Color>
+			<Color x:Key="SystemAccentColorDark2">#A7111A</Color>
+		</ResourceDictionary>
+	</Application.Resources>
+
+	<Application.Styles>
+		<FluentTheme />
+
+		<!-- Shared product frame: every page and modal inherits the same PeStal canvas. -->
+		<Style Selector="Window.app-window">
+            <Setter Property="Icon" Value="/Assets/PeStal.png" />
+			<Setter Property="Background" Value="{DynamicResource PestalBg}" />
+			<Setter Property="FontFamily" Value="Segoe UI" />
+		</Style>
+
+		<Style Selector="Border.dialog-surface">
+			<Setter Property="Background" Value="{DynamicResource PestalSurface}" />
+			<Setter Property="BorderBrush" Value="{DynamicResource PestalBorder}" />
+			<Setter Property="BorderThickness" Value="1" />
+			<Setter Property="CornerRadius" Value="3" />
+			<Setter Property="Padding" Value="20" />
+		</Style>
+
+		<Style Selector="TextBlock.dialog-kicker">
+			<Setter Property="FontSize" Value="9" />
+			<Setter Property="FontWeight" Value="SemiBold" />
+			<Setter Property="LetterSpacing" Value="1.6" />
+			<Setter Property="Foreground" Value="{DynamicResource PestalTextDim}" />
+		</Style>
+
+		<Style Selector="TextBlock.dialog-title">
+			<Setter Property="FontSize" Value="20" />
+			<Setter Property="FontWeight" Value="SemiBold" />
+			<Setter Property="Foreground" Value="{DynamicResource PestalText}" />
+		</Style>
+
+		<Style Selector="Border.dialog-row">
+			<Setter Property="Background" Value="{DynamicResource PestalRaised}" />
+			<Setter Property="BorderBrush" Value="{DynamicResource PestalBorder}" />
+			<Setter Property="BorderThickness" Value="1" />
+			<Setter Property="CornerRadius" Value="3" />
+			<Setter Property="Padding" Value="10,8" />
+		</Style>
+
+		<!-- Fluent controls use the same charcoal surfaces and hairline border in every page. -->
+		<Style Selector="ComboBox">
+			<Setter Property="Background" Value="{DynamicResource PestalRaised}" />
+			<Setter Property="BorderBrush" Value="{DynamicResource PestalBorderHi}" />
+			<Setter Property="Foreground" Value="{DynamicResource PestalText}" />
+			<Setter Property="CornerRadius" Value="3" />
+			<Setter Property="MinHeight" Value="32" />
+		</Style>
+		<Style Selector="NumericUpDown">
+			<Setter Property="Background" Value="{DynamicResource PestalRaised}" />
+			<Setter Property="BorderBrush" Value="{DynamicResource PestalBorderHi}" />
+			<Setter Property="Foreground" Value="{DynamicResource PestalText}" />
+			<Setter Property="CornerRadius" Value="3" />
+			<Setter Property="MinHeight" Value="32" />
+		</Style>
+		<Style Selector="TextBox:not(.search)">
+			<Setter Property="Background" Value="{DynamicResource PestalRaised}" />
+			<Setter Property="BorderBrush" Value="{DynamicResource PestalBorderHi}" />
+			<Setter Property="Foreground" Value="{DynamicResource PestalText}" />
+			<Setter Property="CornerRadius" Value="3" />
+		</Style>
+		<Style Selector="ListBox">
+			<Setter Property="Background" Value="Transparent" />
+			<Setter Property="Foreground" Value="{DynamicResource PestalText}" />
+		</Style>
+		<Style Selector="ListBoxItem">
+			<Setter Property="Padding" Value="10,9" />
+			<Setter Property="CornerRadius" Value="3" />
+		</Style>
+		<Style Selector="ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Background" Value="{DynamicResource PestalRaised}" />
+		</Style>
+		<Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Background" Value="#411519" />
+			<Setter Property="Foreground" Value="{DynamicResource PestalAccentHi}" />
+		</Style>
+
+		<!-- The outer rig shell around a hero faceplate -->
+		<Style Selector="Border.rig-shell">
+			<Setter Property="Background" Value="#0D0D10" />
+			<Setter Property="BorderBrush" Value="#414144" />
+			<Setter Property="BorderThickness" Value="1" />
+			<Setter Property="CornerRadius" Value="18" />
+			<Setter Property="Padding" Value="10" />
+			<Setter Property="BoxShadow" Value="0 18 44 0 #80000000" />
+		</Style>
+
+		<!-- The recessed control deck under a hero faceplate -->
+		<Style Selector="Border.deck">
+			<Setter Property="Background" Value="{DynamicResource PestalDeck}" />
+			<Setter Property="BorderBrush" Value="#2B2B2E" />
+			<Setter Property="BorderThickness" Value="1" />
+			<Setter Property="CornerRadius" Value="13" />
+			<Setter Property="Padding" Value="22,16" />
+		</Style>
+
+		<!-- A card: the surface every effect lives on -->
+		<Style Selector="Border.pestal-card">
+			<Setter Property="Background" Value="{DynamicResource PestalSurface}" />
+			<Setter Property="BorderBrush" Value="{DynamicResource PestalBorder}" />
+			<Setter Property="BorderThickness" Value="1" />
+			<Setter Property="CornerRadius" Value="3" />
+			<Setter Property="Padding" Value="18,14" />
+		</Style>
+
+		<!-- The bypass LED: a small lamp, red when on -->
+		<Style Selector="ToggleButton.pestal-led">
+			<Setter Property="Width" Value="20" />
+			<Setter Property="Height" Value="20" />
+			<Setter Property="Padding" Value="0" />
+			<Setter Property="MinWidth" Value="0" />
+			<Setter Property="MinHeight" Value="0" />
+			<Setter Property="Cursor" Value="Hand" />
+			<Setter Property="Template">
+				<ControlTemplate>
+					<Panel Width="20" Height="20">
+						<Ellipse Fill="{DynamicResource PestalAccent}"
+								 Opacity="{Binding $parent[ToggleButton].IsChecked, Converter={x:Static util:BoolToOpacityConverter.Instance}, ConverterParameter=0.3}"
+								 Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center">
+							<Ellipse.Transitions>
+								<Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.12" /></Transitions>
+							</Ellipse.Transitions>
+						</Ellipse>
+						<Ellipse Width="11" Height="11"
+								 Fill="{Binding $parent[ToggleButton].IsChecked, Converter={x:Static util:BoolToLedBrushConverter.Instance}}"
+								 HorizontalAlignment="Center" VerticalAlignment="Center" />
+					</Panel>
+				</ControlTemplate>
+			</Setter>
+		</Style>
+
+		<!-- Small segmented selector: AMP A | AMP B, FX library categories. The active one is a raised
+		     neutral chip with an red underline — one thin accent instead of a solid red block. -->
+		<Style Selector="Button.segment">
+			<Setter Property="Background" Value="#212124" />
+			<Setter Property="Foreground" Value="#CFCFD2" />
+			<Setter Property="BorderBrush" Value="#3A3A3D" />
+			<Setter Property="BorderThickness" Value="1" />
+			<Setter Property="FontSize" Value="11" />
+			<Setter Property="FontWeight" Value="SemiBold" />
+			<Setter Property="Padding" Value="9,4" />
+			<Setter Property="CornerRadius" Value="3" />
+			<Setter Property="MinWidth" Value="0" />
+			<Setter Property="MinHeight" Value="0" />
+			<Setter Property="Cursor" Value="Hand" />
+		</Style>
+		<Style Selector="Button.segment /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Background" Value="#212124" />
+			<Setter Property="Foreground" Value="#CFCFD2" />
+			<Setter Property="BorderBrush" Value="#3A3A3D" />
+			<Setter Property="BorderThickness" Value="1" />
+		</Style>
+		<Style Selector="Button.segment:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Background" Value="#2B2B2E" />
+			<Setter Property="Foreground" Value="{DynamicResource PestalText}" />
+			<Setter Property="BorderBrush" Value="#434346" />
+		</Style>
+		<Style Selector="Button.segment:pressed /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Background" Value="#101011" />
+			<Setter Property="Foreground" Value="{DynamicResource PestalText}" />
+		</Style>
+		<Style Selector="Button.segment.active /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Background" Value="#40151B" />
+			<Setter Property="Foreground" Value="#FFFFFF" />
+			<Setter Property="BorderBrush" Value="{DynamicResource PestalAccent}" />
+			<Setter Property="BorderThickness" Value="1,1,1,2" />
+		</Style>
+		<Style Selector="Button.segment.active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Background" Value="#50171F" />
+			<Setter Property="Foreground" Value="#FFFFFF" />
+			<Setter Property="BorderBrush" Value="{DynamicResource PestalAccentHi}" />
+			<Setter Property="BorderThickness" Value="1,1,1,2" />
+		</Style>
+
+		<!-- Section headers: small, dim, spaced -->
+		<Style Selector="TextBlock.pestal-section-header">
+			<Setter Property="FontSize" Value="11" />
+			<Setter Property="FontWeight" Value="SemiBold" />
+			<Setter Property="LetterSpacing" Value="2" />
+			<Setter Property="Foreground" Value="{DynamicResource PestalTextDim}" />
+		</Style>
+
+		<!-- Small caption labels -->
+		<Style Selector="TextBlock.caption">
+			<Setter Property="FontSize" Value="11" />
+			<Setter Property="FontWeight" Value="SemiBold" />
+			<Setter Property="LetterSpacing" Value="1.4" />
+			<Setter Property="Foreground" Value="{DynamicResource PestalTextDim}" />
+			<Setter Property="VerticalAlignment" Value="Center" />
+		</Style>
+
+		<!-- Page hierarchy: every workspace page uses the same title / subtitle / section title -->
+		<Style Selector="TextBlock.eyebrow">
+			<Setter Property="FontSize" Value="10" />
+			<Setter Property="LetterSpacing" Value="1.6" />
+			<Setter Property="Foreground" Value="{DynamicResource PestalTextDim}" />
+		</Style>
+
+		<Style Selector="TextBlock.workspace-title">
+			<Setter Property="FontSize" Value="22" />
+			<Setter Property="FontWeight" Value="SemiBold" />
+			<Setter Property="LetterSpacing" Value="-0.2" />
+			<Setter Property="Foreground" Value="{DynamicResource PestalText}" />
+		</Style>
+
+		<Style Selector="TextBlock.page-subtitle">
+			<Setter Property="FontSize" Value="12" />
+			<Setter Property="Foreground" Value="{DynamicResource PestalTextDim}" />
+			<Setter Property="TextWrapping" Value="Wrap" />
+		</Style>
+
+		<Style Selector="TextBlock.section-title">
+			<Setter Property="FontSize" Value="15" />
+			<Setter Property="FontWeight" Value="SemiBold" />
+			<Setter Property="Foreground" Value="{DynamicResource PestalText}" />
+		</Style>
+
+		<!-- Quick-add rows in the effect library -->
+		<Style Selector="Button.library-item">
+			<Setter Property="Background" Value="#212124" />
+			<Setter Property="Foreground" Value="#DDDDE0" />
+			<Setter Property="BorderBrush" Value="#3A3A3D" />
+			<Setter Property="BorderThickness" Value="1" />
+			<Setter Property="FontSize" Value="11" />
+			<Setter Property="Padding" Value="10,6" />
+			<Setter Property="CornerRadius" Value="3" />
+			<Setter Property="HorizontalAlignment" Value="Stretch" />
+			<Setter Property="HorizontalContentAlignment" Value="Left" />
+			<Setter Property="Cursor" Value="Hand" />
+		</Style>
+		<Style Selector="Button.library-item:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Background" Value="#2B2B2E" />
+			<Setter Property="Foreground" Value="{DynamicResource PestalAccentHi}" />
+			<Setter Property="BorderBrush" Value="{DynamicResource PestalAccent}" />
+		</Style>
+
+		<!-- The top navigation tabs -->
+        <Style Selector="Button.nav">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="#BABABD" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Height" Value="48" />
+            <Setter Property="BorderThickness" Value="0,2" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.nav:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#242427" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="Button.nav.active /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#330F14" />
+            <Setter Property="Foreground" Value="{DynamicResource PestalAccentHi}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PestalAccent}" />
+            <Setter Property="BorderThickness" Value="0,0,0,2" />
+            <Setter Property="Padding" Value="13,8,13,6" />
+        </Style>
+        <Style Selector="Button.utility">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="#D2D2D5" />
+            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.utility:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#303033" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="Border.rack">
+            <Setter Property="Background">
+                <ImageBrush Source="avares://PeStal/Assets/Steel.png" Stretch="Fill" />
+            </Setter>
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="#545457" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="Padding" Value="18,9" />
+            <Setter Property="BoxShadow" Value="0 3 6 0 #A0000000, inset 0 1 1 0 #70FFFFFF, inset 0 -3 4 0 #99000000" />
+        </Style>
+        <Style Selector="TextBlock.legend">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="LetterSpacing" Value="1.5" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="#E0E0E3" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button, ToggleButton">
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.slot:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#131316" />
+            <Setter Property="BorderBrush" Value="#3D3D40" />
+            <Setter Property="Foreground" Value="#919194" />
+        </Style>
+        <Style Selector="Button.slot:not(:disabled) /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Foreground" Value="{DynamicResource PestalAccentHi}" />
+            <Setter Property="BorderBrush" Value="#CF424A" />
+        </Style>
+        <Style Selector="Button.chip-icon:disabled">
+            <Setter Property="Opacity" Value="0.4" />
+        </Style>
+        <Style Selector="TextBlock.caption, TextBlock.eyebrow, TextBlock.page-subtitle">
+            <Setter Property="Foreground" Value="#B4B4B7" />
+        </Style>
+
+		<!-- The primary action buttons: PeStal's red -->
+		<Style Selector="Button.pestal-accent">
+			<Setter Property="Background" Value="{DynamicResource PestalRedGradient}" />
+			<Setter Property="Foreground" Value="#FFFFFF" />
+			<Setter Property="FontWeight" Value="SemiBold" />
+			<Setter Property="FontSize" Value="12" />
+			<Setter Property="BorderThickness" Value="0" />
+			<Setter Property="Padding" Value="14,7" />
+			<Setter Property="CornerRadius" Value="3" />
+			<Setter Property="MinWidth" Value="0" />
+			<Setter Property="MinHeight" Value="0" />
+			<Setter Property="Cursor" Value="Hand" />
+		</Style>
+
+		<!-- Secondary buttons: dark, hairline border -->
+		<Style Selector="Button.pestal-ghost">
+			<Setter Property="Background" Value="#212124" />
+			<Setter Property="Foreground" Value="{DynamicResource PestalText}" />
+			<Setter Property="BorderBrush" Value="#3A3A3D" />
+			<Setter Property="BorderThickness" Value="1" />
+			<Setter Property="FontSize" Value="12" />
+			<Setter Property="Padding" Value="12,7" />
+			<Setter Property="CornerRadius" Value="3" />
+			<Setter Property="MinWidth" Value="0" />
+			<Setter Property="MinHeight" Value="0" />
+			<Setter Property="Cursor" Value="Hand" />
+		</Style>
+
+		<!-- Tiny icon buttons (chain chips, arrows) -->
+		<Style Selector="Button.chip-icon">
+			<Setter Property="Background" Value="#2B2B2E" />
+			<Setter Property="Foreground" Value="#CFCFD2" />
+			<Setter Property="BorderThickness" Value="0" />
+			<Setter Property="FontSize" Value="10" />
+			<Setter Property="Padding" Value="5,2" />
+			<Setter Property="CornerRadius" Value="3" />
+			<Setter Property="MinWidth" Value="0" />
+			<Setter Property="MinHeight" Value="0" />
+			<Setter Property="Cursor" Value="Hand" />
+		</Style>
+
+		<!-- A hardware mode switch: dark pill off, red when engaged -->
+		<Style Selector="ToggleButton.pestal-switch">
+			<Setter Property="Background" Value="#212124" />
+			<Setter Property="Foreground" Value="#CFCFD2" />
+			<Setter Property="BorderBrush" Value="#3A3A3D" />
+			<Setter Property="BorderThickness" Value="1" />
+			<Setter Property="FontSize" Value="11" />
+			<Setter Property="FontWeight" Value="SemiBold" />
+			<Setter Property="Padding" Value="14,7" />
+			<Setter Property="CornerRadius" Value="3" />
+			<Setter Property="MinWidth" Value="0" />
+			<Setter Property="MinHeight" Value="0" />
+			<Setter Property="Cursor" Value="Hand" />
+		</Style>
+		<Style Selector="ToggleButton.pestal-switch /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Background" Value="#212124" />
+			<Setter Property="Foreground" Value="#CFCFD2" />
+			<Setter Property="BorderBrush" Value="#3A3A3D" />
+		</Style>
+		<Style Selector="ToggleButton.pestal-switch:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Background" Value="#2B2B2E" />
+			<Setter Property="Foreground" Value="{DynamicResource PestalText}" />
+			<Setter Property="BorderBrush" Value="#434346" />
+		</Style>
+		<Style Selector="ToggleButton.pestal-switch:pressed /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Background" Value="#101011" />
+			<Setter Property="Foreground" Value="{DynamicResource PestalText}" />
+		</Style>
+		<Style Selector="ToggleButton.pestal-switch:checked /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Background" Value="#391619" />
+			<Setter Property="Foreground" Value="{DynamicResource PestalAccentHi}" />
+			<Setter Property="BorderBrush" Value="#99343D" />
+		</Style>
+		<Style Selector="ToggleButton.pestal-switch:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Background" Value="#531A22" />
+			<Setter Property="Foreground" Value="#FF5661" />
+			<Setter Property="BorderBrush" Value="#C73D47" />
+		</Style>
+		<Style Selector="ToggleButton.pestal-switch:checked:pressed /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Background" Value="#301215" />
+			<Setter Property="Foreground" Value="{DynamicResource PestalAccentHi}" />
+			<Setter Property="BorderBrush" Value="#99343D" />
+		</Style>
+
+		<!-- The search box -->
+		<Style Selector="TextBox.search">
+			<Setter Property="Background" Value="#0F0F12" />
+			<Setter Property="BorderBrush" Value="#2F2F32" />
+			<Setter Property="BorderThickness" Value="1" />
+			<Setter Property="CornerRadius" Value="3" />
+			<Setter Property="Foreground" Value="{DynamicResource PestalText}" />
+			<Setter Property="Padding" Value="10,6" />
+			<Setter Property="FontSize" Value="12" />
+			<Setter Property="MinHeight" Value="0" />
+		</Style>
+
+		<!-- A hardware tile in the signal chain (pedal / amp head) -->
+		<Style Selector="Border.chain-chip">
+			<Setter Property="Background" Value="#1E1E21" />
+			<Setter Property="BorderBrush" Value="#545458" />
+			<Setter Property="BorderThickness" Value="1" />
+			<Setter Property="CornerRadius" Value="3" />
+			<Setter Property="Padding" Value="0" />
+			<Setter Property="Cursor" Value="Hand" />
+		</Style>
+		<Style Selector="Border.chain-chip:pointerover">
+			<Setter Property="Background" Value="#252528" />
+			<Setter Property="BorderBrush" Value="#646467" />
+		</Style>
+		<Style Selector="Border.chain-chip.active">
+			<Setter Property="Background" Value="#301317" />
+			<Setter Property="BorderBrush" Value="{DynamicResource PestalAccent}" />
+			<Setter Property="BoxShadow" Value="0 0 10 0 #33FF3942" />
+		</Style>
+
+		<!-- IN / OUT endpoints of the chain -->
+		<Style Selector="Border.chain-end">
+			<Setter Property="Width" Value="52" />
+			<Setter Property="Height" Value="58" />
+			<Setter Property="Background" Value="#101012" />
+			<Setter Property="BorderBrush" Value="#3A3A3D" />
+			<Setter Property="BorderThickness" Value="1" />
+			<Setter Property="CornerRadius" Value="3" />
+		</Style>
+
+		<!-- Chain tile controls: move / remove appear only while the tile is hovered -->
+		<Style Selector="StackPanel.chip-actions">
+			<Setter Property="IsVisible" Value="False" />
+		</Style>
+		<Style Selector="Border.chain-chip:pointerover StackPanel.chip-actions.effect, Border.chain-chip:focus-within StackPanel.chip-actions.effect">
+			<Setter Property="IsVisible" Value="True" />
+		</Style>
+
+		<!-- The black-and-red status pill -->
+		<Style Selector="Border.status-pill">
+			<Setter Property="Background" Value="#0F0F12" />
+			<Setter Property="BorderBrush" Value="#2B2B2E" />
+			<Setter Property="BorderThickness" Value="1" />
+			<Setter Property="CornerRadius" Value="3" />
+			<Setter Property="Padding" Value="12,6" />
+		</Style>
+
+		<!-- Button hover/pressed states for the custom button classes (see the note on Button.nav above) -->
+		<Style Selector="Button.pestal-accent:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Background" Value="{DynamicResource PestalRedGradientHi}" />
+			<Setter Property="Foreground" Value="#FFFFFF" />
+			<Setter Property="BorderBrush" Value="Transparent" />
+		</Style>
+		<Style Selector="Button.pestal-accent:pressed /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Background" Value="#D21322" />
+			<Setter Property="Foreground" Value="#FFFFFF" />
+		</Style>
+
+		<Style Selector="Button.pestal-ghost:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Background" Value="#2B2B2E" />
+			<Setter Property="Foreground" Value="{DynamicResource PestalText}" />
+			<Setter Property="BorderBrush" Value="#434346" />
+		</Style>
+		<Style Selector="Button.pestal-ghost:pressed /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Background" Value="#101011" />
+			<Setter Property="Foreground" Value="{DynamicResource PestalText}" />
+		</Style>
+
+		<Style Selector="Button.chip-icon:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Background" Value="#3A3A3D" />
+			<Setter Property="Foreground" Value="#FFFFFF" />
+		</Style>
+		<Style Selector="Button.chip-icon:pressed /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Background" Value="#242427" />
+		</Style>
+	    <!-- Shrink spacing before requiring any vertical scrolling at laptop sizes. -->
+        <Style Selector="Grid.tab-panel">
+            <Setter Property="Margin" Value="16,9" />
+            <Setter Property="RowSpacing" Value="8" />
+        </Style>
+        <Style Selector="ctrl|Knob.dial"><Setter Property="Height" Value="114" /></Style>
+        <Style Selector="ctrl|Knob.blend"><Setter Property="Height" Value="94" /></Style>
+        <Style Selector="Border.summary"><Setter Property="Padding" Value="16,9" /></Style>
+        <Style Selector="ScrollViewer.library-results"><Setter Property="MaxHeight" Value="267" /></Style>
+        <Style Selector=":is(Window).compact ctrl|RoutingPanel"><Setter Property="Compact" Value="True" /></Style>
+        <Style Selector="StackPanel.chip-actions">
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+        </Style>
+        <Style Selector="Button.nav"><Setter Property="FontFamily" Value="Bahnschrift" /></Style>
+        <Style Selector="TextBlock.legend, TextBlock.workspace-title">
+            <Setter Property="FontFamily" Value="Bahnschrift" />
+        </Style>
+        <!-- On short displays use one line. The inspector retains move and remove actions. -->
+        <Style Selector="TextBlock.block-kind">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="TextBlock.block-kind.effect">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector=":is(Window).compact Border.chain-chip TextBlock.block-kind">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector=":is(Window).compact Border.chain-chip StackPanel.chip-actions.effect">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector=":is(Window).compact Grid.tab-panel">
+            <Setter Property="Margin" Value="14,6" />
+            <Setter Property="RowSpacing" Value="6" />
+        </Style>
+        <Style Selector=":is(Window).compact Border.rack"><Setter Property="Padding" Value="12,5" /></Style>
+        <Style Selector=":is(Window).compact Border.summary"><Setter Property="Padding" Value="12,5" /></Style>
+        <Style Selector=":is(Window).compact ctrl|Knob.dial"><Setter Property="Height" Value="92" /></Style>
+        <Style Selector=":is(Window).compact ctrl|Knob.blend"><Setter Property="Height" Value="88" /></Style>
+        <Style Selector=":is(Window).compact Button.nav"><Setter Property="Height" Value="38" /></Style>
+        <Style Selector=":is(Window).compact TextBlock.workspace-title"><Setter Property="FontSize" Value="18" /></Style>
+        <Style Selector=":is(Window).compact ScrollViewer.library-results"><Setter Property="MaxHeight" Value="153" /></Style>
+        <Style Selector=":is(Window).compact TextBlock.mic-help"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Viewbox.cone"><Setter Property="MaxHeight" Value="222" /></Style>
+        <Style Selector=":is(Window).compact Viewbox.cone"><Setter Property="MaxHeight" Value="149" /></Style>
+        <!-- The amp head grille follows the hero knob height so short windows keep room for the lane strips -->
+        <Style Selector=":is(Window).compact Viewbox.grille"><Setter Property="MaxHeight" Value="120" /></Style>
+        <Style Selector=":is(Window).short Viewbox.grille"><Setter Property="MaxHeight" Value="92" /></Style>
+        <Style Selector="Border.presets"><Setter Property="Padding" Value="14,7" /></Style>
+        <Style Selector="Border.chain-bar"><Setter Property="Padding" Value="16,8" /></Style>
+        <Style Selector=":is(Window).compact Border.presets"><Setter Property="Padding" Value="14,4" /></Style>
+        <Style Selector=":is(Window).compact Border.chain-bar"><Setter Property="Padding" Value="14,4" /></Style>
+        <Style Selector="TextBlock.caption.calibrated"><Setter Property="Foreground" Value="#C4C4C7" /></Style>
+        <Style Selector="Button.pestal-ghost:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#18181B" />
+            <Setter Property="BorderBrush" Value="#2E2E31" />
+            <Setter Property="Foreground" Value="#7F7F82" />
+        </Style>
+        <Style Selector="Border.chain-chip:pointerover TextBlock.block-kind, Border.chain-chip:focus-within TextBlock.block-kind">
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+        <Style Selector="StackPanel.model-controls"><Setter Property="Spacing" Value="10" /></Style>
+        <Style Selector="ComboBox.model-choice"><Setter Property="Height" Value="38" /></Style>
+        <Style Selector="Button.head-selector"><Setter Property="Padding" Value="12,9" /></Style>
+        <Style Selector=":is(Window).short Grid.tab-panel">
+            <Setter Property="RowSpacing" Value="3" />
+            <Setter Property="Margin" Value="10,3" />
+        </Style>
+        <Style Selector=":is(Window).short Border.rack"><Setter Property="Padding" Value="10,1" /></Style>
+        <Style Selector=":is(Window).short Border.summary"><Setter Property="Padding" Value="10,1" /></Style>
+        <Style Selector=":is(Window).short StackPanel.model-controls"><Setter Property="Spacing" Value="4" /></Style>
+        <Style Selector=":is(Window).short ComboBox.model-choice"><Setter Property="Height" Value="30" /></Style>
+        <Style Selector=":is(Window).short Button.head-selector"><Setter Property="Padding" Value="7,5" /></Style>
+        <Style Selector=":is(Window).short ctrl|Knob.dial"><Setter Property="Height" Value="83" /></Style>
+        <Style Selector=":is(Window).short ctrl|Knob.blend"><Setter Property="Height" Value="80" /></Style>
+        <Style Selector=":is(Window).short TextBlock.section-label"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector=":is(Window).short Viewbox.cone"><Setter Property="MaxHeight" Value="126" /></Style>
+        <Style Selector=":is(Window).short ScrollViewer.library-results"><Setter Property="MaxHeight" Value="124" /></Style>
+        <!-- Short windows: the decorative rack vents give their height to the amp lanes -->
+        <Style Selector=":is(Window).short ctrl|RackVent"><Setter Property="IsVisible" Value="False" /></Style>
+        <!-- The hero knobs fill the head row: they grow to MaxHeight on tall windows and give height back
+             (down to MinHeight) when the lane strips need a second chip line or the window is short. -->
+        <Style Selector="ctrl|Knob.head-knob">
+            <Setter Property="MinHeight" Value="96" />
+            <Setter Property="MaxHeight" Value="152" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector=":is(Window).compact ctrl|Knob.head-knob"><Setter Property="MinHeight" Value="88" /><Setter Property="MaxHeight" Value="122" /></Style>
+        <Style Selector=":is(Window).short ctrl|Knob.head-knob"><Setter Property="MinHeight" Value="76" /><Setter Property="MaxHeight" Value="98" /></Style>
+        <Style Selector="StackPanel.module-stack"><Setter Property="Spacing" Value="14" /></Style>
+        <Style Selector="Slider.eq-band"><Setter Property="Height" Value="148" /></Style>
+        <Style Selector=":is(Window).compact Slider.eq-band"><Setter Property="Height" Value="100" /></Style>
+        <Style Selector=":is(Window).short Slider.eq-band"><Setter Property="Height" Value="78" /></Style>
+        <Style Selector=":is(Window).compact StackPanel.module-stack"><Setter Property="Spacing" Value="6" /></Style>
+    </Application.Styles>
+</Application>
