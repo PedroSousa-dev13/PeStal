@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
-	<assemblyIdentity version="0.5.6.0" name="PeStal.app"/>
+	<assemblyIdentity version="0.6.0.0" name="PeStal.app"/>
 	<application xmlns="urn:schemas-microsoft-com:asm.v3">
 		<windowsSettings>
 			<!-- Per-monitor DPI awareness: the interface scales on high-DPI displays -->

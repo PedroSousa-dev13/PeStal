@@ -20,7 +20,7 @@
 				<ctrl:Knob IsVisible="{Binding IsKnob}" Width="80" Height="98"
 						   NormalizedValue="{Binding NormalizedValue, Mode=TwoWay}"
 						   DefaultValue="{Binding DefaultNormalizedValue}"
-						   Label="{Binding Name}" AutomationProperties.Name="{Binding Name}"
+						   Label="{Binding PanelLabel}" Reading="{Binding PedalReading}" AutomationProperties.Name="{Binding PanelLabel}"
 						   IsReadOnly="{Binding IsOutput}"
 						   ToolTip.Tip="{Binding Description}" />
 
@@ -31,13 +31,13 @@
 							  SelectedItem="{Binding SelectedChoice, Mode=TwoWay}"
 							  PlaceholderText="Select…"
 							  Width="220" MinHeight="28" FontSize="12" HorizontalAlignment="Left"
-							  AutomationProperties.Name="{Binding Name}"
+							  AutomationProperties.Name="{Binding PanelLabel}"
 							  ToolTip.Tip="{Binding Description}" />
 				</StackPanel>
 
 				<StackPanel IsVisible="{Binding IsBool}" Spacing="3" VerticalAlignment="Center">
-					<ToggleButton Classes="pestal-switch" Content="{Binding Name}" IsChecked="{Binding BoolValue, Mode=TwoWay}" HorizontalAlignment="Left"
-								  Padding="10,5" FontSize="10" AutomationProperties.Name="{Binding Name}"
+					<ToggleButton Classes="pestal-switch" Content="{Binding PanelLabel}" IsChecked="{Binding BoolValue, Mode=TwoWay}" HorizontalAlignment="Left"
+								  Padding="10,5" FontSize="10" AutomationProperties.Name="{Binding PanelLabel}"
 								  ToolTip.Tip="{Binding Description}" />
 				</StackPanel>
 			</StackPanel>
@@ -45,9 +45,9 @@
 
         <DataTemplate x:Key="DialTemplate">
             <Grid HorizontalAlignment="Center">
-                <ctrl:Knob Width="94" Classes="dial" IsReadOnly="{Binding IsOutput}" Label="{Binding Name}" IsVisible="{Binding IsKnob}"
+                <ctrl:Knob Width="94" Classes="dial" IsReadOnly="{Binding IsOutput}" Label="{Binding PanelLabel}" Reading="{Binding PedalReading}" IsVisible="{Binding IsKnob}"
                            NormalizedValue="{Binding NormalizedValue, Mode=TwoWay}"
-                           DefaultValue="{Binding DefaultNormalizedValue}" AutomationProperties.Name="{Binding Name}"
+                           DefaultValue="{Binding DefaultNormalizedValue}" AutomationProperties.Name="{Binding PanelLabel}"
                            ToolTip.Tip="{Binding Description}" />
                 <ContentControl IsVisible="{Binding !IsKnob}" Content="{Binding}" ContentTemplate="{StaticResource ParameterTemplate}" />
             </Grid>
@@ -314,18 +314,12 @@
                     </Grid>
                     <Button.Flyout>
                         <Flyout Placement="BottomEdgeAlignedLeft" Opened="PresetBrowser_Opened" Closed="PresetBrowser_Closed">
-                            <Grid Width="444" RowDefinitions="Auto,Auto,*" RowSpacing="10">
-                                <TextBox x:Name="PresetSearchBox" Classes="search" Watermark="Search all presets…" KeyDown="PresetSearch_KeyDown"
+                            <Grid Width="320" RowDefinitions="Auto,*" RowSpacing="10">
+                                <TextBox x:Name="PresetSearchBox" Classes="search" Watermark="Search my presets…" KeyDown="PresetSearch_KeyDown"
                                          Text="{Binding PresetSearch, Mode=TwoWay}" AutomationProperties.Name="Search presets" />
-                                <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="10">
-                                    <TextBlock Classes="legend" Text="MY PRESETS" />
-                                    <TextBlock Classes="legend" Text="FACTORY" Grid.Column="1" />
-                                </Grid>
-                                <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="10" Height="240">
+                                <Grid Grid.Row="1" Height="240">
                                     <ListBox ItemsSource="{Binding FilteredPresets}" SelectionChanged="PresetChosen" AutomationProperties.Name="My presets" />
-                                    <ListBox Grid.Column="1" ItemsSource="{Binding FactoryPresets}" Tag="SelectedFactoryPreset" SelectionChanged="PresetChosen" AutomationProperties.Name="Factory presets" />
                                     <TextBlock IsVisible="{Binding !FilteredPresets.Count}" Text="No presets found" Classes="page-subtitle" Margin="10" />
-                                    <TextBlock Grid.Column="1" IsVisible="{Binding !FactoryPresets.Count}" Text="No presets found" Classes="page-subtitle" Margin="10" />
                                 </Grid>
                             </Grid>
                         </Flyout>
@@ -353,14 +347,14 @@
                 <Button Classes="pestal-ghost" Content="{Binding InputModeChip}" FontSize="11" Padding="8,4" ToolTip.Tip="Use input 1 or mix inputs 1 and 2 into the mono rig">
                     <Button.Flyout>
                         <MenuFlyout Placement="BottomEdgeAlignedRight">
-                            <MenuItem Header="Mono" Command="{Binding SetInputModeCommand}" CommandParameter="mono" />
-                            <MenuItem Header="Stereo input (mix to mono)" Command="{Binding SetInputModeCommand}" CommandParameter="stereo" />
+                            <MenuItem Header="Input 1" Command="{Binding SetInputModeCommand}" CommandParameter="mono" />
+                            <MenuItem Header="Inputs 1 + 2 (mono mix, if available)" Command="{Binding SetInputModeCommand}" CommandParameter="stereo" />
                             <Separator />
                             <MenuItem Header="Audio settings…" Command="{Binding OpenAudioSettingsCommand}" />
                         </MenuFlyout>
                     </Button.Flyout>
                 </Button>
-                <Button Classes="pestal-ghost" Content="{Binding OversamplingChip}" FontSize="11" Padding="8,4" ToolTip.Tip="Engine oversampling">
+                <Button Classes="pestal-ghost" Content="{Binding OversamplingChip}" FontSize="11" Padding="8,4" ToolTip.Tip="Higher rates use more CPU. Switching briefly fades the audio.">
                     <Button.Flyout>
                         <MenuFlyout Placement="BottomEdgeAlignedRight">
                             <MenuItem Header="Off (1×)" Command="{Binding SetOversamplingCommand}" CommandParameter="1" />
@@ -760,7 +754,9 @@
                                             <ctrl:RackVent Grid.Column="1" Height="12" VerticalAlignment="Center" />
                                             <TextBlock Grid.Column="2" Text="{Binding EffectPosition}" Classes="caption" />
                                         </Grid>
-                                        <ContentControl Grid.Row="1" VerticalAlignment="Center" Content="{Binding SelectedFxCard}" ContentTemplate="{StaticResource PluginDeckTemplate}" />
+                                        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                                            <ContentControl VerticalAlignment="Center" Content="{Binding SelectedFxCard}" ContentTemplate="{StaticResource PluginDeckTemplate}" />
+                                        </ScrollViewer>
                                         <Grid Grid.Row="2" ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="6">
                                             <Button Classes="pestal-ghost" Content="‹  Move left" Command="{Binding MoveBlockLeftCommand}"
                                                     CommandParameter="{Binding SelectedEffectBlock}" IsEnabled="{Binding SelectedEffectBlock.CanMoveLeft}" />
@@ -866,17 +862,17 @@
                       IsVisible="{Binding IsTunerTab}">
 
                     <!-- Page header -->
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="20">
                         <StackPanel Spacing="1" VerticalAlignment="Center">
                             <TextBlock Text="TUNER" Classes="workspace-title" />
-                            <TextBlock Text="Chromatic tuning  ·  A4 = 440 Hz"
-                                       Classes="page-subtitle section-label" FontSize="11" />
+                            <TextBlock Text="A4 = 440 Hz" Classes="page-subtitle section-label" FontSize="11" />
                         </StackPanel>
+                        <ComboBox Grid.Column="1" Width="180" VerticalAlignment="Center"
+                                  ItemsSource="{Binding TunerState.Tunings}" SelectedIndex="{Binding TunerState.TuningIndex, Mode=TwoWay}"
+                                  AutomationProperties.Name="Guitar tuning" />
+                        <TextBlock Grid.Column="2" Text="{Binding TunerState.StringsText}" VerticalAlignment="Center"
+                                   FontWeight="SemiBold" Foreground="{StaticResource PestalAccentHi}" TextWrapping="Wrap" />
                     </Grid>
-
-                    <Border Background="#401319" CornerRadius="3" HorizontalAlignment="Right" VerticalAlignment="Center" Padding="12,6">
-                        <TextBlock Text="Output muted while tuning" Foreground="{StaticResource PestalAccentHi}" FontWeight="SemiBold" FontSize="12" />
-                    </Border>
                     <!-- One big tuner: the display takes the whole page -->
                     <Border Grid.Row="1" Classes="pestal-card" Padding="18,16">
                         <Grid RowDefinitions="*,Auto" RowSpacing="10">
@@ -889,7 +885,7 @@
                                                InTune="{Binding TunerState.InTune}"
                                                HasSignal="{Binding TunerState.HasSignal}"
                                                Strobe="{Binding TunerState.StrobeHistory}"
-                                               AutomationProperties.Name="Chromatic tuner display" />
+                                               AutomationProperties.Name="Tuner display" />
                             <TextBlock Grid.Row="1" Text="Play one string at a time. The marker turns green within 3 cents of the target."
                                        FontSize="11" Foreground="{StaticResource PestalTextDim}" HorizontalAlignment="Center" />
                         </Grid>
@@ -982,7 +978,7 @@
             <TextBlock Text="AUDIO" Classes="caption" />
             <TextBlock Grid.Column="1" Text="{Binding AudioStatus}" ToolTip.Tip="{Binding AudioStatus}"
                        TextTrimming="CharacterEllipsis" FontSize="11" Foreground="{StaticResource PestalTextDim}" VerticalAlignment="Center" />
-            <TextBlock Grid.Column="2" Text="Knobs 0-10   ·   Shift for fine control   ·   Double-click to reset" Classes="page-subtitle" FontSize="11" />
+            <TextBlock Grid.Column="2" Text="Amp knobs 0-10   ·   Shift for fine control   ·   Double-click to reset" Classes="page-subtitle" FontSize="11" />
         </Grid>
     </Border>
 

@@ -1,4 +1,4 @@
-﻿using SymDsp;
+using SymDsp;
 using SymDsp.StdLib;
 
 namespace StompboxSymDsp.Effects;
@@ -13,10 +13,12 @@ internal static class CryBaby
 {
     private static readonly double Ln2 = Math.Log(2.0);
 
-    public static Signal Build(Signal input, Signal pedal)
+    public static Signal Build(Signal input, Signal pedal) => Build(input, pedal, 1.0);
+
+    public static Signal Build(Signal input, Signal pedal, Signal resonance)
     {
         // Q 8 down to 2, frequency 450 Hz up to about 2.2 kHz, gain 0.1 up to 0.4.
-        Signal q = DspMath.Exp(((2.0 * (1.0 - pedal)) + 1.0) * Ln2);
+        Signal q = resonance * DspMath.Exp(((2.0 * (1.0 - pedal)) + 1.0) * Ln2);
         Signal frequencyHz = 450.0 * DspMath.Exp(pedal * (2.3 * Ln2));
         Signal gain = 0.1 * DspMath.Exp(pedal * (2.0 * Ln2));
 

@@ -16,6 +16,7 @@ private:
 
 	float shift = 0;
 	float fine = 0;
+    float mix = 100;
 	float window = (float)Shifter::DEFAULT_WINDOW;
 
 	std::vector<std::string> windowValues;

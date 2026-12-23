@@ -14,7 +14,7 @@ namespace StompboxSymDsp.Effects;
 [DspEffectInfo(Name = "Spring", Description = "Spring reverb tank", Category = "Reverb")]
 [DspMeta(StompboxMeta.BackgroundColor, "#5c7d57")]
 [DspMeta(StompboxMeta.ForegroundColor, "#ffffff")]
-public class Spring : DspEffect
+public class Spring : ReverbEffect
 {
     private const double WetLevel = 0.36;
 
@@ -58,12 +58,13 @@ public class Spring : DspEffect
             bounced = bounced.AllpassDelay(seconds * DspGraph.SampleRate, seconds + 0.002);
 
         // The tank's band: a spring carries roughly 250 Hz to 6 kHz.
-        Signal wet = bounced.ButterworthHP2(250.0);
+        var drip = Param("Drip", 1, 0, 1, new() { Description = "Dispersive spring bounce", Advanced = true });
+        Signal wet = tank.DryWetMix(bounced, drip.SmoothControlFromFirst()).ButterworthHP2(250.0);
 
         Signal mix = (blend * 0.01).SmoothControlFromFirst();
         Signal dry = 1.0 - (mix * mix);
 
-        return (dry * input) + ((mix * WetLevel) * wet);
+        return (dry * input) + ((mix * WetLevel) * ShapeTail(wet));
     }
 
     /// <summary>One spring: a feedback delay line with a damping lowpass in the loop. The feedback comes from

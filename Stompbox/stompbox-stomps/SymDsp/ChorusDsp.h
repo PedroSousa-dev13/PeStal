@@ -12,8 +12,10 @@ class ChorusDsp
 public:
     double Rate = 2.5; // [0.0, 5.0]
     double Depth = 0.10000000000000001; // [0.0, 0.20000000000000001]
+    double Mix = 50.0; // [0.0, 100.0]
+    double Tone = 1.0; // [0.0, 1.0]
 
-    static constexpr int NumParameters = 2;
+    static constexpr int NumParameters = 4;
     static constexpr int NumOutputs = 1;
 
     static const SymDsp::EffectInfo& GetEffectInfo()
@@ -30,6 +32,8 @@ public:
         {
             { "Rate", 2.5, 0.0, 5.0, "Speed of the chorus effect", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
             { "Depth", 0.10000000000000001, 0.0, 0.20000000000000001, "How pronounced the effect is", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
+            { "Mix", 50.0, 0.0, 100.0, "Dry to chorus balance", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
+            { "Tone", 1.0, 0.0, 1.0, "Brightness of the chorus voice", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
         };
 
         return info;
@@ -46,6 +50,8 @@ public:
         {
             case 0: Rate = value; break;
             case 1: Depth = value; break;
+            case 2: Mix = value; break;
+            case 3: Tone = value; break;
         }
     }
 
@@ -56,6 +62,8 @@ public:
         {
             case 0: return Rate;
             case 1: return Depth;
+            case 2: return Mix;
+            case 3: return Tone;
             default: return 0.0;
         }
     }
@@ -79,32 +87,57 @@ public:
         const int dl_0_mask = static_cast<int>(delays.dl_0.size()) - 1;
         double fb_0 = state.fb_0;
         double fb_1 = state.fb_1;
+        double tf1_2 = state.tf1_2;
+        double started_3 = state.started_3;
+        double fb_4 = state.fb_4;
+        double started_5 = state.started_5;
+        double fb_6 = state.fb_6;
         int writeIndex = state.writeIndex;
 
-        const double t0 = (1.0 - (44.100000000000001 / sampleRate));
-        const double t1 = ((1.0 - t0) * Depth);
-        const double t2 = (Rate / sampleRate);
-        const double t3 = (0.01 * sampleRate);
-        const double t4 = (0.013000000000000001 * sampleRate);
+        const double t0 = (Mix * 0.01);
+        const double t1 = (1.0 - (44.100000000000001 / sampleRate));
+        const double t2 = std::tan((800.0 * (3.1415926535897931 / sampleRate)));
+        const double t3 = (t2 / (1.0 + t2));
+        const double t4 = ((1.0 - t1) * Depth);
+        const double t5 = (Rate / sampleRate);
+        const double t6 = (0.01 * sampleRate);
+        const double t7 = (0.013000000000000001 * sampleRate);
+        const double t8 = ((t2 - 1.0) / (t2 + 1.0));
 
         for (int i = 0; i < numSamples; ++i)
         {
             const double inSample = static_cast<double>(in[i]);
+            const double t9 = ((started_5 > 0.5) ? (t0 + ((fb_6 - t0) * t1)) : t0);
             dl_0[(writeIndex & dl_0_mask)] = inSample;
-            const double t5 = (t1 + (t0 * fb_1));
-            const double t6 = (fb_0 + t2);
-            const double t7 = (t6 - std::floor(t6));
-            const double t8 = ((1.0 + (t5 * std::sin((t7 * 6.2831853071795862)))) * t3);
-            const double t9 = std::floor(t8);
-            const double t10 = dl_0[((writeIndex - static_cast<int>(std::max(0.0, std::min(t9, t4)))) & dl_0_mask)];
-            out[i] = static_cast<float>((inSample + (t10 + ((dl_0[((writeIndex - static_cast<int>(std::max(0.0, std::min((t9 + 1.0), t4)))) & dl_0_mask)] - t10) * (t8 - t9)))));
-            fb_0 = t7;
-            fb_1 = t5;
+            const double t10 = (t4 + (t1 * fb_1));
+            const double t11 = (fb_0 + t5);
+            const double t12 = (t11 - std::floor(t11));
+            const double t13 = ((1.0 + (t10 * std::sin((t12 * 6.2831853071795862)))) * t6);
+            const double t14 = std::floor(t13);
+            const double t15 = dl_0[((writeIndex - static_cast<int>(std::max(0.0, std::min(t14, t7)))) & dl_0_mask)];
+            const double t16 = (t15 + ((dl_0[((writeIndex - static_cast<int>(std::max(0.0, std::min((t14 + 1.0), t7)))) & dl_0_mask)] - t15) * (t13 - t14)));
+            const double t17 = (t3 * t16);
+            const double t18 = (t17 + tf1_2);
+            const double t19 = ((started_3 > 0.5) ? (Tone + ((fb_4 - Tone) * t1)) : Tone);
+            const double t20 = (t17 - (t8 * t18));
+            out[i] = static_cast<float>(((inSample * std::min(1.0, (2.0 * (1.0 - t9)))) + (((t18 * (1.0 - t19)) + (t16 * t19)) * std::min(1.0, (2.0 * t9)))));
+            fb_0 = t12;
+            fb_1 = t10;
+            tf1_2 = t20;
+            started_3 = 1.0;
+            fb_4 = t19;
+            started_5 = 1.0;
+            fb_6 = t9;
             writeIndex = ((writeIndex + 1) & 1073741823);
         }
 
         state.fb_0 = fb_0;
         state.fb_1 = fb_1;
+        state.tf1_2 = tf1_2;
+        state.started_3 = started_3;
+        state.fb_4 = fb_4;
+        state.started_5 = started_5;
+        state.fb_6 = fb_6;
         state.writeIndex = writeIndex;
     }
 
@@ -134,6 +167,11 @@ private:
     {
         double fb_0 = 0.0;
         double fb_1 = 0.0;
+        double tf1_2 = 0.0;
+        double started_3 = 0.0;
+        double fb_4 = 0.0;
+        double started_5 = 0.0;
+        double fb_6 = 0.0;
         int writeIndex = 0;
     };
 

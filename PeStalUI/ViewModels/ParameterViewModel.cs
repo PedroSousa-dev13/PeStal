@@ -13,7 +13,58 @@ public class ParameterViewModel : ViewModelBase
 {
     public PluginParameter Parameter { get; }
 
-    public ParameterViewModel(PluginParameter parameter) => Parameter = parameter;
+    readonly string? effect;
+    public ParameterViewModel(PluginParameter parameter, string? effect = null)
+    {
+        Parameter = parameter;
+        this.effect = effect;
+    }
+
+    // Display aliases stay separate from the names used in presets and MIDI mappings.
+    public string PanelLabel => (effect, Name) switch
+    {
+        ("Reverb" or "Plate" or "Spring" or "Shimmer", "Time") => "Decay",
+        ("AutoWah", "Level") or (_, "Blend") => "Mix",
+        ("Delay", "Mix") => "Echo Level",
+        ("HighLow", "Low") or (_, "LowCut") => "Low Cut",
+        ("HighLow", "High") or (_, "HighCut") => "High Cut",
+        (_, "PreDelay") => "Pre-Delay",
+        (_, "FBack") => "Feedback",
+        (_, "FrqWidth") => "Width",
+        (_, "Thresh") => "Threshold",
+        (_, "Makeup") => "Makeup Gain",
+        (_, "Up") => "Octave Up",
+        (_, "Reverse") => "Sweep down",
+        _ => Name
+    };
+
+    public string? PedalReading
+    {
+        get
+        {
+            if (effect == null || !IsKnob) return null;
+            float v = Parameter.Value;
+            return (effect, Name) switch
+            {
+                ("Reverb" or "Plate" or "Spring" or "Shimmer", "Time") => $"{v:0.00} s",
+                ("ConvoReverb", "Decay") or (_, "Up" or "Sub") => $"{v:0}%",
+                (_, "Mix" or "Blend" or "Dry" or "Wet") or ("AutoWah", "Level") =>
+                    $"{(Parameter.MaxValue > 2 ? v : v * 100):0}%",
+                (_, "Delay" or "PreDelay" or "Attack" or "Release" or "Hold") or ("AutoWah", "Decay") => $"{v:0.#} ms",
+                ("Flanger", "Manual") => $"{v:0.0} ms",
+                ("HighLow", _) or (_, "LowCut" or "HighCut") or ("Screamer", "Tone") =>
+                    v >= 1000 ? $"{v/1000:0.##} kHz" : $"{v:0} Hz",
+                (_, "Rate" or "Speed") => $"{v:0.##} Hz",
+                (_, "Gain" or "Volume" or "Thresh" or "Knee" or "Strength" or "Soft" or "Makeup" or "Sensitivity")
+                    or ("Distortion" or "Screamer", "Level") => $"{v:0.#} dB",
+                (_, "Shift") => $"{Math.Round(v, MidpointRounding.AwayFromZero):0} st",
+                (_, "Interval") => $"{v:0.#} st",
+                (_, "Fine") => $"{v * 100:0} ct",
+                ("Compressor", "Ratio") => $"{v:0.#}:1",
+                _ => null
+            };
+        }
+    }
 
     public string Name => Parameter.Name;
     public string Description => Parameter.Description;
@@ -53,6 +104,7 @@ public class ParameterViewModel : ViewModelBase
             lastDisplay = Parameter.DisplayValue;
             OnPropertyChanged();
             OnPropertyChanged(nameof(DisplayValue));
+            OnPropertyChanged(nameof(PedalReading));
         }
     }
 
@@ -139,6 +191,7 @@ public class ParameterViewModel : ViewModelBase
         {
             lastNormalized = normalized;
             OnPropertyChanged(nameof(NormalizedValue));
+            OnPropertyChanged(nameof(PedalReading));
         }
 
         string display = Parameter.DisplayValue;
@@ -146,6 +199,7 @@ public class ParameterViewModel : ViewModelBase
         {
             lastDisplay = display;
             OnPropertyChanged(nameof(DisplayValue));
+            OnPropertyChanged(nameof(PedalReading));
         }
 
         bool boolValue = BoolValue;

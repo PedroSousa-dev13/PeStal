@@ -1,4 +1,4 @@
-﻿using SymDsp;
+using SymDsp;
 using SymDsp.StdLib;
 
 namespace StompboxSymDsp.Effects;
@@ -66,6 +66,7 @@ public class Compressor : DspEffect
 
         Signal mix = blend.SmoothControl();
 
-        return input * ((1.0 - mix) + (mix * gain));
+        var makeup = Param("Makeup", 0, -12, 24, new() { Description = "Output gain after compression", Format = "{0:0.0}dB" });
+        return input * ((1.0 - mix) + (mix * gain)) * makeup.DbToLinear().SmoothControlFromFirst();
     }
 }

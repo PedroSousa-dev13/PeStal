@@ -124,28 +124,6 @@ public class EngineService
         Client.UpdateProgram();
 
         RefreshPresets();
-        InstallFactoryPresets();
-        // A first run has no presets at all: drop an "Init" preset in so the rig opens on something real
-        if (Presets.Count == 0)
-        {
-            SavePresetAs("Init");
-            RefreshPresets();
-        }
-
-        // These files were copied after the native processor scanned its directory.
-        // Include them in the first session without reloading the current program.
-        string folder = Path.Combine(Client.PluginPath, "Presets");
-        if (Directory.Exists(folder))
-        {
-            foreach (string file in Directory.EnumerateFiles(folder, FactoryPresetPrefix + "*").Order())
-            {
-                string name = Path.GetFileName(file);
-                if (Client.PresetNames.Contains(name)) continue;
-                Client.PresetNames.Add(name);
-                Presets.Add(name);
-            }
-        }
-
         // The engine starts with no preset selected: pick the first one (its load runs once audio runs)
         if (Client.CurrentPresetIndex < 0 && Presets.Count > 0)
             LoadPreset(Presets[0]);
@@ -156,69 +134,36 @@ public class EngineService
     public bool IsPresetLoading => Client.IsPresetLoading;
 
     public string? CurrentPreset => Client.CurrentPresetIndex >= 0 && Client.CurrentPresetIndex < Client.PresetNames.Count
+            && Presets.Contains(Client.PresetNames[Client.CurrentPresetIndex])
         ? Client.PresetNames[Client.CurrentPresetIndex]
         : null;
 
-    public const string FactoryPresetPrefix = "Factory_";
+    // Older versions automatically created an empty Init. Preserve edited copies.
+    bool IsUserPreset(string name)
+    {
+        if (name.StartsWith("Factory_", StringComparison.OrdinalIgnoreCase)) return false;
+        if (!name.Equals("Init", StringComparison.OrdinalIgnoreCase)) return true;
+        try
+        {
+            using var file = File.OpenRead(Path.Combine(Client.PluginPath, "Presets", name));
+            return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(file))
+                != "5253701BA7C4F1F0751841FD9F5BAAEBD1DB4946A2AB7051C7046268EFCFDEB5";
+        }
+        catch (IOException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
+    }
 
     public void RefreshPresets()
     {
         Client.UpdatePresets();
-
         Presets.Clear();
-
         foreach (string name in Client.PresetNames)
-            Presets.Add(name);
-    }
-
-    /// <summary>
-    /// Copies PeStal's original factory tones into the engine's preset folder. Never overwrites an existing
-    /// file, so user edits and later factory-content updates cannot destroy each other.
-    /// </summary>
-    public void InstallFactoryPresets()
-    {
-        try
-        {
-            // The portable EXE needs the same presets even when copied without a side folder.
-            var assembly = typeof(EngineService).Assembly;
-            const string prefix = "FactoryPresets/";
-
-            string destination = Path.Combine(Client.PluginPath, "Presets");
-            Directory.CreateDirectory(destination);
-
-            // Migrate the early double-prefixed files an older build could have installed.
-            foreach (string old in Directory.GetFiles(destination, FactoryPresetPrefix + FactoryPresetPrefix + "*"))
-            {
-                string corrected = Path.GetFileName(old)[FactoryPresetPrefix.Length..];
-                string correctedPath = Path.Combine(destination, corrected);
-
-                if (!File.Exists(correctedPath))
-                    File.Move(old, correctedPath);
-                else
-                    File.Delete(old);
-            }
-
-            foreach (string resource in assembly.GetManifestResourceNames().Where(n => n.StartsWith(prefix, StringComparison.Ordinal)))
-            {
-                string name = resource[prefix.Length..];
-                if (!name.StartsWith(FactoryPresetPrefix, StringComparison.Ordinal)) continue;
-                string target = Path.Combine(destination, name);
-                if (!File.Exists(target))
-                {
-                    using var data = assembly.GetManifestResourceStream(resource)!;
-                    using var output = new FileStream(target, FileMode.CreateNew, FileAccess.Write);
-                    data.CopyTo(output);
-                }
-            }
-        }
-        catch (Exception e)
-        {
-            Console.Error.WriteLine("Factory presets: " + e.Message);
-        }
+            if (IsUserPreset(name)) Presets.Add(name);
     }
 
     public void LoadPreset(string name)
     {
+        if (!Presets.Contains(name)) return;
         int index = Client.PresetNames.IndexOf(name);
 
         // The engine ignores a load while a ramp is in progress; don't touch the graph for a load that won't run
@@ -296,8 +241,12 @@ public class EngineService
     }
 
     /// <summary>Whether a preset is selected and still on disk (the save/delete commands address it by index).</summary>
-    bool HasCurrentPreset =>
-        Client.CurrentPresetIndex >= 0 && Client.CurrentPresetIndex < Client.PresetNames.Count;
+    bool HasCurrentPreset => CurrentPreset != null;
+
+    public bool IsReservedPreset(string name) =>
+        name.StartsWith("Factory_", StringComparison.OrdinalIgnoreCase) ||
+        (name.Equals("Init", StringComparison.OrdinalIgnoreCase) && !IsUserPreset(name)
+            && File.Exists(Path.Combine(Client.PluginPath, "Presets", name)));
 
     /// <summary>Saves the rig as a new preset. The name becomes a file in the engine's Presets folder and the
     /// engine never checks the write, so it is sanitised for Windows first (see <see cref="SanitizePresetName"/>).
@@ -306,7 +255,7 @@ public class EngineService
     {
         string clean = SanitizePresetName(name);
 
-        if (clean.Length == 0) return "";
+        if (clean.Length == 0 || IsReservedPreset(clean)) return "";
 
         Client.SavePresetAs(clean);
         RefreshPresets();
@@ -329,6 +278,7 @@ public class EngineService
             return null;
         }
 
+        if (IsReservedPreset(clean)) { error = "Reserved preset name. Choose another name."; return null; }
         if (clean == oldName)
             return oldName;
 
@@ -365,7 +315,7 @@ public class EngineService
         if (index >= 0)
         {
             Client.PresetNames[index] = clean;
-            Presets[index] = clean;
+            Presets[Presets.IndexOf(oldName)] = clean;
         }
         return clean;
     }

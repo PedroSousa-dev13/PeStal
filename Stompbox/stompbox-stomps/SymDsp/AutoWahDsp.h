@@ -10,8 +10,13 @@ class AutoWahDsp
 {
 public:
     double Level = 0.5; // [0.0, 1.0]
+    double Sensitivity = 0.0; // [-24.0, 36.0]
+    double Decay = 100.0; // [10.0, 1000.0]
+    double Manual = 0.0; // [0.0, 1.0]
+    double Resonance = 1.0; // [0.5, 2.0]
+    double Reverse = 0.0; // [0.0, 1.0]
 
-    static constexpr int NumParameters = 1;
+    static constexpr int NumParameters = 6;
     static constexpr int NumOutputs = 1;
 
     static const SymDsp::EffectInfo& GetEffectInfo()
@@ -27,6 +32,11 @@ public:
         static constexpr SymDsp::ParameterInfo info[] =
         {
             { "Level", 0.5, 0.0, 1.0, "Wah effect strength", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
+            { "Sensitivity", 0.0, -24.0, 36.0, "Envelope input gain", "{0:0}dB", 0.0, 1.0, false, false, nullptr, 0 },
+            { "Decay", 100.0, 10.0, 1000.0, "Envelope release time", "{0:0}ms", 0.0, 2.0, false, false, nullptr, 0 },
+            { "Manual", 0.0, 0.0, 1.0, "Resting position of the sweep", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
+            { "Resonance", 1.0, 0.5, 2.0, "Filter resonance", nullptr, 0.0, 1.0, true, false, nullptr, 0 },
+            { "Reverse", 0.0, 0.0, 1.0, "Sweep down on louder notes", nullptr, 1.0, 1.0, true, false, nullptr, 0 },
         };
 
         return info;
@@ -37,6 +47,11 @@ public:
         switch (index)
         {
             case 0: Level = value; break;
+            case 1: Sensitivity = value; break;
+            case 2: Decay = value; break;
+            case 3: Manual = value; break;
+            case 4: Resonance = value; break;
+            case 5: Reverse = value; break;
         }
     }
 
@@ -46,6 +61,11 @@ public:
         switch (index)
         {
             case 0: return Level;
+            case 1: return Sensitivity;
+            case 2: return Decay;
+            case 3: return Manual;
+            case 4: return Resonance;
+            case 5: return Reverse;
             default: return 0.0;
         }
     }
@@ -63,56 +83,94 @@ public:
 
     void Process(const float* in, float* out, int numSamples)
     {
-        double fb_0 = state.fb_0;
+        double started_0 = state.started_0;
         double fb_1 = state.fb_1;
         double fb_2 = state.fb_2;
-        double fb_3 = state.fb_3;
-        double bq1_4 = state.bq1_4;
-        double bq2_5 = state.bq2_5;
+        double started_3 = state.started_3;
+        double fb_4 = state.fb_4;
+        double started_5 = state.started_5;
         double fb_6 = state.fb_6;
+        double started_7 = state.started_7;
+        double fb_8 = state.fb_8;
+        double started_9 = state.started_9;
+        double fb_10 = state.fb_10;
+        double fb_11 = state.fb_11;
+        double fb_12 = state.fb_12;
+        double fb_13 = state.fb_13;
+        double bq1_14 = state.bq1_14;
+        double bq2_15 = state.bq2_15;
+        double fb_16 = state.fb_16;
 
         const double t0 = (1.0 - (44.100000000000001 / sampleRate));
         const double t1 = ((1.0 - t0) * Level);
         const double t2 = (1.0 - (48.0 / sampleRate));
         const double t3 = (1.0 - t2);
-        const double t4 = std::exp((-1.0 / (0.10000000000000001 * sampleRate)));
-        const double t5 = (1.0 - t4);
-        const double t6 = (3.1415926535897931 / sampleRate);
-        const double t7 = (6.2831853071795862 / sampleRate);
+        const bool t4 = (Reverse > 0.5);
+        const double t5 = (0.001 * sampleRate);
+        const double t6 = std::exp((Sensitivity * 0.11512925464970229));
+        const double t7 = (3.1415926535897931 / sampleRate);
+        const double t8 = (6.2831853071795862 / sampleRate);
 
         for (int i = 0; i < numSamples; ++i)
         {
             const double inSample = static_cast<double>(in[i]);
-            const double t8 = (t1 + (t0 * fb_6));
-            const double t9 = std::abs(inSample);
-            const double t10 = std::max(t9, ((t4 * fb_0) + (t5 * t9)));
-            const double t11 = std::min(t10, 1.0);
-            const double t12 = ((t3 * (0.10000000000000001 * std::exp((t11 * 1.3862943611198906)))) + (t2 * fb_1));
-            const double t13 = (inSample * t12);
-            const double t14 = ((1.0 * t13) + bq1_4);
-            const double t15 = (450.0 * std::exp((t11 * 1.594238515287874)));
-            const double t16 = (1.0 - ((t15 / std::exp((((2.0 * (1.0 - t11)) + 1.0) * 0.69314718055994529))) * t6));
-            const double t17 = ((t3 * ((-2.0 * t16) * std::cos((t15 * t7)))) + (t2 * fb_2));
-            const double t18 = ((t3 * (t16 * t16)) + (t2 * fb_3));
-            const double t19 = (((-1.0 * t13) - (t17 * t14)) + bq2_5);
-            const double t20 = ((0.0 * t13) - (t18 * t14));
-            out[i] = static_cast<float>(((inSample * (1.0 - t8)) + (t14 * t8)));
-            fb_0 = t10;
-            fb_1 = t12;
-            fb_2 = t17;
-            fb_3 = t18;
-            bq1_4 = t19;
-            bq2_5 = t20;
-            fb_6 = t8;
+            const double t9 = (t1 + (t0 * fb_16));
+            const double t10 = ((started_5 > 0.5) ? (Manual + ((fb_6 - Manual) * t0)) : Manual);
+            const double t11 = ((started_7 > 0.5) ? (Manual + ((fb_8 - Manual) * t0)) : Manual);
+            const double t12 = std::abs(inSample);
+            const double t13 = ((started_0 > 0.5) ? (Decay + ((fb_1 - Decay) * t0)) : Decay);
+            const double t14 = std::exp((-1.0 / (t13 * t5)));
+            const double t15 = std::max(t12, ((t14 * fb_2) + ((1.0 - t14) * t12)));
+            const double t16 = ((started_3 > 0.5) ? (t6 + ((fb_4 - t6) * t0)) : t6);
+            const double t17 = (t10 + ((1.0 - t11) * std::min((t15 * t16), 1.0)));
+            const double t18 = (t4 ? (1.0 - t17) : t17);
+            const double t19 = ((t3 * (0.10000000000000001 * std::exp((t18 * 1.3862943611198906)))) + (t2 * fb_11));
+            const double t20 = (inSample * t19);
+            const double t21 = ((1.0 * t20) + bq1_14);
+            const double t22 = ((started_9 > 0.5) ? (Resonance + ((fb_10 - Resonance) * t0)) : Resonance);
+            const double t23 = (450.0 * std::exp((t18 * 1.594238515287874)));
+            const double t24 = (1.0 - ((t23 / (t22 * std::exp((((2.0 * (1.0 - t18)) + 1.0) * 0.69314718055994529)))) * t7));
+            const double t25 = ((t3 * ((-2.0 * t24) * std::cos((t23 * t8)))) + (t2 * fb_12));
+            const double t26 = ((t3 * (t24 * t24)) + (t2 * fb_13));
+            const double t27 = (((-1.0 * t20) - (t25 * t21)) + bq2_15);
+            const double t28 = ((0.0 * t20) - (t26 * t21));
+            out[i] = static_cast<float>(((inSample * (1.0 - t9)) + (t21 * t9)));
+            started_0 = 1.0;
+            fb_1 = t13;
+            fb_2 = t15;
+            started_3 = 1.0;
+            fb_4 = t16;
+            started_5 = 1.0;
+            fb_6 = t10;
+            started_7 = 1.0;
+            fb_8 = t11;
+            started_9 = 1.0;
+            fb_10 = t22;
+            fb_11 = t19;
+            fb_12 = t25;
+            fb_13 = t26;
+            bq1_14 = t27;
+            bq2_15 = t28;
+            fb_16 = t9;
         }
 
-        state.fb_0 = fb_0;
+        state.started_0 = started_0;
         state.fb_1 = fb_1;
         state.fb_2 = fb_2;
-        state.fb_3 = fb_3;
-        state.bq1_4 = bq1_4;
-        state.bq2_5 = bq2_5;
+        state.started_3 = started_3;
+        state.fb_4 = fb_4;
+        state.started_5 = started_5;
         state.fb_6 = fb_6;
+        state.started_7 = started_7;
+        state.fb_8 = fb_8;
+        state.started_9 = started_9;
+        state.fb_10 = fb_10;
+        state.fb_11 = fb_11;
+        state.fb_12 = fb_12;
+        state.fb_13 = fb_13;
+        state.bq1_14 = bq1_14;
+        state.bq2_15 = bq2_15;
+        state.fb_16 = fb_16;
     }
 
 private:
@@ -120,13 +178,23 @@ private:
 
     struct State
     {
-        double fb_0 = 0.0;
+        double started_0 = 0.0;
         double fb_1 = 0.0;
         double fb_2 = 0.0;
-        double fb_3 = 0.0;
-        double bq1_4 = 0.0;
-        double bq2_5 = 0.0;
+        double started_3 = 0.0;
+        double fb_4 = 0.0;
+        double started_5 = 0.0;
         double fb_6 = 0.0;
+        double started_7 = 0.0;
+        double fb_8 = 0.0;
+        double started_9 = 0.0;
+        double fb_10 = 0.0;
+        double fb_11 = 0.0;
+        double fb_12 = 0.0;
+        double fb_13 = 0.0;
+        double bq1_14 = 0.0;
+        double bq2_15 = 0.0;
+        double fb_16 = 0.0;
     };
 
     State state;

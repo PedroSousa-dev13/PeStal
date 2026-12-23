@@ -82,6 +82,7 @@ StompBox* CreateConvolutionReverbPlugin(PluginFactory& factory)
 	reverb->SetMaxIRSamples(-1);
 	reverb->SetIREpsilon(0);
 	reverb->SetThreaded(true);
+    reverb->EnableTailControls();
 
 	return reverb;
 }
@@ -181,7 +182,9 @@ StompBox* CreateFuzzPlugin(PluginFactory& factory)
 StompBox* CreateAutoWahPlugin(PluginFactory& factory)
 {
 	// Name, category, colors and parameters come from the SymDsp effect (stompbox-symdsp/Effects/AutoWah.cs).
-	return new SymDspStomp<AutoWahDsp>();
+	auto* wah = new SymDspStomp<AutoWahDsp>();
+    wah->GetParameter("Reverse")->ParameterType = PARAMETER_TYPE_BOOL;
+    return wah;
 }
 
 StompBox* CreateWahPlugin(PluginFactory& factory)

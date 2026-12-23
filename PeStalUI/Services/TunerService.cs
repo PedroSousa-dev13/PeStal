@@ -3,10 +3,7 @@ using Stompbox;
 namespace PeStalUI.Services;
 
 /// <summary>
-/// The engine's Tuner plugin (a PitchDetector pinned in MasterIn, before Input). It is created disabled, and
-/// its Mute parameter (default 1) zeroes the signal while it runs — so the tuner is enabled only while the
-/// TUNER tab is open: classic hardware behaviour, the rig is muted while tuning and comes back on leaving.
-///
+/// The detector listens before the rig and passes audio through while tuning.
 /// Pitch is an output parameter the detector updates ~10×/second; in-process reads are live native reads
 /// (UnmanagedAudioPlugin → NativeApi.GetParameterValue), so the interface's 100 ms timer can poll it directly.
 /// </summary>
@@ -39,7 +36,7 @@ public class TunerService
         }
     }
 
-    /// <summary>Enables/disables the detector. While active the rig is muted (the plugin's Mute = 1).</summary>
+    /// <summary>Enables/disables the detector. Keep the rig audible.</summary>
     public void SetActive(bool active)
     {
         if (IsActive == active) return;
@@ -51,8 +48,9 @@ public class TunerService
     /// <summary>Sends the current state to the engine again — after a preset load, which replays Enabled.</summary>
     public void Reassert()
     {
-        if (Plugin != null)
-            engine.Client.SendCommand($"SetParam {TunerId} Enabled {(IsActive ? 1 : 0)}");
+        if (Plugin == null) return;
+        if (IsActive) engine.Client.SendCommand("SetParam Tuner Mute 0");
+        engine.Client.SendCommand($"SetParam {TunerId} Enabled {(IsActive ? 1 : 0)}");
     }
 
     /// <summary>The detected pitch in Hz (0 when inactive or silent).</summary>

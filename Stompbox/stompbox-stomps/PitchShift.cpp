@@ -9,16 +9,6 @@
 // notice the gap (comparing against a global block counter) or a hook on StompBox when Enabled turns on, from which
 // to call shifter.Reset().
 
-// TODO: Pitch-shift based modulation plugins. PitchShift is a plain transposer (always fully shifted); blended sounds
-// get their own plugins on the same engine, using PitchShifter::SetMix():
-//   - Detune (doubler, micro-pitch style): two PitchShifter voices, one up and one down by Detune cents (0-50),
-//     summed and blended with the dry by Blend; maybe a short extra Delay (0-30 ms) for a looser double-tracked feel.
-//     Wants stereo (a voice on each side) once the chain supports it.
-//   - Harmony / Octave: Interval (-12 to +12 semitones) and Blend, for octave up/down and fixed-interval harmonies.
-//   - Whammy: Toe and Heel intervals (semitones) and a Position (0-1) meant for a MIDI expression pedal, sweeping
-//     continuously between them. PitchShift always rounds Shift to whole semitones, so sweeps belong here; the engine
-//     already takes continuous pitch changes (a pending splice search survives small ones).
-
 PitchShift::PitchShift()
 {
 	Name = "PitchShift";
@@ -57,6 +47,12 @@ PitchShift::PitchShift()
 	windowParam.SourceVariable = &window;
 	windowParam.DefaultValue = window;
 	windowParam.IsAdvanced = true;
+
+    auto& blend = AddParameter();
+    blend.Name = "Mix";
+    blend.SourceVariable = &mix;
+    blend.MaxValue = blend.DefaultValue = 100;
+    blend.Description = "Balance of direct and shifted voices";
 	windowParam.Description = "Delay buffer size: shorter is tighter, longer handles lower notes (40ms for 5-string bass)";
 }
 
@@ -73,6 +69,7 @@ void PitchShift::UpdateShifter()
 {
 	// Whole semitones, so a knob or a MIDI controller always lands in tune; Fine covers anything in between
 	shifter.SetSemitones(roundf(shift) + fine);
+    shifter.SetMix(mix * 0.01f);
 
 	int windowIndex = std::clamp((int)window, 0, (int)Shifter::WINDOW_MS.size() - 1);
 

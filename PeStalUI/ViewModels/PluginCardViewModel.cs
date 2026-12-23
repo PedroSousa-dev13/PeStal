@@ -33,7 +33,7 @@ public class PluginCardViewModel : ViewModelBase
         {
             if (parameter.IsOutput) continue; // outputs (the tuner's pitch, meters) get their own displays later
 
-            ParameterViewModel viewModel = new(parameter);
+            ParameterViewModel viewModel = new(parameter, role == "Fx" ? plugin.Name : null);
             viewModel.Refresh();
 
             if (parameter.IsAdvanced)

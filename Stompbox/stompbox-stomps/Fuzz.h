@@ -11,7 +11,8 @@ private:
 	float asymmetry;
 
 	float fb;
-	float env;
+	float env = 0;
+    float tone = 1, dark = 0, toneMix = 1, pole = 0, slew = 0;
 public:
 	Fuzz();
 	~Fuzz() {}

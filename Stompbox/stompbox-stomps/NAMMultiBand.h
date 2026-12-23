@@ -18,6 +18,7 @@ public:
 
 	NAMMultiBand(const FileType& fileType);
 	virtual ~NAMMultiBand() {}
+    bool PrepareAudioBlock() override { return nam.PrepareAudioBlock(); }
 	virtual void init(int samplingFreq);
 	float GetParameterValue(const StompBoxParameter& parameter) override;
 	void SetParameterValue(StompBoxParameter& parameter, float value) override;

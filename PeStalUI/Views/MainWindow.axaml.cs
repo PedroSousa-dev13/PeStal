@@ -205,8 +205,7 @@ public partial class MainWindow : Window
     {
         if (sender is not ListBox list || list.SelectedItem is not string name || ViewModel == null) return;
         list.SelectedIndex = -1;
-        if (list.Tag as string == nameof(MainViewModel.SelectedFactoryPreset)) ViewModel.SelectedFactoryPreset = name;
-        else ViewModel.SelectedPreset = name;
+        ViewModel.SelectedPreset = name;
         PresetPicker.Flyout?.Hide();
     }
 
@@ -216,7 +215,6 @@ public partial class MainWindow : Window
         if (e.Key == Key.Enter)
         {
             if (vm.FilteredPresets.Count > 0) vm.SelectedPreset = vm.FilteredPresets[0];
-            else if (vm.FactoryPresets.Count > 0) vm.SelectedFactoryPreset = vm.FactoryPresets[0];
             else return;
         }
         else if (e.Key != Key.Escape) return;

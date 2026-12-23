@@ -155,7 +155,7 @@ class RackLayoutTests(unittest.TestCase):
         start = self.xaml.index('<Border Grid.Row="1"')
         end = self.xaml.index('<Grid Grid.Row="2">', start)
         strip = self.xaml[start:end]
-        for token in ('PrevPresetCommand', 'NextPresetCommand', 'SelectedPreset', 'FactoryPresets', 'SelectedFactoryPreset',
+        for token in ('PrevPresetCommand', 'NextPresetCommand', 'FilteredPresets',
                       'PresetSearchBox', 'SavePresetCommand', 'SaveAsPresetCommand', 'DuplicatePresetCommand',
                       'RenamePresetCommand', 'DeletePresetCommand', 'InputModeChip', 'OversamplingChip',
                       'SetInputModeCommand', 'SetOversamplingCommand'):
@@ -451,14 +451,11 @@ class RackLayoutTests(unittest.TestCase):
             with self.subTest(token=token):
                 self.assertIn(token, settings)
 
-    def test_gap_plan_phase1_factory_presets(self):
-        for token in ('FactoryPresets', 'SelectedFactoryPreset'):
-            with self.subTest(token=token):
-                self.assertIn(token, self.xaml)
+    def test_user_presets_only(self):
         engine = (ROOT / 'Services' / 'EngineService.cs').read_text(encoding='utf-8')
-        self.assertIn('InstallFactoryPresets()', engine)
-        self.assertIn('if (!File.Exists(target))', engine)
-        self.assertEqual(len(list((ROOT / 'Assets' / 'FactoryPresets').glob('Factory_*'))), 23)
+        self.assertNotIn('InstallFactoryPresets()', engine)
+        self.assertNotIn('SavePresetAs("Init")', engine)
+        self.assertNotIn('FactoryPresets', self.xaml)
         self.assertNotIn('AudioFileRecorder', engine, 'No recorder in the master chain')
         self.assertNotIn('Metronome', engine, 'No metronome in the master chain')
 
@@ -474,8 +471,6 @@ class RackLayoutTests(unittest.TestCase):
         self.assertFalse((ROOT / 'Services' / 'IrConflictGuard.cs').exists())
         snapshots = (ROOT / 'Services' / 'SnapshotService.cs').read_text(encoding='utf-8')
         self.assertNotIn('IrConflictGuard', snapshots)
-        # The factory tones stay reachable through the factory preset picker
-        self.assertIn('FactoryPresets', self.xaml)
 
     def test_gap_plan_phase3_snapshots_and_preview(self):
         for token in ('PreviewSnapshotCommand', 'StoreSnapshotCommand', 'IsPreviewing', 'SaveAndPlayCommand'):
@@ -573,8 +568,6 @@ class RackLayoutTests(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertIn(command, menu)
         self.assertIn('<Button Classes="pestal-accent" Content="Save" Command="{Binding SavePresetCommand}"', self.xaml)
-        self.assertIn('FactoryPresets', self.xaml)
-        self.assertIn('SelectedFactoryPreset', self.xaml)
 
     def test_keyboard_and_preset_search_survive_the_reorganization(self):
         self.assertIn('x:Name="PresetSearchBox"', self.xaml)

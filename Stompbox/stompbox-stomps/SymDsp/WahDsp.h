@@ -73,7 +73,7 @@ public:
         const double t1 = (1.0 - t0);
         const double t2 = (t1 * (0.10000000000000001 * std::exp((Wah * 1.3862943611198906))));
         const double t3 = (450.0 * std::exp((Wah * 1.594238515287874)));
-        const double t4 = (1.0 - ((t3 / std::exp((((2.0 * (1.0 - Wah)) + 1.0) * 0.69314718055994529))) * (3.1415926535897931 / sampleRate)));
+        const double t4 = (1.0 - ((t3 / (1.0 * std::exp((((2.0 * (1.0 - Wah)) + 1.0) * 0.69314718055994529)))) * (3.1415926535897931 / sampleRate)));
         const double t5 = (t1 * ((-2.0 * t4) * std::cos((t3 * (6.2831853071795862 / sampleRate)))));
         const double t6 = (t1 * (t4 * t4));
 

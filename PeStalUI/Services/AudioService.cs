@@ -32,6 +32,7 @@ public class AudioService : IDisposable
     public double SampleRate => State.Format?.SampleRate ?? 0;
 
     /// <summary>The factor currently applied to the engine (1 / 2 / 4).</summary>
+    public int InputChannels => client.InputChannels;
     public int Oversampling { get; set; } = 1;
 
     /// <summary>Changes engine oversampling off the audio thread (1 / 2 / 4).</summary>

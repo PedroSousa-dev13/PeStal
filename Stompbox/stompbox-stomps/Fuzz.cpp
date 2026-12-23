@@ -37,11 +37,21 @@ Fuzz::Fuzz()
 	asymParam.DefaultValue = asymmetry;
 	asymParam.IsAdvanced = true;
 	asymParam.Description = "DC offset bias";
+
+    auto& brightness = AddParameter();
+    brightness.Name = "Tone";
+    brightness.Description = "Treble after clipping, fully open at maximum";
+    brightness.SourceVariable = &tone;
+    brightness.DefaultValue = 1;
 }
 
 void Fuzz::init(int samplingFreq)
 {
 	StompBox::init(samplingFreq);
+    dark = env = 0;
+    toneMix = tone;
+    pole = 1 - std::exp(-6.2831853f * 650 / samplingFreq);
+    slew = 1 - std::exp(-200.0f / samplingFreq);
 }
 
 void Fuzz::compute(int count, float* input0, float* output0)
@@ -73,6 +83,9 @@ void Fuzz::compute(int count, float* input0, float* output0)
 				output0[i] = -output0[i];
 		}
 
-		env *= .99f;
+		dark += pole * (output0[i] - dark);
+        toneMix += slew * (tone - toneMix);
+        output0[i] += (1 - toneMix) * (dark - output0[i]);
+        env *= .99f;
 	}
 }

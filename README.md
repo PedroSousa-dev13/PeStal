@@ -21,13 +21,15 @@ O **PeStal** é uma aplicação desktop independente para Windows 10/11 (x64), f
 ## O que podes fazer
 
 - **Cadeia de sinal visual** — o dock no fundo mostra o percurso `IN → amps → pedais → OUT`. Arrasta os blocos para reordenar, clica para abrir a página respetiva e liga o **Analyzer** para ver o espectro. Os níveis de entrada e saída têm sliders próprios no `IN` e no `OUT`.
-- **Amplificadores em paralelo** — até 4 amps (A–D) em paralelo, cada um com o seu ganho, captura, IR e nível. Usa **Add amp** / **Expand to 3** e escolhe o amp ativo no seletor por cima do painel.
+- **Amplificadores em paralelo** — até 4 amps (A–D) em paralelo, cada um com o seu ganho, captura, IR e nível. Usa **Add amp** / **Expand to 3** e escolhe o amp ativo no seletor por cima do painel. Um amp sem captura carregada fica silenciado: não deixa passar nem amplifica sinal limpo.
 - **Controlos de amp a sério** — `Gain`, `Bass`, `Middle`, `Treble`, `Presence` e `Master` em seis knobs físicos. Os cortes e reforços desenham o arco a partir das 12 horas (duplo clique repõe o valor).
 - **Capturas NAM** — importa `.nam`, `.json` ou `.aidax`, ou arrasta ficheiros para a janela. Arquivos `.zip` com várias capturas abrem um seletor para escolheres a que queres carregar. A biblioteca de capturas fica disponível em **Browse models**.
 - **Cabinet e microfones** — carrega IRs `.wav` (também por drag & drop), escolhe a resposta de cabinet e usa o **MicSim** com dois microfones: posição, ângulo, distância, mistura e fase.
-- **Pedais** — biblioteca sempre visível na página **Effects**, organizada em Dynamics, Drive, Mod, Time, EQ, Gates e Captures. Cada pedal expõe os controlos reais do motor (Drive, Fuzz, Delay, Reverb, ConvoReverb, Chorus, Flanger, Phaser, Tremolo, Compressor, PitchShift, Octave, EQ-7, BEQ-7, Wah, AutoWah, Boost, gates…). Podes pôr pedais antes dos amps, em cada lane ou na saída partilhada.
-- **Presets e snapshots** — 23 presets de fábrica originais mais os teus (guardar, guardar como, duplicar, renomear, apagar) e 5 slots de snapshots com pré-visualização e **Save & Play**.
-- **Afinador, MIDI e áudio** — página **Tuner**, mapeamento de CC MIDI, e configuração de áudio com driver (ASIO, WASAPI, JACK ou relógio interno), dispositivo, sample rate, buffer, modo de entrada, oversampling 1×/2×/4× e trim de entrada.
+- **Pedais** — biblioteca sempre visível na página **Effects**, organizada em Dynamics, Drive, Mod, Time, EQ, Gates e Captures. Cada pedal expõe os controlos reais do motor, com unidades a sério (ms, Hz, dB, %): Drive, Fuzz, Delay (com modulação, wow e flutter), Reverb/Plate/Spring/Shimmer/ConvoReverb (pre-delay, decay, tone, low/high cut), Chorus, Flanger, Phaser, Tremolo, Compressor (makeup gain), PitchShift, Octave, EQ-7, BEQ-7, Wah, AutoWah, Boost, gates… Podes pôr pedais antes dos amps, em cada lane ou na saída partilhada.
+- **Presets e snapshots** — o menu mostra apenas os presets que guardaste (guardar, guardar como, duplicar, renomear, apagar); a pesquisa e as setas percorrem só esses. Tens ainda 5 slots de snapshots com pré-visualização e **Save & Play**.
+- **Afinador, MIDI e áudio** — página **Tuner** com afinador cromático e 13 afinações de seis cordas (E Standard, Drop D, Eb Standard, Drop C#, D Standard, Drop C, Drop B, Drop A, Open G, Open D, DADGAD…), notas das seis cordas e indicação para subir/descer — ouves a guitarra enquanto afinas. Mapeamento de CC MIDI e configuração de áudio com driver (ASIO, WASAPI, JACK ou relógio interno), dispositivo, sample rate, buffer, modo de entrada (`Input 1` / `Mix 1+2`), oversampling 1×/2×/4× e trim de entrada.
+
+![Reverb com os novos controlos: Size, Decay, Mix, Tone, Pre-Delay, Low Cut e High Cut](docs/screenshots/reverb.png)
 
 ![Dois amplificadores em paralelo com pedais antes e depois](docs/screenshots/parallel.png)
 
@@ -81,7 +83,7 @@ Os testes de `PeStalUI/Tests` verificam os contratos da interface (layout, rotas
 
 ```
 PeStalUI/            aplicação Avalonia (.NET 10)
-  Assets/            ícone, arte e os 23 presets de fábrica
+  Assets/            ícone, arte e os presets de fábrica (embutidos)
   Controls/          knobs, faceplates, painel de routing, espectro
   Services/          motor (EngineService), áudio, presets, snapshots, importação
   ViewModels/ Views/ ecrãs e lógica de apresentação

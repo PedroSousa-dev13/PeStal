@@ -125,6 +125,9 @@ public:
 		(void)newSamplingFreq;
 	}
 	virtual void instanceClear() {};
+
+    // Audio thread only. Pin a capture for this block before deciding whether to mix its lane.
+    virtual bool PrepareAudioBlock() { return true; }
 	virtual void compute(int count, float* input, float* output)
 	{
 		(void)count;

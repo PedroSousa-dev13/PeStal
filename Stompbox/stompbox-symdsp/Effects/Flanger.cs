@@ -1,4 +1,4 @@
-﻿using SymDsp;
+using SymDsp;
 using SymDsp.StdLib;
 
 namespace StompboxSymDsp.Effects;
@@ -16,7 +16,6 @@ namespace StompboxSymDsp.Effects;
 [DspMeta(StompboxMeta.ForegroundColor, "#ffffff")]
 public class Flanger : DspEffect
 {
-    private const double MinDelaySeconds = 0.001;
     private const double SweepSeconds = 0.01;
 
     public override Signal Build(Signal input)
@@ -36,22 +35,23 @@ public class Flanger : DspEffect
             Description = "System feedback level",
         });
 
-        // 1 to 11 ms, starting in the middle and rising.
+        var manual = Param("Manual", 1, 0.1, 6, new() { Description = "Minimum delay of the sweep", Format = "{0:0.0}ms" });
+        var balance = Param("Mix", 100, 0, 100, new() { Description = "Blend the flanger with the clean input" });
         Signal lfo = (1.0 + DspMath.Sin(rateHz.Phasor() * (2.0 * Math.PI))) * 0.5;
-        Signal delaySamples = (MinDelaySeconds + (SweepSeconds * lfo)) * DspGraph.SampleRate;
+        Signal delaySamples = ((manual.SmoothControlFromFirst() * 0.001) + (SweepSeconds * lfo)) * DspGraph.SampleRate;
 
         Signal smoothedFeedback = feedback.SmoothControl();
         Signal flanged = default;
 
         input.DelayLoop((x, loop) =>
         {
-            flanged = loop.LinearDelay(delaySamples, maxSeconds: MinDelaySeconds + SweepSeconds + 0.001);
+            flanged = loop.LinearDelay(delaySamples, maxSeconds: 0.006 + SweepSeconds + 0.001);
 
             return x + (smoothedFeedback * flanged);
         });
 
         Signal mix = depth.SmoothControl();
 
-        return (input + (mix * flanged)) / (1.0 + mix);
+        return input.DryWetMix((input + (mix * flanged)) / (1.0 + mix), (balance * 0.01).SmoothControlFromFirst());
     }
 }

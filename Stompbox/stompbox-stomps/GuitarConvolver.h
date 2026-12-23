@@ -19,7 +19,10 @@ enum
 	IMPUlSE_PARAM_SAMPLERATE
 };
 
-using Convolution = AudioDsp::Convolver<float>;
+struct Convolution : AudioDsp::Convolver<float>
+{
+    std::unique_ptr<AudioDsp::Convolver<float>> early;
+};
 
 class IRLoader : public FileLoader<Convolution>
 {
@@ -28,6 +31,7 @@ private:
 	int maxIRSamples = 2048; // FIXME: should be based on sample rate
 	int sampleRate = 0;	// Unknown until init: a preset sets the IR before that
 	bool threaded = false;
+    bool shorten = false;
 
 protected:
 	Convolution* LoadFromFile(const std::filesystem::path& loadPath) override
@@ -91,6 +95,15 @@ protected:
 		Convolution* conv = new Convolution();
 
 		conv->SetImpulse(impulse);
+        // Precompute a short version for continuous decay changes without disk I/O.
+        if (shorten)
+        {
+            impulse.resize(std::min(impulse.size(), (size_t)(sampleRate / 8)));
+            for (size_t i = 0; i < impulse.size(); ++i)
+                impulse[i] *= std::exp(-69.07755f * (float)i / sampleRate);
+            conv->early = std::make_unique<AudioDsp::Convolver<float>>();
+            conv->early->SetImpulse(impulse);
+        }
 
 		// Long responses' later stages on a background thread, off the (single) audio thread's core
 		if (threaded)
@@ -105,7 +118,9 @@ public:
 	{
 	}
 
-	void SetEpsilon(float newEpsilon)
+	void EnableEarly() { shorten = true; }
+
+    void SetEpsilon(float newEpsilon)
 	{
 		epsilon = newEpsilon;
 	}
@@ -140,10 +155,18 @@ private:
 	float wet = 1;
 	float dry = 0;
 	IRLoader irLoader;
+    std::vector<float> delayLine;
+    size_t cursor = 0;
+    bool tailControls = false;
+    float preDelay = 0, decay = 100, tone = 1, lowCut = 20, highCut = 20000;
+    float delaySamples = 0, lengthMix = 1, brightness = 1, dark = 0, bass = 0, treble = 0;
+    float hpMix = 0, lpMix = 0;
+    bool starting = true;
 
 public:
 	GuitarConvolver(const FileType& fileType);
 	virtual ~GuitarConvolver() {}
+    void EnableTailControls();
 	virtual void init(int samplingFreq) override;
 	void SetParameterValue(StompBoxParameter& parameter, float value) override;
 	void SetMaxIRSamples(int numSamples)

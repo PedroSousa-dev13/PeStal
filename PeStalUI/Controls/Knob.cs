@@ -55,7 +55,10 @@ public class Knob : Control
     static double ClampValue(AvaloniaObject owner, double value) => Clamp01(value);
 
     public double DialValue => NormalizedValue * 10;
-    public string ValueText => DialValue.ToString("0.##", CultureInfo.CurrentCulture);
+    public static readonly StyledProperty<string?> ReadingProperty =
+        AvaloniaProperty.Register<Knob, string?>(nameof(Reading));
+    public string? Reading { get => GetValue(ReadingProperty); set => SetValue(ReadingProperty, value); }
+    public string ValueText => Reading ?? DialValue.ToString("0.##", CultureInfo.CurrentCulture);
 
     // The knob has no intrinsic size: it draws from its final bounds, so it fills the cell it is given
     // (Width/Height, Min/MaxHeight, or the stretch row of the amp head).
@@ -75,7 +78,7 @@ public class Knob : Control
 
     static Knob()
     {
-        AffectsRender<Knob>(NormalizedValueProperty, IsReadOnlyProperty, LabelProperty,
+        AffectsRender<Knob>(ReadingProperty, NormalizedValueProperty, IsReadOnlyProperty, LabelProperty,
             RecallSlotsProperty, ActiveRecallSlotProperty);
     }
 

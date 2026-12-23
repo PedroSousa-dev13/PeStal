@@ -44,7 +44,9 @@ void NAM::SetParameterValue(StompBoxParameter& parameter, float value)
 
 void NAM::compute(int count, float* input, float* output)
 {
-    auto nam = namLoader.GetCurrentData();
+    // Direct callers outside PluginProcessor can still process the model.
+    auto nam = blockModel ? blockModel : namLoader.GetCurrentData();
+    blockModel = nullptr;
 
     if (nam == nullptr)
     {

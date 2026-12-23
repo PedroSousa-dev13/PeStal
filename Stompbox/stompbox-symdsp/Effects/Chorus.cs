@@ -1,4 +1,4 @@
-﻿using SymDsp;
+using SymDsp;
 using SymDsp.StdLib;
 
 namespace StompboxSymDsp.Effects;
@@ -35,6 +35,12 @@ public class Chorus : DspEffect
 
         Signal chorused = input.LinearDelay(delaySamples, maxSeconds: (CenterSeconds * 1.2) + 0.001);
 
-        return input + chorused;
+        var amount = Param("Mix", 50, 0, 100, new() { Description = "Dry to chorus balance" });
+        var tone = Param("Tone", 1, 0, 1, new() { Description = "Brightness of the chorus voice" });
+        Signal dark = chorused.ButterworthLP1(800.0);
+        Signal voice = dark.DryWetMix(chorused, tone.SmoothControlFromFirst());
+        Signal mix = (amount * 0.01).SmoothControlFromFirst();
+        // Preserve the original unity dry + unity wet at noon.
+        return (input * DspMath.Min(1.0, 2.0 * (1.0 - mix))) + (voice * DspMath.Min(1.0, 2.0 * mix));
     }
 }

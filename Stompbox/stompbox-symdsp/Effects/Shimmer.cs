@@ -1,4 +1,4 @@
-﻿using SymDsp;
+using SymDsp;
 using SymDsp.StdLib;
 
 namespace StompboxSymDsp.Effects;
@@ -21,7 +21,7 @@ namespace StompboxSymDsp.Effects;
 [DspEffectInfo(Name = "Shimmer", Description = "Reverb with octave-shifted feedback", Category = "Reverb")]
 [DspMeta(StompboxMeta.BackgroundColor, "#4a90c2")]
 [DspMeta(StompboxMeta.ForegroundColor, "#ffffff")]
-public class Shimmer : DspEffect
+public class Shimmer : ReverbEffect
 {
     // The Reverb's level fully wet.
     private const double WetLevel = 0.28;
@@ -77,6 +77,6 @@ public class Shimmer : DspEffect
         Signal wet = (blend * 0.01).SmoothControlFromFirst();
         Signal dry = 1.0 - (wet * wet);
 
-        return (dry * input) + ((wet * WetLevel) * plate);
+        return (dry * input) + ((wet * WetLevel) * ShapeTail(plate));
     }
 }

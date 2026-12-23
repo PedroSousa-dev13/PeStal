@@ -1,4 +1,4 @@
-﻿using SymDsp;
+using SymDsp;
 using SymDsp.StdLib;
 
 namespace StompboxSymDsp.Effects;
@@ -13,7 +13,7 @@ namespace StompboxSymDsp.Effects;
 [DspEffectInfo(Name = "Plate", Description = "Plate reverb", Category = "Reverb")]
 [DspMeta(StompboxMeta.BackgroundColor, "#5c6f7d")]
 [DspMeta(StompboxMeta.ForegroundColor, "#ffffff")]
-public class Plate : DspEffect
+public class Plate : ReverbEffect
 {
     // The Reverb's level fully wet (the plate is normalized to the input's level, as Freeverb).
     private const double WetLevel = 0.28;
@@ -48,6 +48,6 @@ public class Plate : DspEffect
         Signal wet = (blend * 0.01).SmoothControlFromFirst();
         Signal dry = 1.0 - (wet * wet);
 
-        return (dry * input) + ((wet * WetLevel) * plate);
+        return (dry * input) + ((wet * WetLevel) * ShapeTail(plate));
     }
 }

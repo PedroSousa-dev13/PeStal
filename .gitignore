@@ -2,6 +2,7 @@
 bin/
 obj/
 build/
+Stompbox/build-*/
 *.pdb
 
 # --- IDE ---
@@ -34,10 +35,15 @@ __pycache__/
 
 # --- Internal planning notes ---
 PeStalUI/UI-PLAN-*.md
+Spikes/Auditoria-*.md
 
 # --- Local only (not part of the app) ---
 .workbuddy-ai/
 .hermes-tmp.*
+Spikes/AudioProbeRun/
+Spikes/engine059-reference.dll
+Spikes/probe.txt
+Spikes/*.csv
 analysis/
 data/
 DuFFuL_*/

@@ -57,29 +57,58 @@ public unsafe class PeStalAudioClient : IAudioClient
     }
 
     // While the stream is stopped, and again when its format changes (not on the audio thread)
+    readonly object configuration = new();
+    readonly object processing = new();
+    volatile bool fadingOut;
+    volatile bool silent;
+    float envelope = 1;
+    volatile int inputChannels = -1;
+    public int InputChannels => inputChannels;
+
     public void Prepare(AudioFormat format)
     {
-        maxFrames = Math.Max(format.MaxFrames, 16);
-        sampleRate = (int)format.SampleRate;
-        int factor = Math.Clamp(UiSettings.Instance.Oversampling, 1, 4);
+        lock (configuration)
+        lock (processing)
+        {
+            maxFrames = Math.Max(format.MaxFrames, 16);
+            sampleRate = (int)format.SampleRate;
+            Configure(UiSettings.Instance.Oversampling);
+        }
+    }
+
+    void Configure(int factor)
+    {
         if (factor is not (1 or 2 or 4)) factor = 1;
-
         Allocate(factor);
-
         engine.SetMaxAudioBufferSize((uint)(maxFrames * factor));
         engine.Init((float)(sampleRate * factor));
     }
 
-    /// <summary>Changes the oversampling factor off the audio thread and re-inits the engine.</summary>
     public void SetOversampling(int factor)
     {
-        if (factor is not (1 or 2 or 4)) factor = 1;
-        if (factor == oversampling) return;
-
-        Allocate(factor);
-
-        engine.SetMaxAudioBufferSize((uint)(maxFrames * factor));
-        engine.Init((float)(sampleRate * factor));
+        lock (configuration)
+        {
+            if (factor == oversampling) return;
+            fadingOut = true;
+            try
+            {
+                // A stopped device will never acknowledge a fade.
+                if (inputChannels >= 0) SpinWait.SpinUntil(() => silent, 45);
+                lock (processing)
+                {
+                    envelope = 0;
+                    Configure(factor);
+                    // Native Init defers rebuilding plugins to the next Process.
+                    // Pay that cost here, with silence, before releasing the device.
+                    int frames = Math.Min(256, maxFrames) * oversampling;
+                    float* zeros = stackalloc float[frames];
+                    float* discard = stackalloc float[frames];
+                    new Span<float>(zeros, frames).Clear();
+                    engine.Process(zeros, discard, (uint)frames);
+                }
+            }
+            finally { fadingOut = false; }
+        }
     }
 
     void Allocate(int factor)
@@ -101,15 +130,32 @@ public unsafe class PeStalAudioClient : IAudioClient
     // The audio thread, every block: fill every output, don't allocate, lock or block
     public void Process(in AudioBuffers buffers)
     {
-        if (buffers.OutputCount == 0)
+        inputChannels = buffers.InputCount;
+        if (buffers.OutputCount == 0) return;
+        // Never block the device while the control thread reinitializes native DSP.
+        if (!Monitor.TryEnter(processing))
         {
-            // Nothing to play; still read the input so the engine's state (tuner's pitch, meters) keeps moving
-            ReadInput(buffers);
+            ClearOutputs(buffers);
             return;
         }
+        try
+        {
+            if (buffers.Frames > maxFrames || buffers.Frames > inputBuffer.Length || buffers.Frames <= 0)
+                ClearOutputs(buffers);
+            else
+                Render(buffers);
+        }
+        finally { Monitor.Exit(processing); }
+    }
 
+    static void ClearOutputs(in AudioBuffers buffers)
+    {
+        for (int i = 0; i < buffers.OutputCount; i++) buffers.Output(i).Clear();
+    }
+
+    void Render(in AudioBuffers buffers)
+    {
         ReadInput(buffers);
-
         fixed (float* input = inputBuffer)
         {
             float* output = (float*)Unsafe.AsPointer(ref MemoryMarshal.GetReference(buffers.Output(0)));
@@ -146,6 +192,17 @@ public unsafe class PeStalAudioClient : IAudioClient
             }
 
             // The spectrum tap: one memcpy into the preallocated ring, nothing else (A2).
+            bool down = fadingOut;
+            if (down || envelope < 1)
+            {
+                float step = 1f / Math.Max(1, sampleRate / 200);
+                for (int i = 0; i < frames; i++)
+                {
+                    envelope = Math.Clamp(envelope + (down ? -step : step), 0f, 1f);
+                    output[i] *= envelope;
+                }
+            }
+            silent = envelope == 0;
             long w = tapWrite;
             for (int i = 0; i < frames; i++)
                 tapBuffer[(w + i) & TapMask] = output[i];

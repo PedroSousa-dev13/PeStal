@@ -48,22 +48,26 @@ internal static class Program
         return 20 * Math.Log10(rms);
     }
 
-    // The engine never overwrites a factory preset already in the user's Presets folder, so a dev build that
-    // changes one would keep loading the stale copy. Refresh the presets this harness loads when they differ.
-    static void SyncFactoryPreset(string name)
+    // Seed ordinary named rigs only in the isolated release test profile.
+    static void SeedTestRigs()
     {
-        using Stream? data = typeof(EngineService).Assembly.GetManifestResourceStream("FactoryPresets/" + name);
-        if (data == null) return;
-
-        using var buffer = new MemoryStream();
-        data.CopyTo(buffer);
-        byte[] expected = buffer.ToArray();
-        string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "stompbox", "Presets", name);
-
-        if (File.Exists(path) && File.ReadAllBytes(path).AsSpan().SequenceEqual(expected)) return;
-
-        File.WriteAllBytes(path, expected);
-        Console.WriteLine("SYNC factory preset " + name);
+        if (Environment.GetEnvironmentVariable("PESTAL_TEST_MODELS") == null) return;
+        string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "stompbox", "Presets");
+        Directory.CreateDirectory(folder);
+        // Unity impulse capture keeps the routing measurements linear without bypassing the amp.
+        string models = Path.Combine(Path.GetDirectoryName(folder)!, "NAM");
+        Directory.CreateDirectory(models);
+        File.WriteAllText(Path.Combine(models, "Unity.nam"),
+            """{"version":"0.5.4","architecture":"Linear","sample_rate":44100,"config":{"receptive_field":1,"bias":false},"weights":[1.0],"metadata":{}}""");
+        File.WriteAllText(Path.Combine(folder, "Test_Base"),
+            "SetPreset Test_Base\nSetChain Input \nSetChain Amp1 NAM AmpTone Level Cabinet \nSetChain Output \nEndProgram\n");
+        foreach (string tone in new[] { "METAL", "DISTORT", "LEADAMBIENT", "SPRING", "OCTAVE" })
+        {
+            using var reader = new StreamReader(typeof(EngineService).Assembly.GetManifestResourceStream("FactoryPresets/Factory_" + tone)!);
+            string rig = reader.ReadToEnd();
+            File.WriteAllText(Path.Combine(folder, "Test_" + tone), rig.Replace("SetPreset Factory_", "SetPreset Test_"));
+            File.WriteAllText(Path.Combine(folder, "Factory_" + tone), rig);
+        }
     }
 
     // A tiny valid mono 16-bit WAV (a single click then silence) for the reverb IR import check.
@@ -89,11 +93,54 @@ internal static class Program
             writer.Write((short)(i == 0 ? 16000 : 0));
     }
 
+    static unsafe void ProbeAudio(EngineService engine)
+    {
+        var client = new PeStalAudioClient(engine);
+        var settings = UiSettings.Instance;
+        settings.Oversampling = 1;
+        settings.InputTrim = 1;
+        client.Prepare(new AudioIOSharp.AudioFormat(48000, 480, new[] {"L","R"}, new[] {"L","R"}));
+        float* left = stackalloc float[480];
+        float* right = stackalloc float[480];
+        float* output = stackalloc float[480];
+        for (int i=0; i<480; i++)
+        {
+            left[i] = 0;
+            right[i] = .02f * (float)Math.Sin(2*Math.PI*i/120);
+        }
+        double Run(int count)
+        {
+            var buffers = new AudioIOSharp.AudioBuffers(new IntPtr[] {(IntPtr)left,(IntPtr)right}.AsSpan(0,count),
+                new IntPtr[] {(IntPtr)output},480,0,0,default);
+            for (int b=0;b<30;b++) client.Process(buffers);
+            double sum=0;
+            for (int i=0;i<480;i++) sum += output[i]*output[i];
+            return sum;
+        }
+        settings.InputMode = "mono";
+        double single = Run(2);
+        settings.InputMode = "stereo";
+        double mix = Run(2);
+        Check(mix > 1e-6 && single < mix*.01 && Run(1) < mix*.01, "input 2 enters mix only with two inputs");
+        foreach (int factor in new[]{2,4,1})
+        {
+            var change = Task.Run(() => client.SetOversampling(factor));
+            do
+            {
+                if (!double.IsFinite(Run(2))) throw new InvalidOperationException("Non-finite audio during rate change");
+            } while (!change.IsCompleted);
+            change.GetAwaiter().GetResult();
+            double energy = Run(2);
+            Check(double.IsFinite(energy) && energy > 1e-6, "oversampling audio " + factor);
+        }
+    }
+
     [STAThread]
     static void Main(string[] args)
     {
         AppBuilder.Configure<App>().UsePlatformDetect().WithInterFont().SetupWithoutStarting();
         UiSettings.Instance.SpectrumOn = false;
+        SeedTestRigs();
         var engine = new EngineService();
         using var audio = new AudioService(engine);
         var window = new MainWindow(engine, audio)
@@ -363,8 +410,8 @@ internal static class Program
             var search = browser.GetVisualDescendants().OfType<TextBox>().First();
             search.Text = "METAL";
             Pump();
-            var factory = browser.GetVisualDescendants().OfType<ListBox>().Single(box => box.Tag != null);
-            Check(factory.ItemCount == 1 && vm.FactoryPresets.Contains("METAL"), "factory search");
+            var factory = browser.GetVisualDescendants().OfType<ListBox>().Single();
+            Check(factory.ItemCount == 1 && vm.FilteredPresets.Contains("Test_METAL"), "user-only search");
             if (args.Length > 0)
             {
                 using var bmp = new RenderTargetBitmap(PixelSize.FromSize(browser.Bounds.Size, 1));
@@ -402,6 +449,17 @@ internal static class Program
                   engine.GetChain("Split1").All(p => p.Name != "MicSim"), "removing the lane mic restores the dry cabinet");
             vm.SelectTabCommand.Execute("fx");
             vm.SelectedFxDestination = vm.FxDestinations.Single(d => d.Key == "shared-post");
+            vm.AddFxByNameCommand.Execute("Reverb");
+            Pump();
+            var room = vm.SelectedFxCard!;
+            room.ShowAdvanced = true;
+            Check(room.BasicParameters.Any(p => p.PanelLabel == "Decay" && p.PedalReading!.EndsWith(" s")) &&
+                  room.BasicParameters.Any(p => p.PanelLabel == "Mix" && p.PedalReading!.EndsWith("%")) &&
+                  room.BasicParameters.Any(p => p.PanelLabel == "Pre-Delay" && p.PedalReading!.EndsWith(" ms")) &&
+                  room.AdvancedParameters.Any(p => p.PanelLabel == "Low Cut"), "reverb labels and units");
+            Render("reverb060", false);
+            engine.RemoveFx(room.Id);
+            Pump();
             vm.AddFxByNameCommand.Execute("Chorus");
             Pump();
             Check(vm.SelectedFxCard?.Name == "Chorus", "new effect selected");
@@ -417,6 +475,7 @@ internal static class Program
             Pump();
             Check(vm.RigChips.All(c => c.Title != "Chorus") && vm.FxCards.All(c => c.Name != "Chorus"), "shared effect removed");
             vm.SelectTabCommand.Execute("tuner");
+            vm.TunerState.TuningIndex = Array.IndexOf(vm.TunerState.Tunings, "Drop D");
             Render("tuner");
             Check(vm.Tuner.IsActive, "tuner activated");
             vm.SelectTabCommand.Execute("amp");
@@ -478,9 +537,9 @@ internal static class Program
             window.Height = 560;
             picker.Flyout.ShowAt(picker);
             Pump();
-            factory.SelectedItem = "METAL";
+            factory.SelectedItem = "Test_METAL";
             Pump(1200);
-            Check(vm.SelectedPreset == "Factory_METAL" && !engine.IsPresetLoading, "factory load");
+            Check(vm.SelectedPreset == "Test_METAL" && !engine.IsPresetLoading, "factory load");
             vm.SelectTabCommand.Execute("amp");
             Render("single");
             Check(vm.AmpCount == 1 && vm.AmpRouting == "Single amp" &&
@@ -643,12 +702,11 @@ internal static class Program
             // ---- Phase B/C factory tones: new-format presets with lane pedals and the new effects ----
             void LoadFactoryTone(string tone)
             {
-                SyncFactoryPreset("Factory_" + tone);
                 picker.Flyout.ShowAt(picker);
                 Pump();
-                factory.SelectedItem = tone;
+                factory.SelectedItem = "Test_" + tone;
                 Pump(1200);
-                Check(vm.SelectedPreset == "Factory_" + tone && !engine.IsPresetLoading, "factory tone " + tone + " loads");
+                Check(vm.SelectedPreset == "Test_" + tone && !engine.IsPresetLoading, "factory tone " + tone + " loads");
             }
             LoadFactoryTone("DISTORT");
             var distortLane = vm.RigChips.First(c => c.IsAmp).Block;
@@ -669,12 +727,21 @@ internal static class Program
                   "OCTAVE puts the octave pedal before the amp");
             LoadFactoryTone("METAL"); // restore the single-amp rig the measurements below expect
             Check(overflow.Count == 0, "screens fit without scrolling " + string.Join(", ", overflow));
-            Check(!vm.Tuner.IsActive, "tuner releases mute");
+            Check(!vm.Tuner.IsActive, "detector stops on leaving tuner");
             var tuner = new TunerViewModel();
             tuner.Update(440);
             Check(tuner.NoteName == "A" && tuner.Octave == 4 && tuner.InTune && tuner.CentsText == "0 cents", "A4 readout");
             tuner.Update(0);
             Check(!tuner.HasSignal, "tuner silence");
+
+            tuner.TuningIndex = Array.IndexOf(tuner.Tunings, "Drop D");
+            tuner.Update(82.407f);
+            Check(tuner.NoteName == "D" && !tuner.InTune && tuner.CentsText.StartsWith("+200"), "drop D guides E2 down");
+            tuner.Update(73.416f);
+            Check(tuner.InTune && tuner.Octave == 2, "drop D recognizes D2");
+            tuner.TuningIndex = Array.IndexOf(tuner.Tunings, "E Standard");
+            tuner.Update(82.407f);
+            Check(tuner.InTune && tuner.NoteName == "E", "standard recognizes E2");
 
             // ---- offline measurements on the real engine ----
             engine.Client.StopSimulateAudio = true;
@@ -686,6 +753,13 @@ internal static class Program
             ampUnit.Gain!.Parameter.Value = 0;
             ampUnit.Master!.Parameter.Value = 0;
             ampUnit.Level!.Parameter.Value = 0;
+            double emptyReference = Measure(engine, 440);
+            ampUnit.Gain.Parameter.Value = 24;
+            Check(Math.Abs(Measure(engine, 440) - emptyReference) < .01, "empty single amp cannot boost dry audio");
+            ampUnit.Gain.Parameter.Value = 0;
+            ampUnit.AmpCard!.Model!.SelectedChoice = "Unity";
+            ampUnit.AmpCard.Enabled = true;
+            Pump(100);
             var controls = new[] { ampUnit.Gain!, ampUnit.Bass!, ampUnit.Middle!, ampUnit.Treble!, ampUnit.Presence!, ampUnit.Master! };
             double[] frequencies = { 440, 60, 700, 2400, 9000, 440 };
             for (int i = 0; i < controls.Length; i++)
@@ -698,6 +772,9 @@ internal static class Program
                 Check(change > 5 && change < 7, $"{control.Name} at {frequencies[i]} Hz measured {change:F2} dB");
             }
             double dry = Measure(engine, 100);
+            vm.Tuner.SetActive(true);
+            Check(Math.Abs(Measure(engine, 100) - dry) < .05, "tuning keeps audio audible");
+            vm.Tuner.SetActive(false);
             foreach (var band in fx.BasicParameters) band.Parameter.Value = 0;
             fx.BasicParameters[0].Parameter.Value = 6;
             fx.Enabled = true;
@@ -721,16 +798,21 @@ internal static class Program
             }
 
             // ---- per-lane routing on the real engine ----
-            // Two identical linear lanes (capture and cabinet bypassed): shared input feeds both, a lane pedal
+            // Two identical linear lanes (unity captures and cabinets bypassed): shared input feeds both, a lane pedal
             // only its own lane, shared output processes the mix once.
-            ampUnit.AmpCard.Enabled = false;
+            ampUnit.AmpCard.Model!.SelectedChoice = "Unity";
+            ampUnit.AmpCard.Enabled = true;
+            ampUnit.Master!.Parameter.Value = 0;
             ampUnit.CabCard.Enabled = false;
             vm.AddAmpCommand.Execute(null);
             Pump(400);
             Check(vm.AmpCount == 2, "second lane for the audio checks");
             var unitA = vm.Amps.First(a => a.Slot == 1);
             var unitB = vm.Amps.First(a => a.Slot == 2);
-            unitB.AmpCard!.Enabled = false;
+            unitA.AmpCard!.Model!.SelectedChoice = "Unity";
+            unitB.AmpCard!.Model!.SelectedChoice = "Unity";
+            unitA.AmpCard.Enabled = true;
+            unitB.AmpCard.Enabled = true;
             unitB.CabCard!.Enabled = false;
             unitB.Bass!.NormalizedValue = unitA.Bass!.NormalizedValue;
             unitB.Middle!.NormalizedValue = unitA.Middle!.NormalizedValue;
@@ -739,6 +821,10 @@ internal static class Program
             unitA.Level!.Parameter.Value = 0;
             unitB.Level!.Parameter.Value = 0;
             double bothLanes = Measure(engine, 440);
+            unitB.AmpCard.Enabled = false;
+            double onlyA = Measure(engine, 440);
+            Check(Math.Abs(bothLanes - onlyA - 6.0206) < .05, "disabled parallel amp contributes no dry signal");
+            unitB.AmpCard.Enabled = true;
             unitB.Level.Parameter.Value = -40;
             double mutedB = Measure(engine, 440);
             double laneSum = bothLanes - mutedB;
@@ -816,6 +902,7 @@ internal static class Program
                 engine.RemoveFx(pedalId);
                 Check(!vm.FxCards.Any(c => c.Id == pedalId), pedalName + " removes cleanly after parameter check");
             }
+            ProbeAudio(engine);
             Console.WriteLine("PASS interface checks complete");
         }
         finally

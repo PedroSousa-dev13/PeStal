@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.6.0 — 2026-12-23
+
+- 13 built-in pedals improved with 34 new parameters; all existing parameters and presets are preserved:
+  - Reverb, Plate, Shimmer: Pre-Delay, Low Cut, High Cut; Spring adds Drip.
+  - ConvoReverb: Pre-Delay, Decay, Tone, Low Cut, High Cut.
+  - AutoWah: Sensitivity, Decay, Manual, Resonance, Reverse.
+  - Fuzz: Tone; Compressor: Makeup Gain; Chorus: Mix, Tone; Flanger: Manual, Mix.
+  - Delay: Modulation, Wow, Flutter; Octave: Octave Up; PitchShift: Mix.
+- Pedal parameters now show real units (s, ms, Hz, dB, %).
+- Older presets that lack the new parameters reset them to neutral values instead of inheriting the previous preset's settings.
+- Native audit: 25 built-in pedals and 127 parameters with measurable audio changes; 327 UI/engine checks and 67 layout tests pass.
+
+## 0.5.9 — 2026-12-22
+
+- Parallel amps without a NAM capture are silenced in the engine: an empty amp no longer passes or amplifies the clean signal, and only amps with a loaded model take part in the mix. NAM pedals are not mistaken for amp models.
+
+## 0.5.8 — 2026-12-22
+
+- Tuner: the guitar stays audible while tuning; added a tuning selector (E Standard, Drop D, Eb Standard, Drop C#, D Standard, Drop C, Drop B, Drop A, Open G, Open D, DADGAD, …) showing the six string notes and up/down guidance.
+- Oversampling changes no longer swap buffers while the engine is processing and transition smoothly between factors (crackling fix).
+- Input menu renamed to match the real behaviour: "Input 1" (first input only) and "Mix 1+2" (both inputs mixed to mono).
+
+## 0.5.7 — 2026-12-22
+
+- The preset menu shows only user-saved presets: the Factory section, the 23 factory presets and the automatic Init preset are hidden (files are preserved). Search and the previous/next arrows only cycle user presets.
+
 ## 0.5.6 — 2026-12-22
 
 - Removed the duplicate "Before the Amp" and "After the Cabinet" cards from the AMP page; pedals are placed and managed in the signal-chain dock.

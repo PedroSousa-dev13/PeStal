@@ -1,4 +1,4 @@
-﻿using SymDsp;
+using SymDsp;
 using SymDsp.StdLib;
 
 namespace StompboxSymDsp.Effects;
@@ -23,7 +23,7 @@ namespace StompboxSymDsp.Effects;
 [DspEffectInfo(Name = "Reverb", Description = "Simple room reverb", Category = "Reverb")]
 [DspMeta(StompboxMeta.BackgroundColor, "#006b99")]
 [DspMeta(StompboxMeta.ForegroundColor, "#ffffff")]
-public class Reverb : DspEffect
+public class Reverb : ReverbEffect
 {
     private const double MinRoomScale = 0.6;
     private const double MaxRoomScale = 1.4;
@@ -69,6 +69,6 @@ public class Reverb : DspEffect
         Signal wet = (blend * 0.01).SmoothControlFromFirst();
         Signal dry = 1.0 - (wet * wet);
 
-        return (dry * input) + ((wet * WetLevel) * reverb);
+        return (dry * input) + ((wet * WetLevel) * ShapeTail(reverb));
     }
 }

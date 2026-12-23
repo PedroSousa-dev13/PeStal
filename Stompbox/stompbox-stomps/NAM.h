@@ -93,11 +93,17 @@ private:
 	float qualityScale = 1.0f;
 	float currentQualityScale = 1.0f;
 	NAMLoader namLoader;
+    NAMModel* blockModel = nullptr;
 
 public:
 
 	NAM(const FileType& fileType);
 	virtual ~NAM() {}
+    bool PrepareAudioBlock() override
+    {
+        blockModel = namLoader.GetCurrentData();
+        return blockModel != nullptr;
+    }
 	virtual void init(int samplingFreq) override;
 	void SetParameterValue(StompBoxParameter& parameter, float value) override;
 	virtual void compute(int count, float* input, float* output) override;

@@ -15,8 +15,11 @@ public:
     double Blend = 40.0; // [0.0, 100.0]
     double Tone = 0.59999999999999998; // [0.0, 1.0]
     double Interval = 12.0; // [-12.0, 12.0]
+    double PreDelay = 0.0; // [0.0, 200.0]
+    double LowCut = 20.0; // [20.0, 500.0]
+    double HighCut = 20000.0; // [1000.0, 20000.0]
 
-    static constexpr int NumParameters = 5;
+    static constexpr int NumParameters = 8;
     static constexpr int NumOutputs = 1;
 
     static const SymDsp::EffectInfo& GetEffectInfo()
@@ -36,6 +39,9 @@ public:
             { "Blend", 40.0, 0.0, 100.0, "Dry/wet effect blend", "{0:0}", 1.0, 1.0, false, false, nullptr, 0 },
             { "Tone", 0.59999999999999998, 0.0, 1.0, "Brightness of the reverb tail", "{0:0.00}", 0.0, 1.0, false, false, nullptr, 0 },
             { "Interval", 12.0, -12.0, 12.0, "Pitch shift per pass, in semitones", "{0:+0;-0;0}", 1.0, 1.0, true, false, nullptr, 0 },
+            { "PreDelay", 0.0, 0.0, 200.0, "Gap before the first reflections", "{0:0}ms", 0.0, 2.0, false, false, nullptr, 0 },
+            { "LowCut", 20.0, 20.0, 500.0, "Cut bass from the tail. Minimum bypasses the filter", "{0:0}Hz", 0.0, 2.0, true, false, nullptr, 0 },
+            { "HighCut", 20000.0, 1000.0, 20000.0, "Cut treble from the tail. Maximum bypasses the filter", "{0:0}Hz", 0.0, 2.0, true, false, nullptr, 0 },
         };
 
         return info;
@@ -55,6 +61,9 @@ public:
             case 2: Blend = value; break;
             case 3: Tone = value; break;
             case 4: Interval = value; break;
+            case 5: PreDelay = value; break;
+            case 6: LowCut = value; break;
+            case 7: HighCut = value; break;
         }
     }
 
@@ -68,6 +77,9 @@ public:
             case 2: return Blend;
             case 3: return Tone;
             case 4: return Interval;
+            case 5: return PreDelay;
+            case 6: return LowCut;
+            case 7: return HighCut;
             default: return 0.0;
         }
     }
@@ -87,6 +99,7 @@ public:
         delays.loop_9.assign(DelayBufferSize(0.031114545882194818, 0.0, newSampleRate), 0.0);
         delays.dl_10.assign(DelayBufferSize(0.14176270958637144, 0.0, newSampleRate), 0.0);
         delays.loop_11.assign(DelayBufferSize(0.089311515070058134, 0.0, newSampleRate), 0.0);
+        delays.dl_12.assign(DelayBufferSize(0.20100000000000001, 0.0, newSampleRate), 0.0);
     }
 
     // Clears the state, delay buffers and output parameters; the other parameters and sample rate stay.
@@ -105,6 +118,7 @@ public:
         std::fill(delays.loop_9.begin(), delays.loop_9.end(), 0.0);
         std::fill(delays.dl_10.begin(), delays.dl_10.end(), 0.0);
         std::fill(delays.loop_11.begin(), delays.loop_11.end(), 0.0);
+        std::fill(delays.dl_12.begin(), delays.dl_12.end(), 0.0);
     }
 
     void Process(const float* in, float* out, int numSamples)
@@ -133,6 +147,8 @@ public:
         const int dl_10_mask = static_cast<int>(delays.dl_10.size()) - 1;
         double* loop_11 = delays.loop_11.data();
         const int loop_11_mask = static_cast<int>(delays.loop_11.size()) - 1;
+        double* dl_12 = delays.dl_12.data();
+        const int dl_12_mask = static_cast<int>(delays.dl_12.size()) - 1;
         double started_0 = state.started_0;
         double fb_1 = state.fb_1;
         double started_2 = state.started_2;
@@ -153,6 +169,20 @@ public:
         double fb_17 = state.fb_17;
         double started_18 = state.started_18;
         double fb_19 = state.fb_19;
+        double started_20 = state.started_20;
+        double fb_21 = state.fb_21;
+        double started_22 = state.started_22;
+        double fb_23 = state.fb_23;
+        double bq1_24 = state.bq1_24;
+        double bq2_25 = state.bq2_25;
+        double started_26 = state.started_26;
+        double fb_27 = state.fb_27;
+        double started_28 = state.started_28;
+        double fb_29 = state.fb_29;
+        double bq1_30 = state.bq1_30;
+        double bq2_31 = state.bq2_31;
+        double started_32 = state.started_32;
+        double fb_33 = state.fb_33;
         int writeIndex = state.writeIndex;
 
         const double t0 = (Blend * 0.01);
@@ -216,104 +246,151 @@ public:
         const double t58 = (t56 * t56);
         const double t59 = ((t55 * t55) * t58);
         const double t60 = (0.46000000000000002 / std::sqrt(((1.0 + ((1.3333333333333333 * t55) * (t56 / t57))) * (1.0 + (t59 / std::sqrt(((t58 - t59) * ((t57 * t57) - t59))))))));
-        const double t61 = (-2.0 * t25);
-        const double t62 = ((2.0 * (t24 - 1.0)) * t25);
-        const double t63 = (((1.0 - t23) + t24) * t25);
-        const double t64 = (2.0 * t21);
-        const double t65 = ((2.0 * (t18 - 1.0)) * t20);
-        const double t66 = (((1.0 - t19) + t18) * t20);
+        const double t61 = (0.001 * sampleRate);
+        const double t62 = (0.20100000000000001 * sampleRate);
+        const double t63 = ((LowCut > 20.0) ? 1.0 : 0.0);
+        const double t64 = ((HighCut < 20000.0) ? 1.0 : 0.0);
+        const double t65 = (0.45000000000000001 * sampleRate);
+        const double t66 = (-2.0 * t25);
+        const double t67 = ((2.0 * (t24 - 1.0)) * t25);
+        const double t68 = (((1.0 - t23) + t24) * t25);
+        const double t69 = (2.0 * t21);
+        const double t70 = ((2.0 * (t18 - 1.0)) * t20);
+        const double t71 = (((1.0 - t19) + t18) * t20);
 
         for (int i = 0; i < numSamples; ++i)
         {
             const double inSample = static_cast<double>(in[i]);
-            const double t67 = ((started_18 > 0.5) ? (t0 + ((fb_19 - t0) * t1)) : t0);
-            const double t68 = loop_0[((writeIndex - t3) & loop_0_mask)];
-            const double t69 = (inSample + (0.75 * t68));
-            loop_0[(writeIndex & loop_0_mask)] = t69;
-            const double t70 = loop_1[((writeIndex - t4) & loop_1_mask)];
-            const double t71 = ((t68 - (0.75 * t69)) + (0.75 * t70));
-            loop_1[(writeIndex & loop_1_mask)] = t71;
-            const double t72 = loop_2[((writeIndex - t5) & loop_2_mask)];
-            const double t73 = ((t70 - (0.75 * t71)) + (0.625 * t72));
-            loop_2[(writeIndex & loop_2_mask)] = t73;
-            const double t74 = loop_3[((writeIndex - t6) & loop_3_mask)];
-            const double t75 = ((t72 - (0.625 * t73)) + (0.625 * t74));
-            loop_3[(writeIndex & loop_3_mask)] = t75;
-            const double t76 = (t74 - (0.625 * t75));
-            const double t77 = ((started_4 > 0.5) ? (t7 + ((fb_5 - t7) * t1)) : t7);
-            const double t78 = ((started_6 > 0.5) ? (t8 + ((fb_7 - t8) * t1)) : t8);
-            const double t79 = (1.0 - t78);
-            const double t80 = ((started_2 > 0.5) ? (t9 + ((fb_3 - t9) * t1)) : t9);
-            const double t81 = ((t79 * dl_10[((writeIndex - t11) & dl_10_mask)]) + (t78 * fb_15));
-            const double t82 = std::min(std::max((t77 + 0.14999999999999999), 0.25), 0.5);
-            const double t83 = loop_11[((writeIndex - t13) & loop_11_mask)];
-            const double t84 = ((t77 * t81) + (t82 * t83));
-            loop_11[(writeIndex & loop_11_mask)] = t84;
-            loop_4[(writeIndex & loop_4_mask)] = (t83 - (t82 * t84));
-            const double t85 = ((started_0 > 0.5) ? (Shimmer + ((fb_1 - Shimmer) * t1)) : Shimmer);
-            const double t86 = (fb_9 + t26);
-            const double t87 = (t86 - std::floor(t86));
-            const double t88 = (1.0 + (t87 * t27));
-            const double t89 = std::floor(t88);
-            const double t90 = loop_4[((writeIndex - static_cast<int>(std::max(1.0, std::min(t89, t28)))) & loop_4_mask)];
-            const double t91 = (t87 + 0.5);
+            const double t72 = ((started_18 > 0.5) ? (t0 + ((fb_19 - t0) * t1)) : t0);
+            const double t73 = loop_0[((writeIndex - t3) & loop_0_mask)];
+            const double t74 = (inSample + (0.75 * t73));
+            loop_0[(writeIndex & loop_0_mask)] = t74;
+            const double t75 = loop_1[((writeIndex - t4) & loop_1_mask)];
+            const double t76 = ((t73 - (0.75 * t74)) + (0.75 * t75));
+            loop_1[(writeIndex & loop_1_mask)] = t76;
+            const double t77 = loop_2[((writeIndex - t5) & loop_2_mask)];
+            const double t78 = ((t75 - (0.75 * t76)) + (0.625 * t77));
+            loop_2[(writeIndex & loop_2_mask)] = t78;
+            const double t79 = loop_3[((writeIndex - t6) & loop_3_mask)];
+            const double t80 = ((t77 - (0.625 * t78)) + (0.625 * t79));
+            loop_3[(writeIndex & loop_3_mask)] = t80;
+            const double t81 = (t79 - (0.625 * t80));
+            const double t82 = ((started_4 > 0.5) ? (t7 + ((fb_5 - t7) * t1)) : t7);
+            const double t83 = ((started_6 > 0.5) ? (t8 + ((fb_7 - t8) * t1)) : t8);
+            const double t84 = (1.0 - t83);
+            const double t85 = ((started_2 > 0.5) ? (t9 + ((fb_3 - t9) * t1)) : t9);
+            const double t86 = ((t84 * dl_10[((writeIndex - t11) & dl_10_mask)]) + (t83 * fb_15));
+            const double t87 = std::min(std::max((t82 + 0.14999999999999999), 0.25), 0.5);
+            const double t88 = loop_11[((writeIndex - t13) & loop_11_mask)];
+            const double t89 = ((t82 * t86) + (t87 * t88));
+            loop_11[(writeIndex & loop_11_mask)] = t89;
+            loop_4[(writeIndex & loop_4_mask)] = (t88 - (t87 * t89));
+            const double t90 = ((started_0 > 0.5) ? (Shimmer + ((fb_1 - Shimmer) * t1)) : Shimmer);
+            const double t91 = (fb_9 + t26);
             const double t92 = (t91 - std::floor(t91));
             const double t93 = (1.0 + (t92 * t27));
             const double t94 = std::floor(t93);
             const double t95 = loop_4[((writeIndex - static_cast<int>(std::max(1.0, std::min(t94, t28)))) & loop_4_mask)];
-            const double t96 = (((t90 + ((loop_4[((writeIndex - static_cast<int>(std::max(1.0, std::min((t89 + 1.0), t28)))) & loop_4_mask)] - t90) * (t88 - t89))) * std::sin((t87 * 3.1415926535897931))) + ((t95 + ((loop_4[((writeIndex - static_cast<int>(std::max(1.0, std::min((t94 + 1.0), t28)))) & loop_4_mask)] - t95) * (t93 - t94))) * std::sin((t92 * 3.1415926535897931))));
-            const double t97 = (t25 * t96);
-            const double t98 = (t97 + bq1_10);
-            const double t99 = (t21 * t98);
-            const double t100 = (t99 + bq1_12);
-            const double t101 = (fb_8 + t31);
-            const double t102 = (t101 - std::floor(t101));
-            const double t103 = (t102 * 6.2831853071795862);
-            const double t104 = (t29 + (t30 * std::sin(t103)));
-            const double t105 = std::floor(t104);
-            const double t106 = loop_5[((writeIndex - static_cast<int>(std::max(1.0, std::min(t105, t32)))) & loop_5_mask)];
-            const double t107 = (t106 + ((loop_5[((writeIndex - static_cast<int>(std::max(1.0, std::min((t105 + 1.0), t32)))) & loop_5_mask)] - t106) * (t104 - t105)));
-            const double t108 = ((t76 + (t77 * ((t80 * loop_4[((writeIndex - t15) & loop_4_mask)]) + (t85 * t100)))) + (-0.69999999999999996 * t107));
-            loop_5[(writeIndex & loop_5_mask)] = t108;
-            dl_6[(writeIndex & dl_6_mask)] = (t107 - (-0.69999999999999996 * t108));
-            const double t109 = ((t79 * dl_6[((writeIndex - t34) & dl_6_mask)]) + (t78 * fb_14));
-            const double t110 = loop_7[((writeIndex - t36) & loop_7_mask)];
-            const double t111 = ((t77 * t109) + (t82 * t110));
-            loop_7[(writeIndex & loop_7_mask)] = t111;
-            dl_8[(writeIndex & dl_8_mask)] = (t110 - (t82 * t111));
-            const double t112 = (t39 + (t30 * std::cos(t103)));
-            const double t113 = std::floor(t112);
-            const double t114 = loop_9[((writeIndex - static_cast<int>(std::max(1.0, std::min(t113, t40)))) & loop_9_mask)];
-            const double t115 = (t114 + ((loop_9[((writeIndex - static_cast<int>(std::max(1.0, std::min((t113 + 1.0), t40)))) & loop_9_mask)] - t114) * (t112 - t113)));
-            const double t116 = ((t76 + (t77 * dl_8[((writeIndex - t38) & dl_8_mask)])) + (-0.69999999999999996 * t115));
-            loop_9[(writeIndex & loop_9_mask)] = t116;
-            dl_10[(writeIndex & dl_10_mask)] = (t115 - (-0.69999999999999996 * t116));
-            const double t117 = ((started_16 > 0.5) ? (t60 + ((fb_17 - t60) * t1)) : t60);
-            const double t118 = (((t61 * t96) - (t62 * t98)) + bq2_11);
-            const double t119 = (t97 - (t63 * t98));
-            const double t120 = (((t64 * t98) - (t65 * t100)) + bq2_13);
-            const double t121 = (t99 - (t66 * t100));
-            out[i] = static_cast<float>((((1.0 - (t67 * t67)) * inSample) + ((t67 * 0.28000000000000003) * ((((((((((((((dl_10[((writeIndex - t41) & dl_10_mask)] + dl_10[((writeIndex - t42) & dl_10_mask)]) - loop_11[((writeIndex - t43) & loop_11_mask)]) + loop_4[((writeIndex - t44) & loop_4_mask)]) - dl_6[((writeIndex - t45) & dl_6_mask)]) - loop_7[((writeIndex - t46) & loop_7_mask)]) - dl_8[((writeIndex - t47) & dl_8_mask)]) + dl_6[((writeIndex - t48) & dl_6_mask)]) + dl_6[((writeIndex - t49) & dl_6_mask)]) - loop_7[((writeIndex - t50) & loop_7_mask)]) + dl_8[((writeIndex - t51) & dl_8_mask)]) - dl_10[((writeIndex - t52) & dl_10_mask)]) - loop_11[((writeIndex - t53) & loop_11_mask)]) - loop_4[((writeIndex - t54) & loop_4_mask)]) * t117))));
+            const double t96 = (t92 + 0.5);
+            const double t97 = (t96 - std::floor(t96));
+            const double t98 = (1.0 + (t97 * t27));
+            const double t99 = std::floor(t98);
+            const double t100 = loop_4[((writeIndex - static_cast<int>(std::max(1.0, std::min(t99, t28)))) & loop_4_mask)];
+            const double t101 = (((t95 + ((loop_4[((writeIndex - static_cast<int>(std::max(1.0, std::min((t94 + 1.0), t28)))) & loop_4_mask)] - t95) * (t93 - t94))) * std::sin((t92 * 3.1415926535897931))) + ((t100 + ((loop_4[((writeIndex - static_cast<int>(std::max(1.0, std::min((t99 + 1.0), t28)))) & loop_4_mask)] - t100) * (t98 - t99))) * std::sin((t97 * 3.1415926535897931))));
+            const double t102 = (t25 * t101);
+            const double t103 = (t102 + bq1_10);
+            const double t104 = (t21 * t103);
+            const double t105 = (t104 + bq1_12);
+            const double t106 = (fb_8 + t31);
+            const double t107 = (t106 - std::floor(t106));
+            const double t108 = (t107 * 6.2831853071795862);
+            const double t109 = (t29 + (t30 * std::sin(t108)));
+            const double t110 = std::floor(t109);
+            const double t111 = loop_5[((writeIndex - static_cast<int>(std::max(1.0, std::min(t110, t32)))) & loop_5_mask)];
+            const double t112 = (t111 + ((loop_5[((writeIndex - static_cast<int>(std::max(1.0, std::min((t110 + 1.0), t32)))) & loop_5_mask)] - t111) * (t109 - t110)));
+            const double t113 = ((t81 + (t82 * ((t85 * loop_4[((writeIndex - t15) & loop_4_mask)]) + (t90 * t105)))) + (-0.69999999999999996 * t112));
+            loop_5[(writeIndex & loop_5_mask)] = t113;
+            dl_6[(writeIndex & dl_6_mask)] = (t112 - (-0.69999999999999996 * t113));
+            const double t114 = ((t84 * dl_6[((writeIndex - t34) & dl_6_mask)]) + (t83 * fb_14));
+            const double t115 = loop_7[((writeIndex - t36) & loop_7_mask)];
+            const double t116 = ((t82 * t114) + (t87 * t115));
+            loop_7[(writeIndex & loop_7_mask)] = t116;
+            dl_8[(writeIndex & dl_8_mask)] = (t115 - (t87 * t116));
+            const double t117 = (t39 + (t30 * std::cos(t108)));
+            const double t118 = std::floor(t117);
+            const double t119 = loop_9[((writeIndex - static_cast<int>(std::max(1.0, std::min(t118, t40)))) & loop_9_mask)];
+            const double t120 = (t119 + ((loop_9[((writeIndex - static_cast<int>(std::max(1.0, std::min((t118 + 1.0), t40)))) & loop_9_mask)] - t119) * (t117 - t118)));
+            const double t121 = ((t81 + (t82 * dl_8[((writeIndex - t38) & dl_8_mask)])) + (-0.69999999999999996 * t120));
+            loop_9[(writeIndex & loop_9_mask)] = t121;
+            dl_10[(writeIndex & dl_10_mask)] = (t120 - (-0.69999999999999996 * t121));
+            const double t122 = ((started_16 > 0.5) ? (t60 + ((fb_17 - t60) * t1)) : t60);
+            dl_12[(writeIndex & dl_12_mask)] = ((((((((((((((dl_10[((writeIndex - t41) & dl_10_mask)] + dl_10[((writeIndex - t42) & dl_10_mask)]) - loop_11[((writeIndex - t43) & loop_11_mask)]) + loop_4[((writeIndex - t44) & loop_4_mask)]) - dl_6[((writeIndex - t45) & dl_6_mask)]) - loop_7[((writeIndex - t46) & loop_7_mask)]) - dl_8[((writeIndex - t47) & dl_8_mask)]) + dl_6[((writeIndex - t48) & dl_6_mask)]) + dl_6[((writeIndex - t49) & dl_6_mask)]) - loop_7[((writeIndex - t50) & loop_7_mask)]) + dl_8[((writeIndex - t51) & dl_8_mask)]) - dl_10[((writeIndex - t52) & dl_10_mask)]) - loop_11[((writeIndex - t53) & loop_11_mask)]) - loop_4[((writeIndex - t54) & loop_4_mask)]) * t122);
+            const double t123 = ((started_20 > 0.5) ? (PreDelay + ((fb_21 - PreDelay) * t1)) : PreDelay);
+            const double t124 = (t123 * t61);
+            const double t125 = std::floor(t124);
+            const double t126 = dl_12[((writeIndex - static_cast<int>(std::max(0.0, std::min(t125, t62)))) & dl_12_mask)];
+            const double t127 = (t126 + ((dl_12[((writeIndex - static_cast<int>(std::max(0.0, std::min((t125 + 1.0), t62)))) & dl_12_mask)] - t126) * (t124 - t125)));
+            const double t128 = ((started_26 > 0.5) ? (t63 + ((fb_27 - t63) * t1)) : t63);
+            const double t129 = ((started_22 > 0.5) ? (LowCut + ((fb_23 - LowCut) * t1)) : LowCut);
+            const double t130 = std::tan((t129 * t16));
+            const double t131 = (t130 * 1.4142135623730951);
+            const double t132 = (t130 * t130);
+            const double t133 = (1.0 / ((1.0 + t131) + t132));
+            const double t134 = (t133 * t127);
+            const double t135 = (t134 + bq1_24);
+            const double t136 = ((t127 * (1.0 - t128)) + (t135 * t128));
+            const double t137 = ((started_32 > 0.5) ? (t64 + ((fb_33 - t64) * t1)) : t64);
+            const double t138 = ((started_28 > 0.5) ? (HighCut + ((fb_29 - HighCut) * t1)) : HighCut);
+            const double t139 = std::tan((std::min(t138, t65) * t16));
+            const double t140 = (t139 * t139);
+            const double t141 = (t139 * 1.4142135623730951);
+            const double t142 = (1.0 / ((1.0 + t141) + t140));
+            const double t143 = (t140 * t142);
+            const double t144 = (t143 * t136);
+            const double t145 = (t144 + bq1_30);
+            const double t146 = (((t66 * t101) - (t67 * t103)) + bq2_11);
+            const double t147 = (t102 - (t68 * t103));
+            const double t148 = (((t69 * t103) - (t70 * t105)) + bq2_13);
+            const double t149 = (t104 - (t71 * t105));
+            const double t150 = ((((-2.0 * t133) * t127) - (((2.0 * (t132 - 1.0)) * t133) * t135)) + bq2_25);
+            const double t151 = (t134 - ((((1.0 - t131) + t132) * t133) * t135));
+            const double t152 = ((((2.0 * t143) * t136) - (((2.0 * (t140 - 1.0)) * t142) * t145)) + bq2_31);
+            const double t153 = (t144 - ((((1.0 - t141) + t140) * t142) * t145));
+            out[i] = static_cast<float>((((1.0 - (t72 * t72)) * inSample) + ((t72 * 0.28000000000000003) * ((t136 * (1.0 - t137)) + (t145 * t137)))));
             started_0 = 1.0;
-            fb_1 = t85;
+            fb_1 = t90;
             started_2 = 1.0;
-            fb_3 = t80;
+            fb_3 = t85;
             started_4 = 1.0;
-            fb_5 = t77;
+            fb_5 = t82;
             started_6 = 1.0;
-            fb_7 = t78;
-            fb_8 = t102;
-            fb_9 = t87;
-            bq1_10 = t118;
-            bq2_11 = t119;
-            bq1_12 = t120;
-            bq2_13 = t121;
-            fb_14 = t109;
-            fb_15 = t81;
+            fb_7 = t83;
+            fb_8 = t107;
+            fb_9 = t92;
+            bq1_10 = t146;
+            bq2_11 = t147;
+            bq1_12 = t148;
+            bq2_13 = t149;
+            fb_14 = t114;
+            fb_15 = t86;
             started_16 = 1.0;
-            fb_17 = t117;
+            fb_17 = t122;
             started_18 = 1.0;
-            fb_19 = t67;
+            fb_19 = t72;
+            started_20 = 1.0;
+            fb_21 = t123;
+            started_22 = 1.0;
+            fb_23 = t129;
+            bq1_24 = t150;
+            bq2_25 = t151;
+            started_26 = 1.0;
+            fb_27 = t128;
+            started_28 = 1.0;
+            fb_29 = t138;
+            bq1_30 = t152;
+            bq2_31 = t153;
+            started_32 = 1.0;
+            fb_33 = t137;
             writeIndex = ((writeIndex + 1) & 1073741823);
         }
 
@@ -337,6 +414,20 @@ public:
         state.fb_17 = fb_17;
         state.started_18 = started_18;
         state.fb_19 = fb_19;
+        state.started_20 = started_20;
+        state.fb_21 = fb_21;
+        state.started_22 = started_22;
+        state.fb_23 = fb_23;
+        state.bq1_24 = bq1_24;
+        state.bq2_25 = bq2_25;
+        state.started_26 = started_26;
+        state.fb_27 = fb_27;
+        state.started_28 = started_28;
+        state.fb_29 = fb_29;
+        state.bq1_30 = bq1_30;
+        state.bq2_31 = bq2_31;
+        state.started_32 = started_32;
+        state.fb_33 = fb_33;
         state.writeIndex = writeIndex;
     }
 
@@ -369,6 +460,7 @@ private:
         std::vector<double> loop_9;
         std::vector<double> dl_10;
         std::vector<double> loop_11;
+        std::vector<double> dl_12;
     };
 
     Delays delays;
@@ -395,6 +487,20 @@ private:
         double fb_17 = 0.0;
         double started_18 = 0.0;
         double fb_19 = 0.0;
+        double started_20 = 0.0;
+        double fb_21 = 0.0;
+        double started_22 = 0.0;
+        double fb_23 = 0.0;
+        double bq1_24 = 0.0;
+        double bq2_25 = 0.0;
+        double started_26 = 0.0;
+        double fb_27 = 0.0;
+        double started_28 = 0.0;
+        double fb_29 = 0.0;
+        double bq1_30 = 0.0;
+        double bq2_31 = 0.0;
+        double started_32 = 0.0;
+        double fb_33 = 0.0;
         int writeIndex = 0;
     };
 

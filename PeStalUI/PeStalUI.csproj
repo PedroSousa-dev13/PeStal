@@ -21,9 +21,9 @@
         <ApplicationIcon>Assets/PeStal.ico</ApplicationIcon>
         <DefaultItemExcludes>$(DefaultItemExcludes);Installer/**</DefaultItemExcludes>
 		<!-- Product metadata -->
-		<Version>0.5.6</Version>
-		<AssemblyVersion>0.5.6.0</AssemblyVersion>
-		<FileVersion>0.5.6.0</FileVersion>
+		<Version>0.6.0</Version>
+		<AssemblyVersion>0.6.0.0</AssemblyVersion>
+		<FileVersion>0.6.0.0</FileVersion>
 		<Company>PeStal</Company>
 		<Product>PeStal Guitar Rig</Product>
 		<Description>Premium standalone guitar rig — Stompbox engine, NAM captures, impulse responses.</Description>

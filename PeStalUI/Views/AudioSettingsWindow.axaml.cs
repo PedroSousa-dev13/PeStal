@@ -53,8 +53,8 @@ public partial class AudioSettingsWindow : Window
     {
         UiSettings settings = UiSettings.Instance;
 
-        InputModeBox.ItemsSource = new[] { "mono", "stereo" };
-        InputModeBox.SelectedItem = settings.InputMode;
+        InputModeBox.ItemsSource = new[] { "Input 1", "Inputs 1 + 2 (mono mix, if available)" };
+        InputModeBox.SelectedIndex = settings.InputMode == "stereo" ? 1 : 0;
 
         OversamplingBox.ItemsSource = new[] { 1, 2, 4 };
         OversamplingBox.SelectedItem = settings.Oversampling;
@@ -197,7 +197,7 @@ public partial class AudioSettingsWindow : Window
             UiSettings settings = UiSettings.Instance;
             int oversampling = OversamplingBox.SelectedItem as int? ?? 1;
 
-            settings.InputMode = InputModeBox.SelectedItem as string ?? "mono";
+            settings.InputMode = InputModeBox.SelectedIndex == 1 ? "stereo" : "mono";
             settings.InputTrim = TrimSlider.Value;
             settings.Oversampling = oversampling;
             settings.Save();

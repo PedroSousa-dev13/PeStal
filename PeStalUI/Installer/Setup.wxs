@@ -1,5 +1,5 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal">
-  <Bundle Name="PeStal Guitar Rig" Version="0.5.6.0" IconSourceFile="..\Assets\PeStal.ico" Manufacturer="PeStal" UpgradeCode="004CA22D-376C-440B-BF07-E223336F7812">
+  <Bundle Name="PeStal Guitar Rig" Version="0.6.0.0" IconSourceFile="..\Assets\PeStal.ico" Manufacturer="PeStal" UpgradeCode="004CA22D-376C-440B-BF07-E223336F7812">
     <BootstrapperApplication>
       <bal:WixStandardBootstrapperApplication Theme="hyperlinkLicense" LicenseUrl="" SuppressOptionsUI="yes"
           LaunchTarget="[LocalAppDataFolder]PeStal\PeStal.exe" />

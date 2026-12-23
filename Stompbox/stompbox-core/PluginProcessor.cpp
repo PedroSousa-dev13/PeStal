@@ -1559,16 +1559,41 @@ bool PluginProcessor::LoadCommandsFromFile(std::filesystem::path filePath)
 
     std::string line;
 
+    // A cached plugin can still hold edits from the last rig. Old presets omit
+    // newly introduced controls. Restore their neutral defaults before replaying
+    // that chain's SetParam records, without changing ordinary live reordering.
+    static const std::unordered_map<std::string, std::vector<std::string>> additions = {
+        {"Reverb", {"PreDelay", "LowCut", "HighCut"}},
+        {"Plate", {"PreDelay", "LowCut", "HighCut"}},
+        {"Spring", {"PreDelay", "LowCut", "HighCut", "Drip"}},
+        {"Shimmer", {"PreDelay", "LowCut", "HighCut"}},
+        {"ConvoReverb", {"PreDelay", "LowCut", "HighCut", "Tone", "Decay"}},
+        {"AutoWah", {"Sensitivity", "Manual", "Decay", "Resonance", "Reverse"}},
+        {"Octave", {"Up"}}, {"Compressor", {"Makeup"}}, {"PitchShift", {"Mix"}},
+        {"Flanger", {"Manual", "Mix"}}, {"Chorus", {"Tone", "Mix"}},
+        {"Delay", {"Modulation", "Wow", "Flutter"}}, {"Fuzz", {"Tone"}}
+    };
     while (std::getline(inFile, line))
     {
-        if (line[line.size() - 1] == '\r')
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.empty()) continue;
+        if (line.starts_with("SetChain "))
         {
-            HandleCommand(line.substr(0, line.size() - 1));
+            std::istringstream words(line);
+            std::string id;
+            words >> id >> id;
+            while (words >> std::quoted(id))
+            {
+                auto* plugin = pluginFactory.FindPlugin(id);
+                if (!plugin) continue;
+                auto entry = additions.find(plugin->Name);
+                if (entry == additions.end()) continue;
+                for (const auto& key : entry->second)
+                    if (auto* param = plugin->GetParameter(key))
+                        param->SetValue(param->DefaultValue);
+            }
         }
-        else
-        {
-            HandleCommand(line);
-        }
+        HandleCommand(line);
     }
 
     return true;
@@ -1635,6 +1660,40 @@ void PluginProcessor::Process(float* input, float* output, size_t count)
                 memcpy(splitBuffer.data(), output, count * sizeof(float));
             }
 
+            auto& plugins = element->Plugins.GetRead();
+            StompBox* head = nullptr;
+            if (isSplit || isBranch)
+            {
+                // PeStal: pre pedals, amp capture, AmpTone, cabinet, post pedals.
+                // A captured pedal may also be a NAM. Legacy lanes use the first amp.
+                StompBox* lastAmp = nullptr;
+                bool hasTone = false;
+                for (auto* candidate : plugins)
+                {
+                    if (candidate->Name == "AmpTone")
+                    {
+                        head = lastAmp;
+                        hasTone = true;
+                        break;
+                    }
+                    if (candidate->Category == PluginCategory::Amp)
+                    {
+                        lastAmp = candidate;
+                        if (!head) head = candidate;
+                    }
+                }
+                bool ampLane = head || hasTone || element->Name == "Split1" ||
+                    element->Name.starts_with("Branch");
+                if (ampLane && (!head || !head->Enabled || !head->PrepareAudioBlock()))
+                {
+                    // Preserve the split snapshot for later lanes, but never sum dry input.
+                    if (isSplit) std::fill_n(output, count, 0.0f);
+                    prevWasSplit = isSplit;
+                    inSplit = isSplit || element->IsBranch;
+                    continue;
+                }
+            }
+
             float* processBuffer = output;
 
             if (isBranch)
@@ -1647,6 +1706,8 @@ void PluginProcessor::Process(float* input, float* output, size_t count)
             {
                 if (plugin->Enabled)
                 {
+                    // A standalone empty capture is transparent, including its input gain.
+                    if (plugin != head && !plugin->PrepareAudioBlock()) continue;
                     if (plugin->InputGain != nullptr)
                         plugin->InputGain->compute((int)count, processBuffer, processBuffer);
 

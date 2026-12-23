@@ -16,8 +16,9 @@ public:
     double Blend = 1.0; // [0.0, 1.0]
     double Knee = 6.0; // [0.0, 20.0]
     double Comp = 0.0; // output [0.0, 1.0], set by Process
+    double Makeup = 0.0; // [-12.0, 24.0]
 
-    static constexpr int NumParameters = 7;
+    static constexpr int NumParameters = 8;
     static constexpr int NumOutputs = 1;
 
     static const SymDsp::EffectInfo& GetEffectInfo()
@@ -40,6 +41,7 @@ public:
             { "Blend", 1.0, 0.0, 1.0, "Wet/dry effect blend", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
             { "Knee", 6.0, 0.0, 20.0, "Width (dB) of the soft knee around the threshold", "{0:0.0}dB", 0.0, 1.0, true, false, nullptr, 0 },
             { "Comp", 0.0, 0.0, 1.0, "Current amount of compression", nullptr, 0.0, 4.0, false, true, meta6, 1 },
+            { "Makeup", 0.0, -12.0, 24.0, "Output gain after compression", "{0:0.0}dB", 0.0, 1.0, false, false, nullptr, 0 },
         };
 
         return info;
@@ -55,6 +57,7 @@ public:
             case 3: Release = value; break;
             case 4: Blend = value; break;
             case 5: Knee = value; break;
+            case 7: Makeup = value; break;
         }
     }
 
@@ -70,6 +73,7 @@ public:
             case 4: return Blend;
             case 5: return Knee;
             case 6: return Comp;
+            case 7: return Makeup;
             default: return 0.0;
         }
     }
@@ -91,6 +95,8 @@ public:
         double fb_0 = state.fb_0;
         double fb_1 = state.fb_1;
         double fb_2 = state.fb_2;
+        double started_3 = state.started_3;
+        double fb_4 = state.fb_4;
         double Comp_value = Comp;
 
         const double t0 = (1.0 - (44.100000000000001 / sampleRate));
@@ -103,28 +109,34 @@ public:
         const double t7 = (2.0 * std::max(Knee, 9.9999999999999995E-07));
         const double t8 = std::exp((-1.0 / ((Release * 0.001) * sampleRate)));
         const double t9 = (1.0 - t8);
+        const double t10 = std::exp((Makeup * 0.11512925464970229));
 
         for (int i = 0; i < numSamples; ++i)
         {
             const double inSample = static_cast<double>(in[i]);
-            const double t10 = (t1 + (t0 * fb_2));
-            const double t11 = (((20.0 * std::log(std::max(std::abs(inSample), 9.9999999999999998E-13))) * 0.43429448190325176) - Thresh);
-            const double t12 = (2.0 * t11);
-            const double t13 = (t11 + t6);
-            const double t14 = ((t12 < t4) ? 0.0 : ((t12 > Knee) ? (t5 * t11) : (((t5 * t13) * t13) / t7)));
-            const double t15 = std::max(t14, ((t8 * fb_0) + (t9 * t14)));
-            const double t16 = ((t2 * fb_1) + (t3 * t15));
-            const double t17 = std::exp(((-t16) * 0.11512925464970229));
-            out[i] = static_cast<float>((inSample * ((1.0 - t10) + (t10 * t17))));
-            Comp_value = (1.0 - t17);
-            fb_0 = t15;
-            fb_1 = t16;
-            fb_2 = t10;
+            const double t11 = (t1 + (t0 * fb_2));
+            const double t12 = (((20.0 * std::log(std::max(std::abs(inSample), 9.9999999999999998E-13))) * 0.43429448190325176) - Thresh);
+            const double t13 = (2.0 * t12);
+            const double t14 = (t12 + t6);
+            const double t15 = ((t13 < t4) ? 0.0 : ((t13 > Knee) ? (t5 * t12) : (((t5 * t14) * t14) / t7)));
+            const double t16 = std::max(t15, ((t8 * fb_0) + (t9 * t15)));
+            const double t17 = ((t2 * fb_1) + (t3 * t16));
+            const double t18 = std::exp(((-t17) * 0.11512925464970229));
+            const double t19 = ((started_3 > 0.5) ? (t10 + ((fb_4 - t10) * t0)) : t10);
+            out[i] = static_cast<float>(((inSample * ((1.0 - t11) + (t11 * t18))) * t19));
+            Comp_value = (1.0 - t18);
+            fb_0 = t16;
+            fb_1 = t17;
+            fb_2 = t11;
+            started_3 = 1.0;
+            fb_4 = t19;
         }
 
         state.fb_0 = fb_0;
         state.fb_1 = fb_1;
         state.fb_2 = fb_2;
+        state.started_3 = started_3;
+        state.fb_4 = fb_4;
         Comp = Comp_value;
     }
 
@@ -136,6 +148,8 @@ private:
         double fb_0 = 0.0;
         double fb_1 = 0.0;
         double fb_2 = 0.0;
+        double started_3 = 0.0;
+        double fb_4 = 0.0;
     };
 
     State state;

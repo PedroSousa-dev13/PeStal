@@ -1,4 +1,4 @@
-﻿using SymDsp;
+using SymDsp;
 using SymDsp.StdLib;
 
 namespace StompboxSymDsp.Effects;
@@ -15,7 +15,6 @@ namespace StompboxSymDsp.Effects;
 [DspMeta(StompboxMeta.ForegroundColor, "#ffffff")]
 public class AutoWah : DspEffect
 {
-    private const double ReleaseSeconds = 0.1;
 
     public override Signal Build(Signal input)
     {
@@ -24,14 +23,21 @@ public class AutoWah : DspEffect
             Description = "Wah effect strength",
         });
 
-        // Faust's an.amp_follower: instant attack, 0.1 s release.
-        Signal release = DspMath.Exp(-1.0 / (ReleaseSeconds * DspGraph.SampleRate));
+        var sensitivity = Param("Sensitivity", 0, -24, 36, new() { Description = "Envelope input gain", Format = "{0:0}dB" });
+        var decay = Param("Decay", 100, 10, 1000, new() { Description = "Envelope release time", Format = "{0:0}ms", Power = 2 });
+        var manual = Param("Manual", 0, 0, 1, new() { Description = "Resting position of the sweep" });
+        var resonance = Param("Resonance", 1, 0.5, 2, new() { Description = "Filter resonance", Advanced = true });
+        var reverse = Param("Reverse", 0, 0, 1, new() { Description = "Sweep down on louder notes", Step = 1, Advanced = true });
+        Signal release = DspMath.Exp(-1.0 / (decay.SmoothControlFromFirst() * (0.001 * DspGraph.SampleRate)));
         Signal rectified = DspMath.Abs(input);
 
         Signal envelope = rectified.Feedback(
             (x, previous) => DspMath.Max(x, (release * previous) + ((1.0 - release) * x)));
 
-        Signal wah = CryBaby.Build(input, DspMath.Min(envelope, 1.0));
+        Signal motion = DspMath.Min(envelope * sensitivity.DbToLinear().SmoothControlFromFirst(), 1.0);
+        Signal position = manual.SmoothControlFromFirst() + ((1.0 - manual.SmoothControlFromFirst()) * motion);
+        Signal sweep = DspMath.Select(reverse > 0.5, 1.0 - position, position);
+        Signal wah = CryBaby.Build(input, sweep, resonance.SmoothControlFromFirst());
 
         return input.DryWetMix(wah, level.SmoothControl());
     }

@@ -1,4 +1,4 @@
-﻿using SymDsp;
+using SymDsp;
 using SymDsp.StdLib;
 
 namespace StompboxSymDsp.Effects;
@@ -57,6 +57,14 @@ public class Delay : DspEffect
 
         Signal delaySamples = GlideFromFirst(delayMs * (0.001 * DspGraph.SampleRate));
 
+        var modulation = Param("Modulation", 0, 0, 1, new() { Description = "Chorus depth on the repeats" });
+        var wow = Param("Wow", 0, 0, 1, new() { Description = "Slow tape speed variation", Advanced = true });
+        var flutter = Param("Flutter", 0, 0, 1, new() { Description = "Fast tape speed variation", Advanced = true });
+        Signal drift = (0.002 * modulation.SmoothControlFromFirst() * DspMath.Sin(((Signal)1.3).Phasor() * (2 * Math.PI)))
+            + (0.004 * wow.SmoothControlFromFirst() * DspMath.Sin(((Signal)0.37).Phasor() * (2 * Math.PI)))
+            + (0.00035 * flutter.SmoothControlFromFirst() * DspMath.Sin(((Signal)7.9).Phasor() * (2 * Math.PI)));
+        delaySamples += drift * DspMath.Min(delaySamples * 100.0, DspGraph.SampleRate);
+
         Signal smoothedWarmth = warmth.SmoothControl();
         Signal warmthSquared = smoothedWarmth * smoothedWarmth;
         Signal bias = hiLo.SmoothControl();
@@ -69,7 +77,7 @@ public class Delay : DspEffect
 
         input.DelayLoop((x, loop) =>
         {
-            repeats = loop.LinearDelay(delaySamples, maxSeconds: MaxDelaySeconds + 0.001)
+            repeats = loop.LinearDelay(delaySamples, maxSeconds: MaxDelaySeconds + 0.008)
                 .ButterworthHP2(highPassHz)
                 .ButterworthLP2(lowPassHz);
 

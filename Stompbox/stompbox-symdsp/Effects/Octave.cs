@@ -47,6 +47,8 @@ public class Octave : DspEffect
         Signal wet = (sub * 0.01).SmoothControlFromFirst();
         Signal direct = (dry * 0.01).SmoothControlFromFirst();
 
-        return (direct * input) + (wet * voice);
+        var up = Param("Up", 0, 0, 100, new() { Description = "Level of the octave-up voice" });
+        Signal upper = input.ButterworthLP2(9000.0).PitchShift(12.0, WindowSeconds);
+        return (direct * input) + (wet * voice) + ((up * 0.01).SmoothControlFromFirst() * upper);
     }
 }

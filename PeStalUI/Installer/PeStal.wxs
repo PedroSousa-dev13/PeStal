@@ -1,5 +1,5 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="PeStal" Manufacturer="PeStal" Version="0.5.6" Scope="perUser" UpgradeCode="F0045857-604C-4828-B2F3-06C2E638E19F">
+  <Package Name="PeStal" Manufacturer="PeStal" Version="0.6.0" Scope="perUser" UpgradeCode="F0045857-604C-4828-B2F3-06C2E638E19F">
     <Icon Id="PeStal.ico" SourceFile="..\Assets\PeStal.ico" />
     <Property Id="ARPPRODUCTICON" Value="PeStal.ico" />
     <MajorUpgrade DowngradeErrorMessage="A newer PeStal version is already installed." />

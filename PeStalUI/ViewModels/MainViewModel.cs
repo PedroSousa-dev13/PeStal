@@ -75,7 +75,6 @@ public class MainViewModel : ViewModelBase
 
         RebuildRig();
         RefilterPresets();
-        RebuildFactoryPresets();
 
         // The last preset the engine has: load it (the setter does), so the app opens on the owner's rig
         string? preset = Engine.CurrentPreset;
@@ -110,7 +109,6 @@ public class MainViewModel : ViewModelBase
 
         activeTab = tab;
 
-        // The tuner's Mute is 1: it silences the rig while it runs. Follow the page, like a hardware tuner.
         Tuner.SetActive(tab == "tuner");
         if (tab == "tuner") TunerState.Reset();
 
@@ -319,23 +317,6 @@ public class MainViewModel : ViewModelBase
     /// <summary>The presets left after the search box's filter.</summary>
     public ObservableCollection<string> FilteredPresets { get; } = new();
 
-    /// <summary>PeStal's original factory tone names (the Factory_ prefix is hidden in the UI).</summary>
-    public ObservableCollection<string> FactoryPresets { get; } = new();
-
-    string? selectedFactoryPreset;
-
-    public string? SelectedFactoryPreset
-    {
-        get => selectedFactoryPreset;
-        set
-        {
-            if (!Set(ref selectedFactoryPreset, value) || value == null) return;
-            SelectedPreset = EngineService.FactoryPresetPrefix + value;
-            selectedFactoryPreset = null;
-            OnPropertyChanged(nameof(SelectedFactoryPreset));
-        }
-    }
-
     string presetSearch = "";
 
     public string PresetSearch
@@ -346,7 +327,6 @@ public class MainViewModel : ViewModelBase
             if (Set(ref presetSearch, value ?? ""))
             {
                 RefilterPresets();
-                RebuildFactoryPresets();
             }
         }
     }
@@ -354,7 +334,6 @@ public class MainViewModel : ViewModelBase
     void OnPresetsChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
         RefilterPresets();
-        RebuildFactoryPresets();
     }
 
     void RefilterPresets()
@@ -363,28 +342,14 @@ public class MainViewModel : ViewModelBase
 
         foreach (string name in Engine.Presets)
         {
-            if (!name.StartsWith(EngineService.FactoryPresetPrefix, StringComparison.Ordinal)
-                && name.Contains(presetSearch.Trim(), StringComparison.OrdinalIgnoreCase))
+            if (name.Contains(presetSearch.Trim(), StringComparison.OrdinalIgnoreCase))
                 FilteredPresets.Add(name);
         }
     }
 
-    void RebuildFactoryPresets()
-    {
-        FactoryPresets.Clear();
-
-        foreach (string name in Engine.Presets)
-            if (name.StartsWith(EngineService.FactoryPresetPrefix, StringComparison.Ordinal)
-                && name[EngineService.FactoryPresetPrefix.Length..].Contains(presetSearch.Trim(), StringComparison.OrdinalIgnoreCase))
-                FactoryPresets.Add(name[EngineService.FactoryPresetPrefix.Length..]);
-    }
-
     string? selectedPreset;
 
-    public string PresetTitle => selectedPreset == null ? "Choose preset"
-        : selectedPreset.StartsWith(EngineService.FactoryPresetPrefix, StringComparison.Ordinal)
-            ? "Factory · " + selectedPreset[EngineService.FactoryPresetPrefix.Length..]
-            : selectedPreset;
+    public string PresetTitle => selectedPreset ?? "Unsaved rig";
 
     public string? SelectedPreset
     {
@@ -424,6 +389,7 @@ public class MainViewModel : ViewModelBase
             await MessageDialog.ShowAsync(title, "Please enter a valid preset name.");
             return;
         }
+        if (Engine.IsReservedPreset(clean)) { SetDropMessage("Reserved preset name. Choose another name."); return; }
         string? existing = Presets.FirstOrDefault(p => string.Equals(clean, p, StringComparison.OrdinalIgnoreCase));
         if (existing != null && !await MessageDialog.ConfirmAsync("Replace preset?", $"Replace “{existing}” with your current settings?", "Replace")) return;
         string saved = Engine.SavePresetAs(existing ?? clean);
@@ -999,7 +965,7 @@ public class MainViewModel : ViewModelBase
     public string OversamplingText => Ui.Oversampling == 1 ? "OS off" : $"OS {Ui.Oversampling}×";
 
     public string TrimLabel => $"Trim {Ui.InputTrim:0.##}×";
-    public string InputModeChip => Ui.InputMode == "stereo" ? "Stereo in ▾" : "Mono in ▾";
+    public string InputModeChip => Ui.InputMode == "stereo" ? (Audio.InputChannels == 1 ? "Input 1 only ▾" : "Mix 1+2 ▾") : "Input 1 ▾";
     public string OversamplingChip => Ui.Oversampling <= 1 ? "Oversampling off ▾" : $"Oversampling {Ui.Oversampling}× ▾";
 
     void SetInputMode(string mode)
@@ -1140,12 +1106,13 @@ public class MainViewModel : ViewModelBase
         });
 
         bool CanEditPreset() => Engine.CurrentPreset != null && !IsPreviewing;
-        SavePresetCommand = new RelayCommand(() =>
+        SavePresetCommand = new RelayCommand(async () =>
         {
             if (Engine.IsPresetLoading) { SetDropMessage("Wait for the preset to load before saving."); return; }
+            if (Engine.CurrentPreset == null) { await SaveCopy("Save preset as"); return; }
             Engine.SaveCurrentPreset();
             SetDropMessage($"Saved “{Engine.CurrentPreset}”.");
-        }, CanEditPreset);
+        }, () => !IsPreviewing);
 
         SaveAsPresetCommand = new RelayCommand(async () => await SaveCopy("Save preset as"), () => !IsPreviewing);
         DuplicatePresetCommand = new RelayCommand(async () =>
