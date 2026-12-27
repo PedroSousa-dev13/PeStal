@@ -9,10 +9,8 @@
 </p>
 
 <p align="center">
-  <a href="https://gitlab.com/pedrosousa-dev13/pessoal/pestal/-/releases/v0.6.0"><b>Descarregar o instalador estável (v0.6.0)</b></a>
+  <a href="https://gitlab.com/pedrosousa-dev13/pessoal/pestal/-/releases/latest"><b>Descarregar a última versão</b></a>
 </p>
-
-> A **v0.7.0** é uma pré-visualização de código com a nova interface Avalonia, as correções de áudio e a leitura de parâmetros. Ainda não inclui instalador Windows: até à validação em Windows, usa o instalador estável **v0.6.0**.
 
 ## Aplicação para Windows
 
@@ -41,7 +39,7 @@ O **PeStal** é uma aplicação desktop independente para Windows 10/11 (x64), f
 
 ## Instalação
 
-1. Abre a **[release estável v0.6.0](https://gitlab.com/pedrosousa-dev13/pessoal/pestal/-/releases/v0.6.0)** e descarrega `PeStal-Setup.exe`. A v0.7.0 é uma pré-visualização de código com a nova interface e não traz instalador.
+1. Abre a **[página de releases](https://gitlab.com/pedrosousa-dev13/pessoal/pestal/-/releases/latest)** e descarrega `PeStal-Setup.exe`.
 2. Executa o instalador. A instalação é por utilizador (fica em `%LOCALAPPDATA%\PeStal`), cria atalhos no Ambiente de Trabalho e no Menu Iniciar e não precisa de permissões de administrador.
 3. O instalador não é assinado, por isso o Windows pode mostrar o aviso do SmartScreen na primeira vez: escolhe **Mais informações** → **Executar mesmo assim**.
 

@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.7.0 — 2026-12-27 · pré-visualização de código
+## 0.7.0 — 2026-12-27
 
 - Capturas NAM/AIDA-X: identificação de Distortion, Fuzz, Overdrive, Reverb e das restantes famílias por metadados ou nome, com correção manual guardada.
 - A aparência de uma captura não altera o processador, o modelo nem os parâmetros: um NAM continua a usar os controlos reais do NAM.
@@ -10,7 +10,7 @@
 - O footswitch é o bypass real do plugin e a skin de uma captura continua a não alterar o processador nem os parâmetros.
 - 69 testes Python, 30 verificações de perfis em C#, build Release sem erros e validação Avalonia offscreen em 980×560 e 1320×780 passam.
 
-**Esta versão não inclui instalador Windows.** A release estável com `PeStal-Setup.exe` e `PeStal.msi` continua a ser a v0.6.0. Esta é uma pré-visualização de código e não inclui maquete web nem instalador; a validação final com interface áudio e guitarra tem de ser feita em Windows.
+Inclui instalador Windows: `PeStal-Setup.exe`, `PeStal.msi` e `SHA256SUMS.txt`. A validação final com interface áudio e guitarra tem de ser feita em Windows.
 
 ## 0.6.0 — 2026-12-23
 

@@ -40,6 +40,8 @@ def offline_checks():
                 if path.suffix in ('.cs','.csproj','.axaml','.projitems','.manifest') and path.is_file(): copy(path)
         for path in (app/'Assets').rglob('*'):
             if path.is_file(): copy(path)
+        for path in (work/'assets_reaproveitar').rglob('*'):
+            if path.is_file(): copy(path)
         for rel in ('THIRD-PARTY-NOTICES.txt','Dependencies/NeuralAudio/THIRD-PARTY-NOTICES.txt',
                     'Dependencies/NeuralAudio/LICENSE','build/stompbox-capi/Release/stompbox-capi.dll'):
             copy(work/'Stompbox'/rel)
