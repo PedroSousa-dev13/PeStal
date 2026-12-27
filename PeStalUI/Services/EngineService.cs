@@ -556,7 +556,13 @@ public class EngineService
         RigBlock? added = CreateAmpBlock(slot);
         if (added != null && source != null)
         {
-            CopyEnumParam(PluginById(source.AmpNamId), PluginById(added.AmpNamId), "Model");
+            var from = PluginById(source.AmpNamId);
+            var to = PluginById(added.AmpNamId);
+            CopyEnumParam(from, to, "Model");
+            // A unity-gain copy of a driven capture can sound like a second clean guitar.
+            foreach (var name in new[] { "Gain", "Volume" })
+                if (from?.GetParameter(name) is { } sourceParam && to?.GetParameter(name) is { } targetParam)
+                    targetParam.Value = sourceParam.Value;
             CopyEnumParam(PluginById(source.AmpCabId), PluginById(added.AmpCabId), "Impulse");
         }
         return added;

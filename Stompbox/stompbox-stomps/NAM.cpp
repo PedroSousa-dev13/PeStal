@@ -44,9 +44,14 @@ void NAM::SetParameterValue(StompBoxParameter& parameter, float value)
 
 void NAM::compute(int count, float* input, float* output)
 {
-    // Direct callers outside PluginProcessor can still process the model.
+    ProcessChunk(count, input, output, true);
+}
+
+void NAM::ProcessChunk(int count, float* input, float* output, bool last)
+{
+    // A model swap must wait until the next device block, even when NAMMulti splits it.
     auto nam = blockModel ? blockModel : namLoader.GetCurrentData();
-    blockModel = nullptr;
+    blockModel = last ? nullptr : nam;
 
     if (nam == nullptr)
     {

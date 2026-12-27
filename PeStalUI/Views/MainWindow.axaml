@@ -469,7 +469,7 @@
                                         </Border>
                                     </Viewbox>
                                     <ctrl:Knob Grid.Column="0" Classes="head-knob" DataContext="{Binding SelectedAmp.Gain}"
-                                               Label="Gain" AutomationProperties.Name="Gain" ToolTip.Tip="Input drive into the NAM capture"
+                                               Label="Gain" AutomationProperties.Name="Gain" ToolTip.Tip="Drive into the loaded NAM capture. Below 5 cuts the input; above 5 boosts it. Use Master for loudness."
                                                NormalizedValue="{Binding NormalizedValue, Mode=TwoWay}"
                                                DefaultValue="{Binding DefaultNormalizedValue}" />
                                     <ctrl:Knob Grid.Column="1" Classes="head-knob" DataContext="{Binding SelectedAmp.Bass}"

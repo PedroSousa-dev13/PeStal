@@ -11,8 +11,8 @@ private:
 	CrossoverDsp crossover;
 
 	float crossoverFreq = 300;
-	// hacky - won't work for buffer sizes > 4096
-	float splitBuf[2][4096];
+	static constexpr int ChunkSize = 4096;
+	float splitBuf[2][ChunkSize];
 
 public:
 

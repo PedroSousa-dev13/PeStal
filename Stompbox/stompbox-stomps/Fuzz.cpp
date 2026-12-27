@@ -50,42 +50,31 @@ void Fuzz::init(int samplingFreq)
 	StompBox::init(samplingFreq);
     dark = env = 0;
     toneMix = tone;
+    driveMix = fuzz;
+    levelMix = level;
+    biasMix = asymmetry;
+    octaveMix = octave;
     pole = 1 - std::exp(-6.2831853f * 650 / samplingFreq);
     slew = 1 - std::exp(-200.0f / samplingFreq);
 }
 
 void Fuzz::compute(int count, float* input0, float* output0)
 {
+    const float drive = fuzz, volume = level, bias = asymmetry, rectify = octave, brightness = tone;
+    for (int i = 0; i < count; ++i)
+    {
+        driveMix += .5f * slew * (drive - driveMix);
+        levelMix += slew * (volume - levelMix);
+        biasMix += slew * (bias - biasMix);
+        octaveMix += slew * (rectify - octaveMix);
+        toneMix += slew * (brightness - toneMix);
 
-	//double shape = 1 - (fuzz * 0.99);
-
-	//double scale = (1 / atan(1 / shape));
-
-	double mult = 5 + (fuzz * 100);
-	double scale = level * 0.25;
-	double offset = asymmetry * 0.8;
-
-	for (int i = 0; i < count; i++)
-	{
-		env = std::max(env, abs(input0[i]));
-
-		output0[i] = (float)(atan((input0[i] + (env * offset))  * mult) * scale);
-
-		//output0[i] = (scale * atan((input0[i] / clip) / shape)) * clip;
-
-		//output0[i] = (output0[i] * 0.1) + (fb * 0.9f);
-
-		//fb = output0[i];
-
-		if (octave != 0)
-		{
-			if (output0[i] < 0)
-				output0[i] = -output0[i];
-		}
-
-		dark += pole * (output0[i] - dark);
-        toneMix += slew * (tone - toneMix);
-        output0[i] += (1 - toneMix) * (dark - output0[i]);
+        env = std::max(env, std::abs(input0[i]));
+        float biased = input0[i] + env * biasMix * .8f;
+        float clipped = std::atan(biased * (5 + driveMix * 100)) * levelMix * .25f;
+        clipped += octaveMix * (std::abs(clipped) - clipped);
+        dark += pole * (clipped - dark);
+        output0[i] = clipped + (1 - toneMix) * (dark - clipped);
         env *= .99f;
-	}
+    }
 }

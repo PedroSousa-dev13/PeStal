@@ -10,7 +10,7 @@ private:
 	float octave;
 	float asymmetry;
 
-	float fb;
+	float driveMix = 0, levelMix = 0, biasMix = 0, octaveMix = 0;
 	float env = 0;
     float tone = 1, dark = 0, toneMix = 1, pole = 0, slew = 0;
 public:

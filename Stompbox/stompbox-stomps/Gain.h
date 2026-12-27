@@ -1,6 +1,7 @@
 #pragma once
 
 #include "StompBox.h"
+#include "GainRamp.h"
 
 class Gain : public StompBox
 {
@@ -8,7 +9,7 @@ private:
 	float gain = 0;
 	float minGain;
 	float maxGain;
-	float linearGain;
+	GainRamp ramp;
 	float currentLevel = 0;
 
 public:

@@ -39,7 +39,7 @@ void Gain::init(int samplingFreq)
 {
 	StompBox::init(samplingFreq);
 
-	linearGain = (float)pow(10.0, (0.05 * gain));
+	ramp.Reset(samplingFreq, gain);
 
 	instanceConstants(samplingFreq);
 	instanceClear();
@@ -47,15 +47,13 @@ void Gain::init(int samplingFreq)
 
 void Gain::compute(int count, float* input0, float* output0)
 {
-	float desiredGain = (float)pow(10.0, (0.05 * gain));
+	ramp.SetTarget(gain);
 
 	float level = 0;
 
 	for (int i = 0; i < count; i++)
 	{
-		linearGain = (linearGain * .99f) + (desiredGain * .01f);
-
-		output0[i] = input0[i] * linearGain;
+		output0[i] = input0[i] * ramp.Next();
 
 		level = std::max(level, abs(output0[i]));
 	}

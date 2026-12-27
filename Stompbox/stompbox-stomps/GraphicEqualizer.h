@@ -3,6 +3,7 @@
 #include <vector>
 
 #include "StompBox.h"
+#include "GainRamp.h"
 #include "SymDsp/PeakingFilterDsp.h"
 
 class GraphicEqualizer : public StompBox
@@ -14,7 +15,7 @@ private:
 	int numBands;
 	std::vector<PeakingFilterDsp> bands;	// SymDsp blocks (stompbox-symdsp/Effects/PeakingFilter.cs)
 	std::vector<float> levels;	// The band parameters' values, in dB
-	float linearGain;
+	GainRamp ramp;
 
 public:
 	GraphicEqualizer(int numBands, float* frequencies, float q);

@@ -802,13 +802,18 @@ internal static class Program
             // only its own lane, shared output processes the mix once.
             ampUnit.AmpCard.Model!.SelectedChoice = "Unity";
             ampUnit.AmpCard.Enabled = true;
-            ampUnit.Master!.Parameter.Value = 0;
             ampUnit.CabCard.Enabled = false;
+            ampUnit.Gain!.Parameter.Value = 18;
+            ampUnit.Master!.Parameter.Value = -12;
             vm.AddAmpCommand.Execute(null);
             Pump(400);
             Check(vm.AmpCount == 2, "second lane for the audio checks");
             var unitA = vm.Amps.First(a => a.Slot == 1);
             var unitB = vm.Amps.First(a => a.Slot == 2);
+            Check(Math.Abs(unitB.Gain!.Parameter.Value - 18) < .01 && Math.Abs(unitB.Master!.Parameter.Value + 12) < .01,
+                  "new parallel capture keeps the driven amp's input and output gain");
+            unitA.Gain!.Parameter.Value = unitB.Gain!.Parameter.Value = 0;
+            unitA.Master!.Parameter.Value = unitB.Master!.Parameter.Value = 0;
             unitA.AmpCard!.Model!.SelectedChoice = "Unity";
             unitB.AmpCard!.Model!.SelectedChoice = "Unity";
             unitA.AmpCard.Enabled = true;

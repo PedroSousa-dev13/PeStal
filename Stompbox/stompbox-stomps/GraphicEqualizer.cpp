@@ -57,7 +57,7 @@ void GraphicEqualizer::init(int samplingFreq)
 {
 	StompBox::init(samplingFreq);
 
-	linearGain = (float)pow(10.0, (0.05 * volume));
+	ramp.Reset(samplingFreq, volume);
 
 	instanceConstants(samplingFreq);
 	instanceClear();
@@ -88,13 +88,11 @@ void GraphicEqualizer::compute(int count, FAUSTFLOAT* input0, FAUSTFLOAT* output
 		bands[band].Process(input0, input0, count);
 	}
 
-	float desiredGain = (float)pow(10.0, (0.05 * volume));
+	ramp.SetTarget(volume);
 
 	for (int i = 0; i < count; i++)
 	{
-		linearGain = (linearGain * .99f) + (desiredGain * .01f);
-
-		output0[i] = input0[i] * linearGain;
+		output0[i] = input0[i] * ramp.Next();
 	}
 }
 

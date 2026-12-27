@@ -96,6 +96,20 @@ def test():
     cmd('SetGlobalChain MasterChain MasterIn Chain Input Chain Amp1 Chain Output MasterChain MasterOut')
     cmd('SetChain Amp1 NAM_2')
     compare('empty standalone at +40 dB',[v*.01 for v in wave])
+
+    # Oversampled device buffers can exceed the crossover's scratch space.
+    size=8192+17
+    api('SetMaxAudioBufferSize',None,P,c.c_uint)(p,size)
+    init(p,192000)
+    cmd('SetChain Amp1 NAMMulti')
+    cmd('SetParam NAMMulti Enabled 1')
+    cmd('SetParam NAMMulti Model "Probe"')
+    buf=c.c_float*size
+    x=buf(*(.02*math.sin(2*math.pi*i/240) for i in range(size)))
+    y=buf(*([math.nan]*size))
+    process(p,x,y,size)
+    assert all(map(math.isfinite,y)) and rms(y)>0
+    print('CHECK oversized NAMMulti block',size,rms(y),flush=True)
 with tempfile.TemporaryDirectory() as d:
     folder=Path(d)/'NAM'
     folder.mkdir()
