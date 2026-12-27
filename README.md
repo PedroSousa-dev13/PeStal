@@ -9,10 +9,20 @@
 </p>
 
 <p align="center">
-  <a href="https://gitlab.com/pedrosousa-dev13/pessoal/pestal/-/releases/latest"><b>Descarregar a última versão</b></a>
+  <a href="https://gitlab.com/pedrosousa-dev13/pessoal/pestal/-/releases/permalink/latest"><b>Descarregar a última versão</b></a>
 </p>
 
-![Página do amplificador do PeStal](docs/screenshots/amp.png)
+## PeStal Studio · Pré-visualização
+
+![Conceito Studio: amplificador BE100, seis controlos e cadeia de sinal com os pedais ativos](docs/screenshots/studio.png)
+
+Experimenta a nova disposição dos controlos. Seleciona um pedal na cadeia de sinal, arrasta os knobs e alterna entre os snapshots **A**, **B** e **C**. O botão **Save** guarda as alterações apenas no navegador.
+
+Para experimentar, descarrega ou clona o repositório, mantém a estrutura das pastas e abre [`docs/studio.html`](docs/studio.html) no navegador. **Esta demonstração não processa áudio e não faz parte dos instaladores da versão 0.6.0.**
+
+## Aplicação para Windows
+
+![Página do amplificador na aplicação PeStal para Windows](docs/screenshots/amp.png)
 
 ## Sobre
 
@@ -35,7 +45,7 @@ O **PeStal** é uma aplicação desktop independente para Windows 10/11 (x64), f
 
 ## Instalação
 
-1. Abre a página de **[Releases](https://gitlab.com/pedrosousa-dev13/pessoal/pestal/-/releases/latest)** e descarrega `PeStal-Setup.exe`.
+1. Abre a página de **[Releases](https://gitlab.com/pedrosousa-dev13/pessoal/pestal/-/releases/permalink/latest)** e descarrega `PeStal-Setup.exe`.
 2. Executa o instalador. A instalação é por utilizador (fica em `%LOCALAPPDATA%\PeStal`), cria atalhos no Ambiente de Trabalho e no Menu Iniciar e não precisa de permissões de administrador.
 3. O instalador não é assinado, por isso o Windows pode mostrar o aviso do SmartScreen na primeira vez: escolhe **Mais informações** → **Executar mesmo assim**.
 
