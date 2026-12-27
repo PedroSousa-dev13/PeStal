@@ -9,16 +9,22 @@
 </p>
 
 <p align="center">
-  <a href="https://gitlab.com/pedrosousa-dev13/pessoal/pestal/-/releases/permalink/latest"><b>Descarregar a última versão</b></a>
+  <a href="https://gitlab.com/pedrosousa-dev13/pessoal/pestal/-/releases/v0.6.0"><b>Descarregar o instalador estável (v0.6.0)</b></a>
 </p>
+
+> A **v0.7.0** é uma pré-visualização de código da nova interface. Ainda não inclui instalador Windows: até à validação em Windows, usa o instalador estável **v0.6.0**.
 
 ## PeStal Studio · Pré-visualização
 
-![Conceito Studio: amplificador BE100, seis controlos e cadeia de sinal com os pedais ativos](docs/screenshots/studio.png)
+![Studio: amplificador BE100, seis controlos e cadeia de sinal com os pedais ativos](docs/screenshots/studio.png)
 
-Experimenta a nova disposição dos controlos. Seleciona um pedal na cadeia de sinal, arrasta os knobs e alterna entre os snapshots **A**, **B** e **C**. O botão **Save** guarda as alterações apenas no navegador.
+O Studio já cobre as páginas da aplicação Windows: **Amp**, **Cabinet**, **Effects**, **Tuner**, **Routing**, **Library**, **Presets**, **Audio**, **MIDI** e **Help**, com cinco snapshots. Arrasta um `.nam` para um pedal: o Studio deteta Distortion, Fuzz, Overdrive, Reverb e as restantes famílias pelos metadados ou pelo nome. A aparência pode ser corrigida no seletor **Appearance**; a captura mantém sempre o processador e os parâmetros reais do NAM.
 
-Para experimentar, descarrega ou clona o repositório, mantém a estrutura das pastas e abre [`docs/studio.html`](docs/studio.html) no navegador. **Esta demonstração não processa áudio e não faz parte dos instaladores da versão 0.6.0.**
+![Captura NAM identificada como distorção, com o nome do ficheiro e o seletor de aparência](docs/screenshots/studio-nam.png)
+
+![Cabinet com dois microfones: posição no cone, distância relativa e ângulo](docs/screenshots/studio-cab.png)
+
+Para experimentar, descarrega ou clona o repositório, mantém a estrutura das pastas e abre [`docs/studio.html`](docs/studio.html) no navegador. **Esta demonstração não processa áudio, não liga a um dispositivo MIDI e não faz parte de qualquer instalador. O instalador estável continua a ser o da v0.6.0.**
 
 ## Aplicação para Windows
 
@@ -45,7 +51,7 @@ O **PeStal** é uma aplicação desktop independente para Windows 10/11 (x64), f
 
 ## Instalação
 
-1. Abre a página de **[Releases](https://gitlab.com/pedrosousa-dev13/pessoal/pestal/-/releases/permalink/latest)** e descarrega `PeStal-Setup.exe`.
+1. Abre a **[release estável v0.6.0](https://gitlab.com/pedrosousa-dev13/pessoal/pestal/-/releases/v0.6.0)** e descarrega `PeStal-Setup.exe`. A v0.7.0 é apenas uma pré-visualização de código e não traz instalador.
 2. Executa o instalador. A instalação é por utilizador (fica em `%LOCALAPPDATA%\PeStal`), cria atalhos no Ambiente de Trabalho e no Menu Iniciar e não precisa de permissões de administrador.
 3. O instalador não é assinado, por isso o Windows pode mostrar o aviso do SmartScreen na primeira vez: escolhe **Mais informações** → **Executar mesmo assim**.
 
