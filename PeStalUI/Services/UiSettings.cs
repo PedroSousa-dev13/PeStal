@@ -22,6 +22,8 @@ public class UiSettings
     /// <summary>spectrum | waveform</summary>
     public string SpectrumMode { get; set; } = "spectrum";
 
+    public Dictionary<string, string> PedalSkins { get; set; } = new();
+
     public bool TourDone { get; set; } = false;
 
     /// <summary>mono | stereo — how the audio client feeds the mono engine.</summary>

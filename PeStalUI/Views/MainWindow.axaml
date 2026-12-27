@@ -57,6 +57,17 @@
 		     The parameter cluster is centred inside the card so wide cards never look like empty shelves. -->
 		<DataTemplate x:Key="PluginDeckTemplate">
 			<StackPanel Classes="module-stack">
+				<Border IsVisible="{Binding IsCapturePedal}" BorderThickness="1,4,1,1" CornerRadius="7" Padding="10" Margin="0,0,0,6"
+					Background="#151517" BorderBrush="{Binding SkinColor, Converter={x:Static util:StringToBrushConverter.Instance}}">
+					<Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+						<TextBlock Text="{Binding SkinLabel}" VerticalAlignment="Center" FontWeight="Bold" FontSize="16"
+							TextTrimming="CharacterEllipsis" />
+						<ComboBox Grid.Column="1" IsEnabled="{Binding HasPedalCapture}" Width="152"
+							ItemsSource="{Binding SkinChoices}" SelectedItem="{Binding SkinChoice, Mode=TwoWay}"
+							AutomationProperties.Name="Pedal appearance"
+							ToolTip.Tip="Appearance only. Auto uses capture metadata and filename. The model and its controls stay unchanged." />
+					</Grid>
+				</Border>
 				<Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
 					<StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
 						<TextBlock Text="{Binding PedalTitle}" MaxWidth="300" ToolTip.Tip="{Binding PedalTitle}" FontSize="22" FontWeight="SemiBold"
@@ -88,7 +99,7 @@
                                             Value="{Binding NormalizedValue, Mode=TwoWay}" AutomationProperties.Name="{Binding Name}"
                                             DoubleTapped="EqBand_Reset" ToolTip.Tip="Double-click to reset to zero" />
                                 </Grid>
-                                <TextBlock Text="{Binding DisplayValue}" FontFamily="Consolas" FontSize="11" Foreground="White" HorizontalAlignment="Center" />
+                                <TextBlock Text="{Binding PedalReading}" FontFamily="Consolas" FontSize="11" Foreground="White" HorizontalAlignment="Center" />
                             </StackPanel>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
@@ -596,6 +607,7 @@
                                     <TextBlock Text="MIC A" FontSize="10" FontWeight="SemiBold" LetterSpacing="1.2"
                                                Foreground="{StaticResource PestalAccent}" VerticalAlignment="Center" />
                                     <ctrl:Knob Width="76" Classes="blend" Label="BLEND"
+                                               Reading="{Binding MicSimCard.MicBlend.PedalReading}"
                                                NormalizedValue="{Binding MicSimCard.MicBlend.NormalizedValue, Mode=TwoWay}"
                                                DefaultValue="{Binding MicSimCard.MicBlend.DefaultNormalizedValue}"
                                                AutomationProperties.Name="Mic blend"
@@ -649,17 +661,20 @@
                                             </Grid>
                                             <UniformGrid Rows="1">
                                                 <ctrl:Knob Classes="dial" Width="82" Label="POSITION"
+                                                           Reading="{Binding MicSimCard.MicAPosition.PedalReading}"
                                                            NormalizedValue="{Binding MicSimCard.MicAPosition.NormalizedValue, Mode=TwoWay}"
                                                            DefaultValue="{Binding MicSimCard.MicAPosition.DefaultNormalizedValue}"
                                                            AutomationProperties.Name="Mic A position" ToolTip.Tip="Center to edge" />
                                                 <ctrl:Knob Classes="dial" Width="82" Label="ANGLE"
+                                                           Reading="{Binding MicSimCard.MicAAngle.PedalReading}"
                                                            NormalizedValue="{Binding MicSimCard.MicAAngle.NormalizedValue, Mode=TwoWay}"
                                                            DefaultValue="{Binding MicSimCard.MicAAngle.DefaultNormalizedValue}"
-                                                           AutomationProperties.Name="Mic A angle" ToolTip.Tip="Off-axis tilt" />
+                                                           AutomationProperties.Name="Mic A angle" ToolTip.Tip="Visual tilt: 0° on axis to 60° off axis (darker)" />
                                                 <ctrl:Knob Classes="dial" Width="82" Label="DISTANCE"
+                                                           Reading="{Binding MicSimCard.MicADistance.PedalReading}"
                                                            NormalizedValue="{Binding MicSimCard.MicADistance.NormalizedValue, Mode=TwoWay}"
                                                            DefaultValue="{Binding MicSimCard.MicADistance.DefaultNormalizedValue}"
-                                                           AutomationProperties.Name="Mic A distance" ToolTip.Tip="Distance from speaker" />
+                                                           AutomationProperties.Name="Mic A distance" ToolTip.Tip="Relative distance: 0% close, 100% far. Controls bass proximity, not centimetres." />
                                             </UniformGrid>
                                         </StackPanel>
 
@@ -675,17 +690,20 @@
                                             </Grid>
                                             <UniformGrid Rows="1">
                                                 <ctrl:Knob Classes="dial" Width="82" Label="POSITION"
+                                                           Reading="{Binding MicSimCard.MicBPosition.PedalReading}"
                                                            NormalizedValue="{Binding MicSimCard.MicBPosition.NormalizedValue, Mode=TwoWay}"
                                                            DefaultValue="{Binding MicSimCard.MicBPosition.DefaultNormalizedValue}"
                                                            AutomationProperties.Name="Mic B position" ToolTip.Tip="Center to edge" />
                                                 <ctrl:Knob Classes="dial" Width="82" Label="ANGLE"
+                                                           Reading="{Binding MicSimCard.MicBAngle.PedalReading}"
                                                            NormalizedValue="{Binding MicSimCard.MicBAngle.NormalizedValue, Mode=TwoWay}"
                                                            DefaultValue="{Binding MicSimCard.MicBAngle.DefaultNormalizedValue}"
-                                                           AutomationProperties.Name="Mic B angle" ToolTip.Tip="Off-axis tilt" />
+                                                           AutomationProperties.Name="Mic B angle" ToolTip.Tip="Visual tilt: 0° on axis to 60° off axis (darker)" />
                                                 <ctrl:Knob Classes="dial" Width="82" Label="DISTANCE"
+                                                           Reading="{Binding MicSimCard.MicBDistance.PedalReading}"
                                                            NormalizedValue="{Binding MicSimCard.MicBDistance.NormalizedValue, Mode=TwoWay}"
                                                            DefaultValue="{Binding MicSimCard.MicBDistance.DefaultNormalizedValue}"
-                                                           AutomationProperties.Name="Mic B distance" ToolTip.Tip="Distance from speaker" />
+                                                           AutomationProperties.Name="Mic B distance" ToolTip.Tip="Relative distance: 0% close, 100% far. Controls bass proximity, not centimetres." />
                                             </UniformGrid>
                                         </StackPanel>
                                     </Grid>

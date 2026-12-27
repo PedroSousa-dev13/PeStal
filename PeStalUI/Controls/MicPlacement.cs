@@ -10,7 +10,7 @@ namespace PeStalUI.Controls;
 /// The CAB page's mic placement, DuFFuL-style: a speaker seen from the front with the two mics sitting on the
 /// cone, so you can see where they are instead of reading a bar. Drag a mic across the cone — its distance from
 /// the centre is the Position parameter (dust cap = bright, edge = dark). The way the mic tilts is its Angle
-/// (off-axis), the halo around it is its Distance (proximity). Wheel over a mic nudges Distance, Shift+wheel the
+/// (off-axis), the halo around it is its relative distance. Wheel over a mic nudges Distance, Shift+wheel the
 /// Angle, double-click resets it. Where around the cone a mic sits (the azimuth) is free: the speaker is round,
 /// so only the radius matters to the sound.
 /// </summary>
@@ -187,7 +187,7 @@ public class MicPlacement : Control
         {
             SetPosition(index, 0.5);
             SetAngle(index, 0);
-            SetDistance(index, 0);
+            SetDistance(index, 1);
             e.Handled = true;
             return;
         }

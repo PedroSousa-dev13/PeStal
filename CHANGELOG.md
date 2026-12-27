@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.0 — 2026-12-27 · pré-visualização de código
+
+- Studio: navegação para Amp, Cabinet, Effects, Tuner, Routing, Library, Presets, Audio, MIDI e Help, com cinco snapshots.
+- Routing: até quatro pares de amp e cabinet independentes, cada um com o seu amp, microfones e nível.
+- Presets: criar, renomear e apagar presets locais; repor os presets de fábrica.
+- Capturas NAM/AIDA-X: identificação de Distortion, Fuzz, Overdrive, Reverb e das restantes famílias por metadados ou nome, com correção manual guardada.
+- A aparência de uma captura não altera o processador, o modelo nem os parâmetros: um NAM continua a usar os controlos reais do NAM.
+- Leitura correta de unidades no Windows: Tone em 0–10, tempo, frequência, dB, %, rácio e oitavas; microfone em percentagem relativa e ângulo visual.
+- 69 testes Python, 30 verificações de perfis em C# e compilação gerida passam.
+
+**Esta versão não inclui instalador Windows.** A release estável com `PeStal-Setup.exe` e `PeStal.msi` continua a ser a v0.6.0. A nova interface ainda não foi transportada para a aplicação Avalonia nem validada com áudio nativo em Windows.
+
 ## 0.6.0 — 2026-12-23
 
 - 13 built-in pedals improved with 34 new parameters; all existing parameters and presets are preserved:
