@@ -138,6 +138,16 @@ internal static class Program
     [STAThread]
     static void Main(string[] args)
     {
+        if (args.Contains("--profiles-only"))
+        {
+            foreach (var family in PedalProfile.Choices.Where(c => c != "Auto"))
+                Check(PedalProfile.Detect("PeStalFX-" + family + " (2)") == family, family + " profile");
+            using var metadata = JsonDocument.Parse("""{"gear_type":"pedal","gear_model":"Plate Reverb"}""");
+            Check(PedalProfile.Detect("fuzz", metadata.RootElement) == "Plate", "metadata before filename");
+            Check(PedalProfile.Detect("Metal_DIST_7") == "Distortion" && PedalProfile.Detect("DS-1") == "Distortion", "distortion aliases");
+            Check(PedalProfile.Detect("dist fuzz") == "Capture" && PedalProfile.Detect("Distance") == "Capture", "ambiguous or partial matches");
+            return;
+        }
         AppBuilder.Configure<App>().UsePlatformDetect().WithInterFont().SetupWithoutStarting();
         UiSettings.Instance.SpectrumOn = false;
         SeedTestRigs();
@@ -428,6 +438,11 @@ internal static class Program
             Render("cab");
             if (!vm.HasMicSim) vm.AddMicSimCommand.Execute(null);
             Check(vm.HasMicSim, "mic module added");
+            var distance = vm.MicSimCard!.MicADistance!;
+            distance.NormalizedValue = 0.25;
+            Check(distance.Parameter.Value == 0.75f && distance.PedalReading == "25%", "nearer means more proximity");
+            distance.NormalizedValue = distance.DefaultNormalizedValue;
+            Check(distance.Parameter.Value == 0 && distance.PedalReading == "100%", "reset to native distance default");
             // B4/G6: the mic simulator is a lane slot — "Add microphones" puts it in the selected amp's lane
             var micLaneA = vm.RigChips.First(c => c.IsAmp && c.Block.AmpSlot == 1).Block;
             Check(micLaneA.AmpMicId != null && vm.Amps.First(a => a.Slot == 1).MicCard != null &&
@@ -897,6 +912,20 @@ internal static class Program
                 foreach (var parameter in card.BasicParameters.Concat(card.AdvancedParameters).Where(p => p.IsKnob && !p.IsOutput))
                 {
                     float originalValue = parameter.Parameter.Value;
+                    if (parameter.Name == "Tone")
+                    {
+                        parameter.NormalizedValue = 0.5;
+                        Check(parameter.PedalReading == "5", pedalName + " tone uses the pedal scale");
+                        if (pedalName == "Screamer")
+                            Check(parameter.Parameter.Value == 550 && parameter.Description.Contains("550 Hz"), "Screamer filter cutoff preserved");
+                    }
+                    if (parameter.Name == "FBack" || (pedalName == "Delay" && parameter.Name == "Mix"))
+                    {
+                        parameter.NormalizedValue = 1;
+                        Check(parameter.PedalReading == (parameter.Name == "FBack" ? "95%" : "120%"), pedalName + " coefficient ceiling");
+                    }
+                    if (card.IsGraphicPedal)
+                        Check(parameter.PedalReading!.EndsWith(" dB"), pedalName + " band and volume units");
                     double changed = originalValue < (parameter.Parameter.MinValue + parameter.Parameter.MaxValue) / 2f ? 0.72 : 0.28;
                     parameter.NormalizedValue = changed;
                     parameter.RefreshValue();

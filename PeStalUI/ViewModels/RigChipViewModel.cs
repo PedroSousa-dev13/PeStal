@@ -68,7 +68,7 @@ public class RigChipViewModel : ViewModelBase
 
     /// <summary>Caption under the tile title in the signal chain.</summary>
     public string KindLabel => IsFx
-        ? (Enabled == true ? "EFFECT" : "BYPASSED")
+        ? (Enabled == true ? (fxCard?.IsCapturePedal == true ? fxCard.PedalFamily.ToUpperInvariant() : "EFFECT") : "BYPASSED")
         : Engine.AmpCount >= 2 ? "PARALLEL" : "AMPLIFIER";
 
     /// <summary>Amps are fixed in the middle of the chain; effects move inside their own zone with ‹ ›.</summary>
@@ -76,7 +76,7 @@ public class RigChipViewModel : ViewModelBase
     public bool CanMoveRight => IsFx && LaneIndex < ZoneSize - 1;
     bool? lastEnabled;
     PluginCardViewModel? fxCard;
-    string? lastTitle;
+    string? lastTitle, lastFamily;
 
     public void RefreshBypass()
     {
@@ -86,6 +86,12 @@ public class RigChipViewModel : ViewModelBase
         {
             lastTitle = title;
             OnPropertyChanged(nameof(Title));
+        }
+        if (lastFamily != fxCard?.PedalFamily)
+        {
+            lastFamily = fxCard?.PedalFamily;
+            OnPropertyChanged(nameof(BackgroundColor));
+            OnPropertyChanged(nameof(KindLabel));
         }
         if (lastEnabled == Enabled) return;
         lastEnabled = Enabled;
@@ -151,7 +157,7 @@ public class RigChipViewModel : ViewModelBase
             if (!IsFx) return "#FF3942";
 
             IAudioPlugin? plugin = Engine.Client.PluginFactory.GetPlugin(Block.FxPluginId ?? "");
-            return plugin?.BackgroundColor ?? "#FF3942";
+            return fxCard?.SkinColor ?? plugin?.BackgroundColor ?? "#FF3942";
         }
     }
 

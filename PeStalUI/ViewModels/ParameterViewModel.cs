@@ -32,6 +32,13 @@ public class ParameterViewModel : ViewModelBase
         (_, "FBack") => "Feedback",
         (_, "FrqWidth") => "Width",
         (_, "Thresh") => "Threshold",
+        ("NAMMulti", "Freq") => "Crossover",
+        ("Delay", "Delay") => "Time",
+        ("Delay", "Warm") => "Warmth",
+        ("Delay", "HiLo") => "Filter Bias",
+        ("NoiseGate", "Strength") => "Reduction",
+        ("NoiseGate", "Soft") => "Soft Knee",
+        ("Octave", "Sub") => "Octave Down",
         (_, "Makeup") => "Makeup Gain",
         (_, "Up") => "Octave Up",
         (_, "Reverse") => "Sweep down",
@@ -47,12 +54,18 @@ public class ParameterViewModel : ViewModelBase
             return (effect, Name) switch
             {
                 ("Reverb" or "Plate" or "Spring" or "Shimmer", "Time") => $"{v:0.00} s",
-                ("ConvoReverb", "Decay") or (_, "Up" or "Sub") => $"{v:0}%",
-                (_, "Mix" or "Blend" or "Dry" or "Wet") or ("AutoWah", "Level") =>
-                    $"{(Parameter.MaxValue > 2 ? v : v * 100):0}%",
+                ("MicSim", "Mic A Angle" or "Mic B Angle") => $"{v * 60:0.#}°",
+                ("MicSim", "Mic A Distance" or "Mic B Distance") => $"{(1 - v) * 100:0}%",
+                ("MicSim", _) or ("NAM", "Quality") or ("AutoWah", "Level") or ("Compressor", "Blend")
+                    or ("Delay", "Mix") or ("Cabinet" or "ConvoReverb", "Dry" or "Wet") or (_, "FBack") => $"{v * 100:0}%",
+                ("ConvoReverb", "Decay") or (_, "Mix" or "Blend" or "Dry" or "Up" or "Sub") => $"{v:0}%",
+                ("Phaser" or "Vibrato", "Ratio") or ("AutoWah", "Resonance") => $"{v:0.##}×",
+                ("EQ-7" or "BEQ-7", _) => $"{v:0.#} dB",
                 (_, "Delay" or "PreDelay" or "Attack" or "Release" or "Hold") or ("AutoWah", "Decay") => $"{v:0.#} ms",
                 ("Flanger", "Manual") => $"{v:0.0} ms",
-                ("HighLow", _) or (_, "LowCut" or "HighCut") or ("Screamer", "Tone") =>
+                (_, "LowCut") when v <= Parameter.MinValue => "Off",
+                (_, "HighCut") when v >= Parameter.MaxValue => "Off",
+                ("HighLow", "Low" or "High") or (_, "LowCut" or "HighCut") or ("NAMMulti", "Freq") =>
                     v >= 1000 ? $"{v/1000:0.##} kHz" : $"{v:0} Hz",
                 (_, "Rate" or "Speed") => $"{v:0.##} Hz",
                 (_, "Gain" or "Volume" or "Thresh" or "Knee" or "Strength" or "Soft" or "Makeup" or "Sensitivity")
@@ -61,13 +74,19 @@ public class ParameterViewModel : ViewModelBase
                 (_, "Interval") => $"{v:0.#} st",
                 (_, "Fine") => $"{v * 100:0} ct",
                 ("Compressor", "Ratio") => $"{v:0.#}:1",
-                _ => null
+                // Tone is a pedal scale even on the Screamer, where the engine stores Hz.
+                _ => $"{NormalizedValue * 10:0.##}"
             };
         }
     }
 
     public string Name => Parameter.Name;
-    public string Description => Parameter.Description;
+    public string Description => (effect, Name) switch
+    {
+        ("Screamer", "Tone") => $"Dark to bright (0–10). Filter cutoff: {Parameter.Value:0} Hz (100–1000 Hz).",
+        ("Delay", "Mix") => "Echo level added to the dry signal (0–120%).",
+        _ => Parameter.Description
+    };
     public bool IsAdvanced => Parameter.IsAdvanced;
     public bool IsOutput => Parameter.IsOutput;
 
@@ -87,10 +106,14 @@ public class ParameterViewModel : ViewModelBase
 
     // ---- knob ----
 
+    // MicSim stores proximity (+0..8 dB at 140 Hz), not a measured distance.
+    // Flip only the UI mapping; the native preset and MIDI ranges stay unchanged.
+    double MapDistance(double n) => effect == "MicSim" && Name is ("Mic A Distance" or "Mic B Distance") ? 1 - n : n;
+
     /// <summary>0..1 over the parameter's range (the engine's own taper, RangePower, included).</summary>
     public double NormalizedValue
     {
-        get => Parameter.NormalizedValue;
+        get => MapDistance(Parameter.NormalizedValue);
         set
         {
             // The knob template is built for every parameter (hidden for the others) and its two-way binding
@@ -99,16 +122,17 @@ public class ParameterViewModel : ViewModelBase
             if (!IsKnob) return;
 
             if (IsOutput || !double.IsFinite(value)) return;
-            Parameter.NormalizedValue = (float)Math.Clamp(value, 0d, 1d);
+            Parameter.NormalizedValue = (float)MapDistance(Math.Clamp(value, 0d, 1d));
             lastNormalized = Parameter.NormalizedValue;
             lastDisplay = Parameter.DisplayValue;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(Description));
             OnPropertyChanged(nameof(DisplayValue));
             OnPropertyChanged(nameof(PedalReading));
         }
     }
 
-    public double DefaultNormalizedValue => Parameter.GetNormalizedValue(Parameter.DefaultValue);
+    public double DefaultNormalizedValue => MapDistance(Parameter.GetNormalizedValue(Parameter.DefaultValue));
 
     public string DisplayValue => Parameter.DisplayValue;
 
@@ -191,6 +215,7 @@ public class ParameterViewModel : ViewModelBase
         {
             lastNormalized = normalized;
             OnPropertyChanged(nameof(NormalizedValue));
+            OnPropertyChanged(nameof(Description));
             OnPropertyChanged(nameof(PedalReading));
         }
 

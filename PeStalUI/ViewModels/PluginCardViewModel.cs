@@ -33,7 +33,7 @@ public class PluginCardViewModel : ViewModelBase
         {
             if (parameter.IsOutput) continue; // outputs (the tuner's pitch, meters) get their own displays later
 
-            ParameterViewModel viewModel = new(parameter, role == "Fx" ? plugin.Name : null);
+            ParameterViewModel viewModel = new(parameter, role is "Fx" or "MicSim" or "Cabinet" ? plugin.Name : null);
             viewModel.Refresh();
 
             if (parameter.IsAdvanced)
@@ -56,6 +56,7 @@ public class PluginCardViewModel : ViewModelBase
             };
         lastEnabled = Plugin.Enabled;
         lastCaptureName = modelParam?.SelectedChoice;
+        if (IsCapturePedal) ResolveSkin(lastCaptureName);
         lastIrName = impulseParam?.SelectedChoice;
 
         if (role == "MicSim")
@@ -115,7 +116,54 @@ public class PluginCardViewModel : ViewModelBase
         BasicParameters.Where(p => p != modelParam).ToList();
     public string PowerLabel => Plugin.Enabled ? "Enabled" : "Bypassed";
     public string Id => Plugin.ID;
-    bool IsCapturePedal => Role == "Fx" && Name is "NAM" or "NAMMulti";
+    string detectedSkin = "Capture";
+    string lastSkin = "Auto";
+    public IReadOnlyList<string> SkinChoices => PedalProfile.Choices;
+    public bool HasPedalCapture => IsCapturePedal && !string.IsNullOrEmpty(CaptureName);
+    public string SkinChoice
+    {
+        get => IsCapturePedal && CaptureName is { Length: > 0 } stem &&
+            UiSettings.Instance.PedalSkins.TryGetValue(stem, out var skin) && SkinChoices.Contains(skin) ? skin : "Auto";
+        set
+        {
+            if (!HasPedalCapture || !SkinChoices.Contains(value) || value == SkinChoice) return;
+            var settings = UiSettings.Instance;
+            if (value == "Auto") settings.PedalSkins.Remove(CaptureName!);
+            else settings.PedalSkins[CaptureName!] = value;
+            settings.Save();
+            NotifySkin();
+        }
+    }
+    public string PedalFamily => !IsCapturePedal ? Name : SkinChoice == "Auto" ? detectedSkin : SkinChoice;
+    public string SkinColor => PedalProfile.Color(PedalFamily);
+    public string SkinLabel => IsCapturePedal ? $"{PedalFamily} · {Name}" : PedalFamily;
+
+    async Task ReadMetadata(string stem, string folder)
+    {
+        var family = await Task.Run(() => PedalProfile.Read(folder, stem));
+        if (lastCaptureName != stem || family == detectedSkin) return;
+        detectedSkin = family;
+        NotifySkin();
+    }
+
+    void ResolveSkin(string? stem)
+    {
+        detectedSkin = PedalProfile.Detect(stem ?? "");
+        NotifySkin();
+        if (!string.IsNullOrEmpty(stem)) _ = ReadMetadata(stem, CaptureLibrary.EngineFolder(Engine));
+    }
+
+    void NotifySkin()
+    {
+        lastSkin = SkinChoice;
+        OnPropertyChanged(nameof(HasPedalCapture));
+        OnPropertyChanged(nameof(SkinChoice));
+        OnPropertyChanged(nameof(PedalFamily));
+        OnPropertyChanged(nameof(SkinLabel));
+        OnPropertyChanged(nameof(SkinColor));
+    }
+
+    public bool IsCapturePedal => Role == "Fx" && Name is "NAM" or "NAMMulti";
     public string Category => IsCapturePedal ? "Pedal" : Plugin.Category;
     public string PedalTitle => IsCapturePedal && CaptureName is { Length: > 0 } model
         ? (AssetImport.IsPedalModel(model) ? model[AssetImport.PedalPrefix.Length..] : model)
@@ -176,9 +224,12 @@ public class PluginCardViewModel : ViewModelBase
         if (capture != lastCaptureName)
         {
             lastCaptureName = capture;
+            if (IsCapturePedal) ResolveSkin(capture);
             OnPropertyChanged(nameof(CaptureName));
             OnPropertyChanged(nameof(PedalTitle));
         }
+
+        if (IsCapturePedal && lastSkin != SkinChoice) NotifySkin();
 
         string? ir = IrName;
         if (ir != lastIrName)
