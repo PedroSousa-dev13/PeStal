@@ -9,12 +9,10 @@ ROOT = Path(__file__).resolve().parents[2]
 STOMPS = ROOT / 'Stompbox/stompbox-stomps'
 
 
-class StudioPedals(unittest.TestCase):
+class PedalScales(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        data = (ROOT / 'docs/studio-pedals.js').read_text(encoding='utf-8')
-        body = data.split('const pedals = ', 1)[1].strip().removesuffix(';')
-        cls.pedals = json.loads(re.sub(r',(\s*[}\]])', r'\1', body))
+        cls.pedals = json.loads((ROOT / 'PeStalUI/Tests/pedal-catalog.json').read_text(encoding='utf-8'))
 
     def test_pedal_scales(self):
         self.assertEqual(len(self.pedals), 25)

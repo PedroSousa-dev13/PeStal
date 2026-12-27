@@ -15,9 +15,7 @@ public static class PedalProfile
     static Dictionary<string, Skin> Load()
     {
         using var reader = new StreamReader(typeof(PedalProfile).Assembly.GetManifestResourceStream("PedalProfiles")!);
-        // The same JSON object is a local script so Studio also opens offline via file://.
-        string data = reader.ReadToEnd();
-        return JsonSerializer.Deserialize<Dictionary<string, Skin>>(data[data.IndexOf('{')..(data.LastIndexOf('}') + 1)],
+        return JsonSerializer.Deserialize<Dictionary<string, Skin>>(reader.ReadToEnd(),
             new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
     }
 
