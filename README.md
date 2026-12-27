@@ -12,11 +12,13 @@
   <a href="https://gitlab.com/pedrosousa-dev13/pessoal/pestal/-/releases/v0.6.0"><b>Descarregar o instalador estável (v0.6.0)</b></a>
 </p>
 
-> A **v0.7.0** é uma pré-visualização de código das correções de áudio e da leitura de parâmetros. Ainda não inclui instalador Windows: até à validação em Windows, usa o instalador estável **v0.6.0**.
+> A **v0.7.0** é uma pré-visualização de código com a nova interface Avalonia, as correções de áudio e a leitura de parâmetros. Ainda não inclui instalador Windows: até à validação em Windows, usa o instalador estável **v0.6.0**.
 
 ## Aplicação para Windows
 
-![Página do amplificador na aplicação PeStal para Windows](docs/screenshots/amp.png)
+![Amplificador BE100 na aplicação PeStal para Windows](docs/screenshots/amp.png)
+
+A interface usa a grelha original do BE100 e os 25 pedais do PeStal. Os controlos são nativos do Avalonia: cada knob, pedal e footswitch continua ligado ao motor em tempo real.
 
 ## Sobre
 
@@ -26,20 +28,20 @@ O **PeStal** é uma aplicação desktop independente para Windows 10/11 (x64), f
 
 - **Cadeia de sinal visual** — o dock no fundo mostra o percurso `IN → amps → pedais → OUT`. Arrasta os blocos para reordenar, clica para abrir a página respetiva e liga o **Analyzer** para ver o espectro. Os níveis de entrada e saída têm sliders próprios no `IN` e no `OUT`.
 - **Amplificadores em paralelo** — até 4 amps (A–D) em paralelo, cada um com o seu ganho, captura, IR e nível. Usa **Add amp** / **Expand to 3** e escolhe o amp ativo no seletor por cima do painel. Um amp sem captura carregada fica silenciado: não deixa passar nem amplifica sinal limpo.
-- **Controlos de amp a sério** — `Gain`, `Bass`, `Middle`, `Treble`, `Presence` e `Master` em seis knobs físicos. Os cortes e reforços desenham o arco a partir das 12 horas (duplo clique repõe o valor).
+- **Amplificador BE100** — a forma original do cabeçalho com grelha metálica, parafusos e um painel de metal escovado. `Gain`, `Bass`, `Middle`, `Treble`, `Presence` e `Master` são seis knobs nativos, com marcas de escala, valor em tempo real e duplo clique para repor.
 - **Capturas NAM** — importa `.nam`, `.json` ou `.aidax`, ou arrasta ficheiros para a janela. Arquivos `.zip` com várias capturas abrem um seletor para escolheres a que queres carregar. A biblioteca de capturas fica disponível em **Browse models**.
 - **Cabinet e microfones** — carrega IRs `.wav` (também por drag & drop), escolhe a resposta de cabinet e usa o **MicSim** com dois microfones: posição, ângulo, distância, mistura e fase.
-- **Pedais** — biblioteca sempre visível na página **Effects**, organizada em Dynamics, Drive, Mod, Time, EQ, Gates e Captures. Cada pedal expõe os controlos reais do motor, com unidades a sério (ms, Hz, dB, %): Drive, Fuzz, Delay (com modulação, wow e flutter), Reverb/Plate/Spring/Shimmer/ConvoReverb (pre-delay, decay, tone, low/high cut), Chorus, Flanger, Phaser, Tremolo, Compressor (makeup gain), PitchShift, Octave, EQ-7, BEQ-7, Wah, AutoWah, Boost, gates… Podes pôr pedais antes dos amps, em cada lane ou na saída partilhada.
+- **Pedais nativos com identidade própria** — a biblioteca mostra as 25 imagens dos pedais e o painel de efeitos desenha o corpo de cada um com a sua cor, knobs de escala detalhada e footswitch metálico. O footswitch liga e desliga o efeito real; as capturas NAM mantêm os controlos do motor e ganham a aparência da família escolhida. Inclui Drive, Fuzz, Delay (modulação, wow e flutter), Reverb/Plate/Spring/Shimmer/ConvoReverb, Chorus, Flanger, Phaser, Tremolo, Compressor, PitchShift, Octave, EQ-7, BEQ-7, Wah, AutoWah, Boost e gates. Podes pôr pedais antes dos amps, em cada lane ou na saída partilhada.
 - **Presets e snapshots** — o menu mostra apenas os presets que guardaste (guardar, guardar como, duplicar, renomear, apagar); a pesquisa e as setas percorrem só esses. Tens ainda 5 slots de snapshots com pré-visualização e **Save & Play**.
 - **Afinador, MIDI e áudio** — página **Tuner** com afinador cromático e 13 afinações de seis cordas (E Standard, Drop D, Eb Standard, Drop C#, D Standard, Drop C, Drop B, Drop A, Open G, Open D, DADGAD…), notas das seis cordas e indicação para subir/descer — ouves a guitarra enquanto afinas. Mapeamento de CC MIDI e configuração de áudio com driver (ASIO, WASAPI, JACK ou relógio interno), dispositivo, sample rate, buffer, modo de entrada (`Input 1` / `Mix 1+2`), oversampling 1×/2×/4× e trim de entrada.
 
-![Reverb com os novos controlos: Size, Decay, Mix, Tone, Pre-Delay, Low Cut e High Cut](docs/screenshots/reverb.png)
+![Reverb com os controlos Size, Decay, Mix, Tone e Pre-Delay](docs/screenshots/reverb.png)
 
-![Dois amplificadores em paralelo com pedais antes e depois](docs/screenshots/parallel.png)
+![Quatro amplificadores em paralelo](docs/screenshots/parallel.png)
 
 ## Instalação
 
-1. Abre a **[release estável v0.6.0](https://gitlab.com/pedrosousa-dev13/pessoal/pestal/-/releases/v0.6.0)** e descarrega `PeStal-Setup.exe`. A v0.7.0 é apenas uma pré-visualização de código das correções e não traz instalador.
+1. Abre a **[release estável v0.6.0](https://gitlab.com/pedrosousa-dev13/pessoal/pestal/-/releases/v0.6.0)** e descarrega `PeStal-Setup.exe`. A v0.7.0 é uma pré-visualização de código com a nova interface e não traz instalador.
 2. Executa o instalador. A instalação é por utilizador (fica em `%LOCALAPPDATA%\PeStal`), cria atalhos no Ambiente de Trabalho e no Menu Iniciar e não precisa de permissões de administrador.
 3. O instalador não é assinado, por isso o Windows pode mostrar o aviso do SmartScreen na primeira vez: escolhe **Mais informações** → **Executar mesmo assim**.
 

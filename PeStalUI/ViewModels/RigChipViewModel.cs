@@ -91,6 +91,7 @@ public class RigChipViewModel : ViewModelBase
         {
             lastFamily = fxCard?.PedalFamily;
             OnPropertyChanged(nameof(BackgroundColor));
+            OnPropertyChanged(nameof(PedalFamily));
             OnPropertyChanged(nameof(KindLabel));
         }
         if (lastEnabled == Enabled) return;
@@ -111,6 +112,9 @@ public class RigChipViewModel : ViewModelBase
     /// <summary>Effects are always removable; an amp only while there are two (the last amp stays).</summary>
     public bool CanRemove => IsFx || (IsAmp && Engine.AmpCount >= 2);
 
+    PluginCardViewModel? Effect => fxCard ??= Owner.FxCards.FirstOrDefault(c => c.Id == Block.FxPluginId);
+    public string? PedalFamily => IsFx ? Effect?.PedalFamily : null;
+
     /// <summary>What the chip shows: the effect's name, or the amp's role (AMP / AMP A / AMP B).</summary>
     public string Title
     {
@@ -122,8 +126,7 @@ public class RigChipViewModel : ViewModelBase
                 return "AMP " + (char)('A' + Math.Clamp(Block.AmpSlot, 1, EngineService.MaxAmps) - 1);
             }
 
-            fxCard ??= Owner.FxCards.FirstOrDefault(c => c.Id == Block.FxPluginId);
-            return fxCard?.PedalTitle ?? Engine.Client.PluginFactory.GetPlugin(Block.FxPluginId ?? "")?.Name ?? Block.FxPluginId ?? "?";
+            return Effect?.PedalTitle ?? Engine.Client.PluginFactory.GetPlugin(Block.FxPluginId ?? "")?.Name ?? Block.FxPluginId ?? "?";
         }
     }
 
@@ -157,7 +160,7 @@ public class RigChipViewModel : ViewModelBase
             if (!IsFx) return "#FF3942";
 
             IAudioPlugin? plugin = Engine.Client.PluginFactory.GetPlugin(Block.FxPluginId ?? "");
-            return fxCard?.SkinColor ?? plugin?.BackgroundColor ?? "#FF3942";
+            return Effect?.SkinColor ?? plugin?.BackgroundColor ?? "#FF3942";
         }
     }
 

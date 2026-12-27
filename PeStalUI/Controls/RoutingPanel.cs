@@ -15,7 +15,7 @@ namespace PeStalUI.Controls;
 /// </summary>
 public sealed class RoutingPanel : Panel
 {
-    const double Lead = 38, Gap = 56, HeadWidth = 412, FxWidth = 134, LaneChipWidth = 134, LaneGap = 6, RowGap = 6;
+    const double Lead = 20, Gap = 22, HeadWidth = 418, FxWidth = 158, LaneChipWidth = 158, LaneGap = 6, RowGap = 6;
     static readonly Pen Glow = new(Brush.Parse("#37FF2538"), 6);
     static readonly Pen Cable = new(Brush.Parse("#FA4049"), 2);
     static readonly IBrush Contact = Brush.Parse("#FF8383");
@@ -52,7 +52,7 @@ public sealed class RoutingPanel : Panel
     readonly List<Rect> postItems = new();
     readonly List<LaneRow> lanes = new();
     double contentHeight, contentTop, signalMid, groupLeft, groupRight;
-    double rowHeight = 44, laneGap = LaneGap;
+    double rowHeight = 58, laneGap = LaneGap;
 
     static RigChipViewModel? ChipOf(Control child) =>
         child.DataContext as RigChipViewModel ?? (child as ContentPresenter)?.Content as RigChipViewModel;
@@ -69,7 +69,7 @@ public sealed class RoutingPanel : Panel
     Size Layout(double? height)
     {
         double spacing = Compact ? 3 : 6;
-        rowHeight = Compact ? 30 : 44;
+        rowHeight = Compact ? 34 : 58;
         laneGap = Compact ? 4 : LaneGap;
 
         preItems.Clear();
@@ -239,7 +239,7 @@ public sealed class RoutingPanel : Panel
         // Amp group: split into every lane row, run through the row, merge back
         if (lanes.Count > 0)
         {
-            double a = groupLeft - 19, b = groupRight + 19;
+            double a = groupLeft - Gap / 2, b = groupRight + Gap / 2;
             Wire(start, mid, a, mid);
 
             double topY = lanes[0].Row.Center.Y, bottomY = lanes[^1].Row.Center.Y;

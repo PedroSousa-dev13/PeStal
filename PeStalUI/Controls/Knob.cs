@@ -21,7 +21,6 @@ public class Knob : Control
     static readonly IBrush ValueBrush = new SolidColorBrush(Color.Parse("#FF3942"));
     static readonly IBrush ValueGlowBrush = new SolidColorBrush(Color.Parse("#29FF3942"));
     static readonly IBrush ValueDimBrush = new SolidColorBrush(Color.Parse("#85343B"));
-    static readonly IBrush PointerBrush = new SolidColorBrush(Color.Parse("#FF777D"));
     static readonly IBrush PointerHotBrush = new SolidColorBrush(Color.Parse("#FFFFFF"));
     static readonly IBrush RingBrush = new SolidColorBrush(Color.Parse("#0C0C0F"));
     static readonly IBrush RimBrush = new SolidColorBrush(Color.Parse("#111112"));
@@ -64,6 +63,10 @@ public class Knob : Control
     // (Width/Height, Min/MaxHeight, or the stretch row of the amp head).
     protected override Size MeasureOverride(Size availableSize) => default;
 
+    public static readonly StyledProperty<IBrush?> AccentProperty =
+        AvaloniaProperty.Register<Knob, IBrush?>(nameof(Accent));
+    public IBrush? Accent { get => GetValue(AccentProperty); set => SetValue(AccentProperty, value); }
+
     public static readonly StyledProperty<string?> LabelProperty =
         AvaloniaProperty.Register<Knob, string?>(nameof(Label));
 
@@ -78,7 +81,7 @@ public class Knob : Control
 
     static Knob()
     {
-        AffectsRender<Knob>(ReadingProperty, NormalizedValueProperty, IsReadOnlyProperty, LabelProperty,
+        AffectsRender<Knob>(AccentProperty, ReadingProperty, NormalizedValueProperty, IsReadOnlyProperty, LabelProperty,
             RecallSlotsProperty, ActiveRecallSlotProperty);
     }
 
@@ -297,22 +300,26 @@ public class Knob : Control
         double value = NormalizedValue;
         bool hot = isHovered || isPressed || IsFocused;
 
-        // Ticks around the arc: 11 marks over the 270° sweep
-        for (int i = 0; i <= 10; i++)
+        int divisions = outerRadius >= 34 ? 40 : 10;
+        var tick = new Pen(TickBrush, 1.2);
+        var minor = new Pen(TickBrush, .6);
+        for (int i = 0; i <= divisions; i++)
         {
-            double t = i / 10.0;
+            double t = (double)i / divisions;
+            bool major = i % (divisions / 10) == 0;
+            double inner = outerRadius - (major ? 3.5 : 1.7);
             double angle = (StartAngle + Sweep * t) * Math.PI / 180;
             double cos = Math.Cos(angle);
             double sin = Math.Sin(angle);
-            Point from = new(centerPoint.X + (outerRadius - 3.5) * cos, centerPoint.Y + (outerRadius - 3.5) * sin);
+            Point from = new(centerPoint.X + inner * cos, centerPoint.Y + inner * sin);
             Point to = new(centerPoint.X + outerRadius * cos, centerPoint.Y + outerRadius * sin);
-            context.DrawLine(new Pen(TickBrush, 1.2), from, to);
+            context.DrawLine(major ? tick : minor, from, to);
         }
 
         DrawArc(context, centerPoint, arcRadius, 0, 1, TrackBrush, 4.0);
-        DrawArc(context, centerPoint, arcRadius, 0, value, ValueGlowBrush, hot ? 11.0 : 9.0);
+        if (Accent == null) DrawArc(context, centerPoint, arcRadius, 0, value, ValueGlowBrush, hot ? 11.0 : 9.0);
         DrawArc(context, centerPoint, arcRadius, 0, value,
-            IsReadOnly ? ValueDimBrush : (hot ? PointerBrush : ValueBrush), 4.0);
+            IsReadOnly ? ValueDimBrush : (hot ? PointerHotBrush : Accent ?? ValueBrush), 3.0);
 
         // A visible focus ring for keyboard users
         if (IsFocused)
@@ -338,7 +345,6 @@ public class Knob : Control
         Point pointerOuter = PointOnArc(centerPoint, bodyRadius * 0.96, value);
         Point pointerInner = PointOnArc(centerPoint, capRadius * 0.38, value);
         context.DrawLine(new Pen(PointerHotBrush, 3.0), pointerInner, pointerOuter);
-        context.DrawLine(new Pen(ValueBrush, 1.2), pointerInner, pointerOuter);
 
 
 

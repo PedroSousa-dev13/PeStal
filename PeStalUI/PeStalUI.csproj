@@ -47,6 +47,8 @@
 	<ItemGroup>
 		<!-- Original factory tones, copied to the engine's preset folder on first run -->
 		<AvaloniaResource Include="Assets/*.png" />
+		<AvaloniaResource Include="../assets_reaproveitar/pedais/*.png" Link="Assets/reaproveitar/pedais/%(Filename)%(Extension)" />
+		<AvaloniaResource Include="../assets_reaproveitar/amp/*.png" Link="Assets/reaproveitar/amp/%(Filename)%(Extension)" />
 		<EmbeddedResource Include="Assets/FactoryPresets/*" LogicalName="FactoryPresets/%(Filename)%(Extension)" />
 	</ItemGroup>
 

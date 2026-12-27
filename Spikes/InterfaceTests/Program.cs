@@ -202,6 +202,13 @@ internal static class Program
             vm.InputLevel.NormalizedValue = oldInput;
             vm.OutputLevel.NormalizedValue = oldOutput;
             Render("amp");
+            Check(window.GetVisualDescendants().OfType<PeStalUI.Controls.AmpGrille>()
+                .Any(g => g.IsEffectivelyVisible && g.Source != null), "amp artwork loaded");
+            var thumbnails = Avalonia.Platform.AssetLoader.GetAssets(
+                new Uri("avares://PeStal/Assets/reaproveitar/pedais/"), null).ToList();
+            Check(thumbnails.Count == 25 && thumbnails.All(uri => PedalArtwork.Instance.Convert(
+                Path.GetFileNameWithoutExtension(uri.AbsolutePath), typeof(Bitmap), null,
+                System.Globalization.CultureInfo.InvariantCulture) is Bitmap), "25 pedal thumbnails load");
             vm.TripleAmpCommand.Execute(null);
             Pump();
             string graph = engine.Client.GetGlobalChain();
@@ -480,9 +487,12 @@ internal static class Program
             Check(vm.SelectedFxCard?.Name == "Chorus", "new effect selected");
             Render("effects");
             var chip = vm.RigChips.Single(c => c.IsSelected);
-            vm.SelectedFxCard!.Enabled = false;
+            var footswitch = window.GetVisualDescendants().OfType<ToggleButton>()
+                .Single(b => b.IsEffectivelyVisible && b.Classes.Contains("footswitch"));
+            footswitch.SetCurrentValue(ToggleButton.IsCheckedProperty, false);
             Pump();
-            Check(chip.Enabled == false && chip.KindLabel == "BYPASSED", "bypass state");
+            Check(vm.SelectedFxCard!.Enabled == false && chip.Enabled == false && chip.KindLabel == "BYPASSED",
+                "footswitch bypasses the selected effect and updates the signal strip");
             vm.MoveBlockLeftCommand.Execute(chip);
             Pump();
             Check(vm.SelectedFxCard!.Name == "Chorus" && vm.RigChips[chip.Index - 1].IsSelected, "selection follows move");

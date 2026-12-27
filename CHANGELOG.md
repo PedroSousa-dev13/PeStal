@@ -6,9 +6,11 @@
 - A aparência de uma captura não altera o processador, o modelo nem os parâmetros: um NAM continua a usar os controlos reais do NAM.
 - Motor: ganho com rampa contínua, Fuzz com parâmetros suavizados e NAM/NAMMulti com um modelo fixo por callback. Elimina degraus de ganho, estalos ao rodar knobs e passagens limpas durante a troca de modelo.
 - Leitura correta de unidades no Windows: Tone em 0–10, tempo, frequência, dB, %, rácio e oitavas; microfone em percentagem relativa e ângulo visual.
-- 69 testes Python, 30 verificações de perfis em C# e compilação gerida passam.
+- **Nova interface Avalonia**: amp BE100 com grelha metálica e painel escovado; 25 pedais com corpo próprio, knobs, escala detalhada e footswitch funcional; biblioteca com miniaturas; cadeia de sinal com imagens dos pedais; Cabinet, afinador e diálogos reorganizados.
+- O footswitch é o bypass real do plugin e a skin de uma captura continua a não alterar o processador nem os parâmetros.
+- 69 testes Python, 30 verificações de perfis em C#, build Release sem erros e validação Avalonia offscreen em 980×560 e 1320×780 passam.
 
-**Esta versão não inclui instalador Windows.** A release estável com `PeStal-Setup.exe` e `PeStal.msi` continua a ser a v0.6.0. A nova interface ainda não foi transportada para a aplicação Avalonia; esta release é apenas de código e não inclui maquete web nem instalador.
+**Esta versão não inclui instalador Windows.** A release estável com `PeStal-Setup.exe` e `PeStal.msi` continua a ser a v0.6.0. Esta é uma pré-visualização de código e não inclui maquete web nem instalador; a validação final com interface áudio e guitarra tem de ser feita em Windows.
 
 ## 0.6.0 — 2026-12-23
 

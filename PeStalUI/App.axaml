@@ -66,31 +66,31 @@
 		</Style>
 
 		<Style Selector="Border.dialog-surface">
-			<Setter Property="Background" Value="{DynamicResource PestalSurface}" />
+			<Setter Property="Background" Value="{DynamicResource PestalWindowGradient}" />
 			<Setter Property="BorderBrush" Value="{DynamicResource PestalBorder}" />
-			<Setter Property="BorderThickness" Value="1" />
-			<Setter Property="CornerRadius" Value="3" />
+			<Setter Property="BorderThickness" Value="1,3,1,1" />
+			<Setter Property="CornerRadius" Value="8" />
 			<Setter Property="Padding" Value="20" />
 		</Style>
 
 		<Style Selector="TextBlock.dialog-kicker">
-			<Setter Property="FontSize" Value="9" />
+			<Setter Property="FontSize" Value="10" />
 			<Setter Property="FontWeight" Value="SemiBold" />
 			<Setter Property="LetterSpacing" Value="1.6" />
-			<Setter Property="Foreground" Value="{DynamicResource PestalTextDim}" />
+			<Setter Property="Foreground" Value="{DynamicResource PestalAccentHi}" />
 		</Style>
 
 		<Style Selector="TextBlock.dialog-title">
-			<Setter Property="FontSize" Value="20" />
-			<Setter Property="FontWeight" Value="SemiBold" />
+			<Setter Property="FontSize" Value="22" />
+			<Setter Property="FontWeight" Value="Bold" />
 			<Setter Property="Foreground" Value="{DynamicResource PestalText}" />
 		</Style>
 
 		<Style Selector="Border.dialog-row">
-			<Setter Property="Background" Value="{DynamicResource PestalRaised}" />
+			<Setter Property="Background" Value="{DynamicResource PestalDeck}" />
 			<Setter Property="BorderBrush" Value="{DynamicResource PestalBorder}" />
 			<Setter Property="BorderThickness" Value="1" />
-			<Setter Property="CornerRadius" Value="3" />
+			<Setter Property="CornerRadius" Value="5" />
 			<Setter Property="Padding" Value="10,8" />
 		</Style>
 
@@ -253,9 +253,9 @@
 		</Style>
 
 		<Style Selector="TextBlock.workspace-title">
-			<Setter Property="FontSize" Value="22" />
-			<Setter Property="FontWeight" Value="SemiBold" />
-			<Setter Property="LetterSpacing" Value="-0.2" />
+			<Setter Property="FontSize" Value="19" />
+			<Setter Property="FontWeight" Value="Bold" />
+			<Setter Property="LetterSpacing" Value="1.2" />
 			<Setter Property="Foreground" Value="{DynamicResource PestalText}" />
 		</Style>
 
@@ -273,13 +273,13 @@
 
 		<!-- Quick-add rows in the effect library -->
 		<Style Selector="Button.library-item">
-			<Setter Property="Background" Value="#212124" />
+			<Setter Property="Background" Value="#1A1A1D" />
 			<Setter Property="Foreground" Value="#DDDDE0" />
 			<Setter Property="BorderBrush" Value="#3A3A3D" />
 			<Setter Property="BorderThickness" Value="1" />
 			<Setter Property="FontSize" Value="11" />
 			<Setter Property="Padding" Value="10,6" />
-			<Setter Property="CornerRadius" Value="3" />
+			<Setter Property="CornerRadius" Value="6" />
 			<Setter Property="HorizontalAlignment" Value="Stretch" />
 			<Setter Property="HorizontalContentAlignment" Value="Left" />
 			<Setter Property="Cursor" Value="Hand" />
@@ -307,8 +307,8 @@
             <Setter Property="Foreground" Value="White" />
         </Style>
         <Style Selector="Button.nav.active /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#330F14" />
-            <Setter Property="Foreground" Value="{DynamicResource PestalAccentHi}" />
+            <Setter Property="Background" Value="#252528" />
+            <Setter Property="Foreground" Value="{DynamicResource PestalText}" />
             <Setter Property="BorderBrush" Value="{DynamicResource PestalAccent}" />
             <Setter Property="BorderThickness" Value="0,0,0,2" />
             <Setter Property="Padding" Value="13,8,13,6" />
@@ -332,7 +332,7 @@
             </Setter>
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="BorderBrush" Value="#545457" />
-            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="CornerRadius" Value="8" />
             <Setter Property="Padding" Value="18,9" />
             <Setter Property="BoxShadow" Value="0 3 6 0 #A0000000, inset 0 1 1 0 #70FFFFFF, inset 0 -3 4 0 #99000000" />
         </Style>
@@ -462,10 +462,10 @@
 
 		<!-- A hardware tile in the signal chain (pedal / amp head) -->
 		<Style Selector="Border.chain-chip">
-			<Setter Property="Background" Value="#1E1E21" />
+			<Setter Property="Background" Value="{StaticResource PestalChromeGradient}" />
 			<Setter Property="BorderBrush" Value="#545458" />
 			<Setter Property="BorderThickness" Value="1" />
-			<Setter Property="CornerRadius" Value="3" />
+			<Setter Property="CornerRadius" Value="6" />
 			<Setter Property="Padding" Value="0" />
 			<Setter Property="Cursor" Value="Hand" />
 		</Style>
@@ -542,7 +542,6 @@
         <Style Selector="ctrl|Knob.dial"><Setter Property="Height" Value="114" /></Style>
         <Style Selector="ctrl|Knob.blend"><Setter Property="Height" Value="94" /></Style>
         <Style Selector="Border.summary"><Setter Property="Padding" Value="16,9" /></Style>
-        <Style Selector="ScrollViewer.library-results"><Setter Property="MaxHeight" Value="267" /></Style>
         <Style Selector=":is(Window).compact ctrl|RoutingPanel"><Setter Property="Compact" Value="True" /></Style>
         <Style Selector="StackPanel.chip-actions">
             <Setter Property="HorizontalAlignment" Value="Right" />
@@ -575,13 +574,14 @@
         <Style Selector=":is(Window).compact ctrl|Knob.blend"><Setter Property="Height" Value="88" /></Style>
         <Style Selector=":is(Window).compact Button.nav"><Setter Property="Height" Value="38" /></Style>
         <Style Selector=":is(Window).compact TextBlock.workspace-title"><Setter Property="FontSize" Value="18" /></Style>
-        <Style Selector=":is(Window).compact ScrollViewer.library-results"><Setter Property="MaxHeight" Value="153" /></Style>
         <Style Selector=":is(Window).compact TextBlock.mic-help"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector="Viewbox.cone"><Setter Property="MaxHeight" Value="222" /></Style>
         <Style Selector=":is(Window).compact Viewbox.cone"><Setter Property="MaxHeight" Value="149" /></Style>
         <!-- The amp head grille follows the hero knob height so short windows keep room for the lane strips -->
-        <Style Selector=":is(Window).compact Viewbox.grille"><Setter Property="MaxHeight" Value="120" /></Style>
-        <Style Selector=":is(Window).short Viewbox.grille"><Setter Property="MaxHeight" Value="92" /></Style>
+        <Style Selector="ctrl|AmpGrille"><Setter Property="Height" Value="168" /></Style>
+        <Style Selector="ctrl|AmpGrille.parallel"><Setter Property="MaxHeight" Value="112" /></Style>
+        <Style Selector=":is(Window).compact ctrl|AmpGrille"><Setter Property="Height" Value="96" /></Style>
+        <Style Selector=":is(Window).short ctrl|AmpGrille"><Setter Property="Height" Value="64" /></Style>
         <Style Selector="Border.presets"><Setter Property="Padding" Value="14,7" /></Style>
         <Style Selector="Border.chain-bar"><Setter Property="Padding" Value="16,8" /></Style>
         <Style Selector=":is(Window).compact Border.presets"><Setter Property="Padding" Value="14,4" /></Style>
@@ -611,7 +611,6 @@
         <Style Selector=":is(Window).short ctrl|Knob.blend"><Setter Property="Height" Value="80" /></Style>
         <Style Selector=":is(Window).short TextBlock.section-label"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector=":is(Window).short Viewbox.cone"><Setter Property="MaxHeight" Value="126" /></Style>
-        <Style Selector=":is(Window).short ScrollViewer.library-results"><Setter Property="MaxHeight" Value="124" /></Style>
         <!-- Short windows: the decorative rack vents give their height to the amp lanes -->
         <Style Selector=":is(Window).short ctrl|RackVent"><Setter Property="IsVisible" Value="False" /></Style>
         <!-- The hero knobs fill the head row: they grow to MaxHeight on tall windows and give height back
@@ -628,5 +627,101 @@
         <Style Selector=":is(Window).compact Slider.eq-band"><Setter Property="Height" Value="100" /></Style>
         <Style Selector=":is(Window).short Slider.eq-band"><Setter Property="Height" Value="78" /></Style>
         <Style Selector=":is(Window).compact StackPanel.module-stack"><Setter Property="Spacing" Value="6" /></Style>
+        <Style Selector="Image.library-art"><Setter Property="Height" Value="55" /></Style>
+        <Style Selector=":is(Window).compact Image.library-art"><Setter Property="Height" Value="38" /></Style>
+        <Style Selector="Border.rack.mat">
+            <Setter Property="Background">
+                <RadialGradientBrush RadiusX="72%" RadiusY="72%">
+                    <GradientStop Color="#303033" Offset="0" />
+                    <GradientStop Color="#0F0F11" Offset="1" />
+                </RadialGradientBrush>
+            </Setter>
+        </Style>
+        <Style Selector="Border.stomp">
+            <Setter Property="CornerRadius" Value="16" />
+            <Setter Property="BorderBrush" Value="#62FFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BoxShadow" Value="0 8 12 0 #A0000000" />
+        </Style>
+        <Style Selector="Border.enamel">
+            <Setter Property="Background">
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="30%,100%">
+                    <GradientStop Color="#961B1B1D" Offset="0" />
+                    <GradientStop Color="#AC060607" Offset="1" />
+                </LinearGradientBrush>
+            </Setter>
+            <Setter Property="CornerRadius" Value="15" />
+            <Setter Property="Padding" Value="18,12,18,16" />
+            <Setter Property="BoxShadow" Value="inset 0 2 3 0 #65FFFFFF, inset 0 -5 2 0 #80000000" />
+        </Style>
+        <Style Selector="TextBlock.stomp-title">
+            <Setter Property="FontSize" Value="30" />
+            <Setter Property="FontWeight" Value="Black" />
+            <Setter Property="FontStyle" Value="Italic" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="ToggleButton.footswitch">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <ContentPresenter Content="{TemplateBinding Content}" Background="Transparent" Padding="12,0" />
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Border.bezel">
+            <Setter Property="Width" Value="44" />
+            <Setter Property="Height" Value="44" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="BorderThickness" Value="4" />
+            <Setter Property="CornerRadius" Value="22" />
+            <Setter Property="BoxShadow" Value="0 2 4 1 #B0000000" />
+        </Style>
+        <Style Selector="ToggleButton.footswitch:checked Border.bezel">
+            <Setter Property="BoxShadow" Value="0 1 10 2 #90FFFFFF" />
+        </Style>
+        <Style Selector="ToggleButton.footswitch:not(:checked) Border.bezel, Grid.pedal-icon.bypassed">
+            <Setter Property="Opacity" Value="0.46" />
+        </Style>
+        <Style Selector="ToggleButton.footswitch:pointerover Border.bezel">
+            <Setter Property="Opacity" Value="0.85" />
+        </Style>
+        <Style Selector="ToggleButton.footswitch:pressed Border.bezel">
+            <Setter Property="RenderTransform" Value="scale(0.90)" />
+        </Style>
+        <Style Selector="Button.preset-name">
+            <Setter Property="Width" Value="320" />
+            <Setter Property="Background" Value="#08080A" />
+        </Style>
+        <Style Selector=":is(Window).narrow Button.preset-name"><Setter Property="Width" Value="222" /></Style>
+        <Style Selector="Border.rack.head">
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="BorderBrush" Value="#646467" />
+            <Setter Property="BoxShadow" Value="0 5 10 0 #A0000000, inset 0 2 3 0 #80FFFFFF, inset 0 -4 4 0 #B0000000" />
+        </Style>
+        <Style Selector="Ellipse.fastener">
+            <Setter Property="Width" Value="11" />
+            <Setter Property="Height" Value="11" />
+            <Setter Property="Margin" Value="4" />
+            <Setter Property="Stroke" Value="#050506" />
+            <Setter Property="Fill">
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                    <GradientStop Offset="0" Color="#282828" />
+                    <GradientStop Offset=".42" Color="#AAAAAA" />
+                    <GradientStop Offset=".43" Color="#080809" />
+                    <GradientStop Offset=".57" Color="#080809" />
+                    <GradientStop Offset=".58" Color="#777779" />
+                    <GradientStop Offset="1" Color="#252526" />
+                </LinearGradientBrush>
+            </Setter>
+        </Style>
+        <Style Selector="Border.rack.speaker, Border.rack.microphone">
+            <Setter Property="Background" Value="{StaticResource PestalWindowGradient}" />
+        </Style>
+        <Style Selector="StackPanel.mic-a, StackPanel.mic-b">
+            <Setter Property="Background" Value="#17171A" />
+        </Style>
+        <Style Selector="Border.rack.tuner">
+            <Setter Property="CornerRadius" Value="12" />
+        </Style>
     </Application.Styles>
 </Application>

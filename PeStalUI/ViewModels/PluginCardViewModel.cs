@@ -137,6 +137,13 @@ public class PluginCardViewModel : ViewModelBase
     public string PedalFamily => !IsCapturePedal ? Name : SkinChoice == "Auto" ? detectedSkin : SkinChoice;
     public string SkinColor => PedalProfile.Color(PedalFamily);
     public string SkinLabel => IsCapturePedal ? $"{PedalFamily} · {Name}" : PedalFamily;
+    public string FaceplateTitle => PedalFamily.ToUpperInvariant();
+    public double FaceplateWidth => IsGraphicPedal ? 620 : IsCapturePedal || IsConvoReverb ? 576 : BasicParameters.Count switch
+    {
+        1 or 2 => 320,
+        3 => 414,
+        _ => 516
+    };
 
     async Task ReadMetadata(string stem, string folder)
     {
@@ -161,6 +168,7 @@ public class PluginCardViewModel : ViewModelBase
         OnPropertyChanged(nameof(PedalFamily));
         OnPropertyChanged(nameof(SkinLabel));
         OnPropertyChanged(nameof(SkinColor));
+        OnPropertyChanged(nameof(FaceplateTitle));
     }
 
     public bool IsCapturePedal => Role == "Fx" && Name is "NAM" or "NAMMulti";
