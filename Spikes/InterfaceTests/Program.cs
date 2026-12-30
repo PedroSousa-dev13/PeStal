@@ -502,8 +502,38 @@ internal static class Program
             Check(vm.RigChips.All(c => c.Title != "Chorus") && vm.FxCards.All(c => c.Name != "Chorus"), "shared effect removed");
             vm.SelectTabCommand.Execute("tuner");
             vm.TunerState.TuningIndex = Array.IndexOf(vm.TunerState.Tunings, "Drop D");
+            var tune = vm.TunerState;
+            engine.Client.SimulateFrequency = 109; // A2, 16 cents flat
+            Pump(800); // the simulated audio runs at half speed
             Render("tuner");
             Check(vm.Tuner.IsActive, "tuner activated");
+            Check(tune.HasSignal && tune.Strings[1].IsTarget && !tune.InTune && Math.Abs(tune.Cents + 15.8) < 1.5,
+                $"tuner hears the flat A string ({tune.NoteName}{tune.Octave} {tune.Cents:F1})");
+            engine.Client.SimulateFrequency = 110;
+            var wait = System.Diagnostics.Stopwatch.StartNew();
+            while (!tune.InTune && wait.ElapsedMilliseconds < 2000) Pump(10);
+            Check(wait.ElapsedMilliseconds < 600, $"needle reaches the new pitch in {wait.ElapsedMilliseconds} ms");
+            Pump(700);
+            Render("tuner-in-tune");
+            Check(tune.Strings[1].IsTuned && tune.Strings.Count(s => s.IsTuned) == 1, "a string that stays in tune is marked");
+            tune.Strings[0].SelectCommand.Execute(null);
+            Pump(300);
+            Check(!tune.IsAuto && tune.NoteName == "D" && tune.Cents == 50, "a locked string ignores its neighbours");
+            tune.AutoCommand.Execute(null);
+            engine.Client.SimulateFrequency = 0;
+            Pump(600);
+            Check(!tune.HasSignal && !tune.InTune, "silence is not a note");
+            Pump(1700);
+            Check(!tune.IsHolding, "the last reading clears");
+            Render("tuner-idle");
+            engine.Client.SimulateFrequency = 440;
+            tune.TuningIndex = 0;
+            window.Width = 1900; window.Height = 1000;
+            Render("tuner-large");
+            Check(!tune.HasStrings && tune.NoteName == "A" && tune.Octave == 4, "chromatic has no string buttons");
+            window.Width = 1320; window.Height = 780;
+            tune.TuningIndex = Array.IndexOf(tune.Tunings, "Drop D");
+            Pump();
             vm.SelectTabCommand.Execute("amp");
             while (vm.CanAddAmp)
             {
@@ -534,7 +564,10 @@ internal static class Program
             vm.SelectTabCommand.Execute("cab");
             Render("smallcab");
             vm.SelectTabCommand.Execute("tuner");
+            engine.Client.SimulateFrequency = 148; // D3, 14 cents sharp
+            Pump(800); // the simulated audio runs at half speed
             Render("smalltuner");
+            engine.Client.SimulateFrequency = 440;
             vm.SelectTabCommand.Execute("amp");
             window.Width = 1320;
             window.Height = 700;
@@ -768,6 +801,14 @@ internal static class Program
             tuner.TuningIndex = Array.IndexOf(tuner.Tunings, "E Standard");
             tuner.Update(82.407f);
             Check(tuner.InTune && tuner.NoteName == "E", "standard recognizes E2");
+            tuner.TuningIndex = 0;
+            tuner.Update(440, .016);
+            for (int i = 0; i < 8; i++) tuner.Update(446, .016); // +23.4 cents
+            Check(Math.Abs(tuner.Cents - 23.4) < 2, $"needle follows within 130 ms ({tuner.Cents:F1})");
+            tuner.Update(453.5f, .016); // +52 cents: between A and Bb
+            Check(tuner.NoteName == "A", "a note between two does not flicker");
+            tuner.Update(466.2f, .016);
+            Check(tuner.NoteName == "Bb" && tuner.InTune, "a new note shows at once");
 
             // ---- offline measurements on the real engine ----
             engine.Client.StopSimulateAudio = true;
@@ -832,7 +873,7 @@ internal static class Program
             ampUnit.Gain!.Parameter.Value = 18;
             ampUnit.Master!.Parameter.Value = -12;
             vm.AddAmpCommand.Execute(null);
-            Pump(400);
+            Pump(800); // the simulated audio runs at half speed
             Check(vm.AmpCount == 2, "second lane for the audio checks");
             var unitA = vm.Amps.First(a => a.Slot == 1);
             var unitB = vm.Amps.First(a => a.Slot == 2);

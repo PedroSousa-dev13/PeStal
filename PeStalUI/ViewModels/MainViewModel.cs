@@ -58,6 +58,10 @@ public class MainViewModel : ViewModelBase
     public TunerViewModel TunerState { get; } = new();
 
     readonly DispatcherTimer refreshTimer;
+
+    // The needle follows the string on every frame, only while the TUNER tab is open
+    readonly DispatcherTimer tunerTimer = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(16) };
+    readonly System.Diagnostics.Stopwatch tunerClock = new();
     bool wasPresetLoading;
     int lastDefinitionsVersion = -1;
 
@@ -76,6 +80,12 @@ public class MainViewModel : ViewModelBase
         refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
         refreshTimer.Tick += (_, _) => Refresh();
         refreshTimer.Start();
+        tunerTimer.Tick += (_, _) =>
+        {
+            double seconds = Math.Min(tunerClock.Elapsed.TotalSeconds, 0.25);
+            tunerClock.Restart();
+            TunerState.Update(Tuner.ReadPitch(), seconds);
+        };
 
         RebuildRig();
         RefilterPresets();
@@ -168,7 +178,13 @@ public class MainViewModel : ViewModelBase
         activeTab = tab;
 
         Tuner.SetActive(tab == "tuner");
-        if (tab == "tuner") TunerState.Reset();
+        if (tab == "tuner")
+        {
+            TunerState.Reset();
+            tunerClock.Restart();
+            tunerTimer.Start();
+        }
+        else tunerTimer.Stop();
 
         OnPropertyChanged(nameof(ActiveTab));
         OnPropertyChanged(nameof(IsAmpTab));
@@ -1915,10 +1931,6 @@ public class MainViewModel : ViewModelBase
             lastReverbHint = reverbHint;
             OnPropertyChanged(nameof(ShowReverbDropHint));
         }
-
-        // The engine publishes Pitch and Beat ~10×/second; polling on the same 100 ms tick is enough.
-        if (IsTunerTab)
-            TunerState.Update(Tuner.ReadPitch());
 
         RefreshUiPrefs();
         RememberLevels();

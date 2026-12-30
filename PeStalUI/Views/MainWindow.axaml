@@ -915,7 +915,7 @@
                       IsVisible="{Binding IsTunerTab}">
 
                     <!-- Page header -->
-                    <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="20">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="20">
                         <StackPanel Spacing="1" VerticalAlignment="Center">
                             <TextBlock Text="TUNER" Classes="workspace-title" />
                             <TextBlock Text="A4 = 440 Hz" Classes="page-subtitle section-label" FontSize="11" />
@@ -923,15 +923,13 @@
                         <ComboBox Grid.Column="1" Width="180" VerticalAlignment="Center"
                                   ItemsSource="{Binding TunerState.Tunings}" SelectedIndex="{Binding TunerState.TuningIndex, Mode=TwoWay}"
                                   AutomationProperties.Name="Guitar tuning" />
-                        <TextBlock Grid.Column="2" Text="{Binding TunerState.StringsText}" VerticalAlignment="Center"
-                                   FontWeight="SemiBold" Foreground="{StaticResource PestalAccentHi}" TextWrapping="Wrap" />
                     </Grid>
                     <!-- One big tuner: the display takes the whole page -->
                     <Border Grid.Row="1" Classes="rack tuner">
                         <Grid RowDefinitions="*,Auto" RowSpacing="10">
                             <Border Background="#09090B" CornerRadius="6" BorderThickness="1" BorderBrush="#505054"
                                     BoxShadow="inset 0 3 10 0 #FF000000" />
-                            <ctrl:TunerDisplay MinHeight="180" Margin="6"
+                            <ctrl:TunerDisplay MinHeight="160" Margin="6"
                                                NoteName="{Binding TunerState.NoteName}"
                                                Octave="{Binding TunerState.Octave}"
                                                FrequencyText="{Binding TunerState.FrequencyText}"
@@ -939,15 +937,34 @@
                                                CentsText="{Binding TunerState.CentsText}"
                                                InTune="{Binding TunerState.InTune}"
                                                HasSignal="{Binding TunerState.HasSignal}"
+                                               IsHolding="{Binding TunerState.IsHolding}"
                                                Strobe="{Binding TunerState.StrobeHistory}"
                                                AutomationProperties.Name="Tuner display" />
-                            <Grid Grid.Row="1" ColumnDefinitions="*,Auto,*" ColumnSpacing="16">
-                                <ctrl:RackVent Height="12" />
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                                    <Ellipse Width="8" Height="8" Fill="#5BD98A" IsVisible="{Binding TunerState.InTune}" />
-                                    <TextBlock Classes="caption" Text="TOLERANCE   ±3 CENTS" />
-                                </StackPanel>
-                                <ctrl:RackVent Grid.Column="2" Height="12" />
+                            <!-- The tuning's strings: the one being heard lights up, a tick marks the ones in tune -->
+                            <Grid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="6" Margin="6,2,6,6"
+                                  IsVisible="{Binding TunerState.HasStrings}">
+                                <Button Classes="string auto" Classes.locked="{Binding TunerState.IsAuto}" Content="Auto"
+                                        Command="{Binding TunerState.AutoCommand}"
+                                        ToolTip.Tip="Follow whichever string you play" />
+                                <ItemsControl Grid.Column="1" ItemsSource="{Binding TunerState.Strings}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><UniformGrid Rows="1" ColumnSpacing="6" /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Classes="string" Classes.target="{Binding IsTarget}" Classes.tuned="{Binding IsTuned}"
+                                                    Classes.locked="{Binding IsLocked}" Command="{Binding SelectCommand}"
+                                                    AutomationProperties.Name="{Binding Name, StringFormat='Tune only {0}'}"
+                                                    ToolTip.Tip="Tune only this string. Click again for Auto">
+                                                <StackPanel Orientation="Horizontal" Spacing="7">
+                                                    <TextBlock Text="{Binding Name}" />
+                                                    <Path Data="M0,5 L4,9 L11,0" Stroke="#5BD98A" StrokeThickness="2" VerticalAlignment="Center"
+                                                          IsVisible="{Binding IsTuned}" />
+                                                </StackPanel>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
                             </Grid>
                         </Grid>
                     </Border>

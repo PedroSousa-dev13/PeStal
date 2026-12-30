@@ -205,6 +205,9 @@ namespace StompboxAPI
 
         long samplePos = 0;
 
+        /// <summary>The note SimulateAudio plays, in Hz (0 = silence).</summary>
+        public double SimulateFrequency { get; set; } = 440;
+
         public unsafe void SimulateAudio()
         {
             int bufferSize = 1024;
@@ -226,7 +229,7 @@ namespace StompboxAPI
                 {
                     inBuf[i] = 0;
 
-                    inBuf[i] += (float)Math.Sin(((float)samplePos / (float)sampleRate) * 440 * Math.PI * 2) * 0.25f;
+                    inBuf[i] += (float)Math.Sin(((float)samplePos / (float)sampleRate) * SimulateFrequency * Math.PI * 2) * 0.25f;
 
                     samplePos++;
                 }

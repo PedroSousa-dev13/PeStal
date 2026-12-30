@@ -2,11 +2,28 @@ using PeStalUI.Utilities;
 
 namespace PeStalUI.ViewModels;
 
+/// <summary>One string of the chosen tuning: click it to lock the tuner to it, click again to go back to Auto.</summary>
+public sealed class TunerString : ViewModelBase
+{
+    bool isTarget, isTuned, isLocked;
+
+    public TunerString(int midi, string name, RelayCommand select) => (Midi, Name, SelectCommand) = (midi, name, select);
+
+    public int Midi { get; }
+    public string Name { get; }
+    public RelayCommand SelectCommand { get; }
+
+    /// <summary>The string the readout is showing.</summary>
+    public bool IsTarget { get => isTarget; set => Set(ref isTarget, value); }
+
+    /// <summary>It stayed in tune the last time it was played.</summary>
+    public bool IsTuned { get => isTuned; set => Set(ref isTuned, value); }
+    public bool IsLocked { get => isLocked; set => Set(ref isLocked, value); }
+}
+
 /// <summary>
-/// The chromatic tuner's state: nearest note, cents offset and a pitch-history strobe, fed by the engine's
-/// Pitch output (~10 detections/second). The note/cents maths is ported from the fork's TunerInterface.cs
-/// (note table B0–A6, cents = 1200·log2(f/fNote), jump-snapping smoothing); the smoothing constant is tuned
-/// for the 10 Hz update rate instead of the old per-frame one.
+/// The tuner's state: nearest note or string, cents offset and pitch history, fed by the engine's Pitch output
+/// (50 detections/second) on every frame. All smoothing is in seconds, so it feels the same at any refresh rate.
 /// </summary>
 public class TunerViewModel : ViewModelBase
 {
@@ -37,16 +54,50 @@ public class TunerViewModel : ViewModelBase
         set
         {
             if (value < 0 || value >= targets.Length || !Set(ref tuningIndex, value)) return;
+            BuildStrings();
             Reset();
-            OnPropertyChanged(nameof(StringsText));
         }
     }
-    public string StringsText => tuningIndex == 0 ? "" : "Low to high    " +
-        string.Join("    ", targets[tuningIndex].Notes.Select(n => NoteNames[n % 12] + (n / 12 - 1)));
+
+    TunerString[] strings = [];
+
+    /// <summary>The chosen tuning's strings, low to high. Empty in Chromatic.</summary>
+    public TunerString[] Strings { get => strings; private set { if (Set(ref strings, value)) OnPropertyChanged(nameof(HasStrings)); } }
+    public bool HasStrings => strings.Length > 0;
+    public bool IsAuto => strings.All(s => !s.IsLocked);
+    public RelayCommand AutoCommand { get; }
+
+    public TunerViewModel() => AutoCommand = new RelayCommand(() => Lock(null));
+
+    void BuildStrings()
+    {
+        Strings = targets[tuningIndex].Notes.Select(midi =>
+        {
+            TunerString? item = null;
+            return item = new TunerString(midi, NoteNames[midi % 12] + (midi / 12 - 1), new RelayCommand(() => Lock(item)));
+        }).ToArray();
+        OnPropertyChanged(nameof(IsAuto));
+    }
+
+    void Lock(TunerString? item)
+    {
+        bool release = item == null || item.IsLocked;
+        foreach (TunerString each in strings) each.IsLocked = !release && each == item;
+        OnPropertyChanged(nameof(IsAuto));
+        ClearReading();
+        ClearHistory();
+    }
+
     const int LowestMidi = 23;   // B0
     const int HighestMidi = 105; // A6
-    const double InTuneWindow = 3; // cents
-    const int StrobeLength = 36;
+    const double InTuneWindow = 3;    // cents
+    const double LeaveTuneWindow = 4; // a little wider, so a note on the edge does not flicker
+    const double NoteHysteresis = 0.6; // semitones: a note between two keeps the current one
+    const double HoldTime = 1.5;      // seconds the last reading stays on screen, dimmed
+    const double TextInterval = 0.1;  // seconds between number changes, so they can be read
+    const double TunedTime = 0.4;     // seconds in (or out of) tune before a string's mark changes
+    const double StrobeInterval = 0.05;
+    const int StrobeLength = 101;     // five seconds
 
     readonly Queue<double> strobe = new();
 
@@ -57,7 +108,10 @@ public class TunerViewModel : ViewModelBase
     double cents;
     bool inTune;
     bool hasSignal;
+    bool isHolding;
     double smoothedCents;
+    int currentMidi;
+    double silence, textAge, strobeAge, settled;
     IReadOnlyList<double> strobeHistory = Array.Empty<double>();
 
     public string NoteName { get => noteName; private set => Set(ref noteName, value); }
@@ -71,66 +125,117 @@ public class TunerViewModel : ViewModelBase
     public bool InTune { get => inTune; private set => Set(ref inTune, value); }
     public bool HasSignal { get => hasSignal; private set => Set(ref hasSignal, value); }
 
+    /// <summary>The note just faded out: its reading stays on screen for a moment.</summary>
+    public bool IsHolding { get => isHolding; private set => Set(ref isHolding, value); }
+
     /// <summary>The last pitches as semitone offsets from the target note (NaN = a silent gap).</summary>
     public IReadOnlyList<double> StrobeHistory { get => strobeHistory; private set => Set(ref strobeHistory, value); }
 
-    /// <summary>Clears the display when the tab opens (the detector starts fresh).</summary>
+    /// <summary>Clears the display when the tab opens or the tuning changes (the detector starts fresh).</summary>
     public void Reset()
     {
+        foreach (TunerString item in strings) item.IsTuned = false;
+        ClearHistory();
+        ClearReading();
+    }
+
+    void ClearHistory()
+    {
         strobe.Clear();
+        strobeAge = 0;
+        StrobeHistory = Array.Empty<double>();
+    }
+
+    void ClearReading()
+    {
         smoothedCents = 0;
+        currentMidi = 0;
+        silence = settled = 0;
 
         HasSignal = false;
+        IsHolding = false;
         InTune = false;
         Cents = 0;
         CentsText = "";
         FrequencyText = "";
         NoteName = "—";
-        StrobeHistory = Array.Empty<double>();
+        foreach (TunerString item in strings) item.IsTarget = false;
     }
 
-    /// <summary>One detector reading (Hz). Below ~20 Hz there is no usable pitch.</summary>
-    public void Update(float pitch)
+    /// <summary>One detector reading (Hz) and the seconds since the last one. Below ~20 Hz there is no usable pitch.</summary>
+    public void Update(float pitch, double seconds = 0.1)
     {
         if (!float.IsFinite(pitch) || pitch <= 20)
         {
+            if (HasSignal) (IsHolding, silence, settled) = (true, 0, 0);
             HasSignal = false;
             InTune = false;
-            PushStrobe(double.NaN);
+            silence += seconds;
+            if (IsHolding && silence >= HoldTime) ClearReading();
+            PushStrobe(double.NaN, seconds);
             return;
         }
 
         bool fresh = !HasSignal;
-        HasSignal = true;
-
         double detected = 69 + 12 * Math.Log2(pitch / 440.0);
-        int midi = (int)Math.Round(detected);
-        if (tuningIndex != 0)
-            midi = targets[tuningIndex].Notes.MinBy(n => Math.Abs(n - detected));
-        midi = Math.Clamp(midi, LowestMidi, HighestMidi);
+        int midi = Target(detected);
+        double rawCents = 100 * (detected - midi);
 
-        double noteFrequency = 440.0 * Math.Pow(2, (midi - 69) / 12.0);
-        double rawCents = 1200 * Math.Log2(pitch / noteFrequency);
+        // Far from the needle: follow at once. Close to it: steady enough to read
+        double time = Math.Abs(rawCents - smoothedCents) > 8 ? 0.03 : 0.09;
+        bool changed = fresh || midi != currentMidi;
+        smoothedCents = changed || Math.Abs(rawCents - smoothedCents) > 50 ? rawCents
+            : smoothedCents + (rawCents - smoothedCents) * (1 - Math.Exp(-seconds / time));
 
-        // Ported from TunerInterface: a jump over 10 cents snaps (new note), small moves ease in
-        if (fresh || Math.Abs(rawCents - smoothedCents) > 10)
-            smoothedCents = rawCents;
-        else
-            smoothedCents = smoothedCents * 0.85 + rawCents * 0.15;
+        if (changed) settled = 0;
+        currentMidi = midi;
+        HasSignal = true;
+        IsHolding = false;
 
         NoteName = NoteNames[((midi % 12) + 12) % 12];
         Octave = midi / 12 - 1;
-        FrequencyText = $"{pitch:0.0} Hz";
         Cents = Math.Clamp(smoothedCents, -50, 50);
-        double rounded = Math.Round(smoothedCents);
-        CentsText = rounded.ToString("+0;-0;0") + (Math.Abs(rounded) == 1 ? " cent" : " cents");
-        InTune = Math.Abs(smoothedCents) <= InTuneWindow;
+        InTune = Math.Abs(smoothedCents) <= (InTune && !changed ? LeaveTuneWindow : InTuneWindow);
 
-        PushStrobe(12 * Math.Log2(pitch / noteFrequency));
+        textAge += seconds;
+        if (changed || textAge >= TextInterval - 1e-6)
+        {
+            textAge = 0;
+            FrequencyText = $"{440.0 * Math.Pow(2, (midi - 69 + smoothedCents / 100) / 12):0.0} Hz";
+            double rounded = Math.Round(smoothedCents);
+            CentsText = rounded.ToString("+0;-0;0") + (Math.Abs(rounded) == 1 ? " cent" : " cents");
+        }
+
+        MarkStrings(seconds);
+        PushStrobe(changed ? double.NaN : rawCents / 100, seconds); // a gap between notes, not a line
     }
 
-    void PushStrobe(double semitoneOffset)
+    int Target(double detected)
     {
+        if (strings.FirstOrDefault(s => s.IsLocked) is { } locked) return locked.Midi;
+        if (HasSignal && currentMidi != 0 && Math.Abs(detected - currentMidi) <= NoteHysteresis) return currentMidi;
+        int midi = HasStrings ? strings.MinBy(s => Math.Abs(s.Midi - detected))!.Midi : (int)Math.Round(detected);
+        return Math.Clamp(midi, LowestMidi, HighestMidi);
+    }
+
+    void MarkStrings(double seconds)
+    {
+        // Counts up in tune and down out of tune, so the pick attack alone never changes a mark
+        settled = InTune ? Math.Max(settled, 0) + seconds : Math.Min(settled, 0) - seconds;
+
+        foreach (TunerString item in strings)
+        {
+            item.IsTarget = item.Midi == currentMidi;
+            if (item.IsTarget && Math.Abs(settled) >= TunedTime) item.IsTuned = settled > 0;
+        }
+    }
+
+    void PushStrobe(double semitoneOffset, double seconds)
+    {
+        strobeAge += seconds;
+        if (strobeAge < StrobeInterval - 1e-6) return;
+        strobeAge = Math.Min(strobeAge - StrobeInterval, StrobeInterval);
+
         strobe.Enqueue(semitoneOffset);
 
         while (strobe.Count > StrobeLength)

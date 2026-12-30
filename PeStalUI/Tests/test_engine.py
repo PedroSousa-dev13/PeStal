@@ -141,6 +141,51 @@ class Engine(unittest.TestCase):
             self.lib.Process(self.processor, a + 4 * i, b + 4 * i, min(BLOCK, len(source) - i))
         return out
 
+    # ---- tuner ----
+
+    def tuner(self, rate):
+        self.lib.InitProcessor(self.processor, rate)
+        plugin = self.lib.CreatePlugin(self.processor, b'Tuner_1')
+        self.command('SetChain Input Tuner_1')
+        self.id = 'Tuner_1'
+        self.enable(True)
+        parameters = (self.lib.GetPluginParameter(plugin, i) for i in range(self.lib.GetPluginNumParameters(plugin)))
+        return next(p for p in parameters if self.lib.GetParameterName(p) == b'Pitch')
+
+    def readings(self, pitch, samples):
+        """The pitch after every block."""
+        result = []
+        for i in range(0, len(samples), BLOCK):
+            self.play(samples[i:i + BLOCK])
+            result.append(self.lib.GetParameterValue(pitch))
+        return result
+
+    def test_tuner_is_fast_and_right_at_every_engine_rate(self):
+        for rate in (44100, 48000, 96000, 192000):  # 192000 is 48 kHz with 4x oversampling
+            pitch = self.tuner(rate)
+            for hz in (55, 82.41, 329.63):
+                with self.subTest(rate=rate, hz=hz):
+                    self.readings(pitch, silence(.2 * rate / RATE))
+                    # Half a second with overtones, then a plain sine, as a string sounds once it fades
+                    note = array.array('f', (sum(a * math.sin(2 * math.pi * hz * k * i / rate) for k, a in
+                                                 ((1, .03), (2, .08), (3, .06), (4, .03)) if k == 1 or i < rate // 2)
+                                             for i in range(rate)))
+                    seen = [1200 * math.log2(max(p, 1) / hz) for p in self.readings(pitch, note)]
+                    second = rate / BLOCK
+                    settled = seen[int(.12 * second):int(.48 * second)] + seen[int(.65 * second):]
+                    self.assertLess(max(map(abs, settled)), .5)
+
+    def test_tuner_ignores_hiss_and_forgets_the_last_note(self):
+        import random
+        pitch = self.tuner(RATE)
+        hiss = random.Random(1)
+        self.assertEqual(max(self.readings(pitch, [hiss.gauss(0, .001) for _ in range(RATE)])), 0)
+        self.assertGreater(self.readings(pitch, tone(110, .3))[-1], 109)
+        self.enable(False)
+        self.play(silence(.1))
+        self.enable(True)
+        self.assertEqual(max(self.readings(pitch, silence(.3))), 0)
+
     # ---- amps ----
 
     def test_more_gain_never_turns_an_amp_clean(self):
