@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.8.0 — por publicar
+## 0.8.0 — 2026-12-30
 
 - **Amp**: mais gain é sempre mais drive. As capturas só conhecem entradas até 0 dBFS; acima disso o amp ficava mais limpo ou saltava de nível.
 - **Tempo**: BPM e TAP (tecla `T`) na barra de presets. Delay, Tremolo, Chorus, Flanger, Phaser e Vibrato podem seguir o tempo em figuras rítmicas (botão ♪ no knob). Presets e snapshots guardam a figura e o tempo.
