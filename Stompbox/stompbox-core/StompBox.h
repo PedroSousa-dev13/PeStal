@@ -94,6 +94,7 @@ public:
 	bool NeedsInit = true;
 	bool EnabledIsDirty = false;
 	bool ParamIsDirty = false;
+	float ActiveMix = -1;	// Audio thread only: how much of the plugin is in the signal, 0 to 1 (-1: not processed yet)
 	std::function<void(int, int, int)> MidiCallback = nullptr;
 
 	StompBox();
@@ -124,6 +125,7 @@ public:
 	{
 		(void)newSamplingFreq;
 	}
+	// Back to silence: drops echoes, tails and filter states. Audio thread, before a plugin that was off is heard again.
 	virtual void instanceClear() {};
 
     // Audio thread only. Pin a capture for this block before deciding whether to mix its lane.
