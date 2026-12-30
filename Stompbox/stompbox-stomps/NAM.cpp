@@ -62,6 +62,13 @@ void NAM::ProcessChunk(int count, float* input, float* output, bool last)
 
     NeuralAudio::NeuralModel* activeModel = nam->Model.get();
 
+    // A model that was just swapped in starts at full quality
+    if (activeModel != scaledModel)
+    {
+        scaledModel = activeModel;
+        currentQualityScale = 1.0f;
+    }
+
     if (qualityScale != currentQualityScale)
     {
         activeModel->SetQualityScaleFactor(qualityScale);
@@ -69,8 +76,11 @@ void NAM::ProcessChunk(int count, float* input, float* output, bool last)
         currentQualityScale = qualityScale;
     }
 
+    for (int i = 0; i < count; i++)
+        output[i] = LimitCaptureDrive(input[i]);
+
     // At the model's rate (straight through when it matches the device's)
-    nam->Adapter.Process(std::span<const float>(input, count), std::span<float>(output, count),
+    nam->Adapter.Process(std::span<const float>(output, count), std::span<float>(output, count),
         [activeModel](std::span<const float> in, std::span<float> out)
         {
             activeModel->Process(in.data(), out.data(), in.size());
@@ -82,6 +92,6 @@ void NAM::ProcessChunk(int count, float* input, float* output, bool last)
 
     for (int i = 0; i < count; i++)
     {
-        output[i] *= modelLoudnessAdjustmentGain;
+        output[i] = IsFiniteSample(output[i]) ? output[i] * modelLoudnessAdjustmentGain : 0.0f;
     }
 }

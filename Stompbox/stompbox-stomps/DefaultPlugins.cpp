@@ -14,6 +14,7 @@
 #include "AmpTone.h"
 #include "Tremolo.h"
 #include "PitchShift.h"
+#include "Octave.h"
 #include "Fuzz.h"
 #include "GraphicEqualizer.h"
 #include "SymDspStomp.h"
@@ -34,7 +35,6 @@
 #include "SymDsp/SpringDsp.h"
 #include "SymDsp/ScreamerDsp.h"
 #include "SymDsp/DistortionDsp.h"
-#include "SymDsp/OctaveDsp.h"
 
 StompBox* CreateInputGainPlugin(PluginFactory &factory)
 {
@@ -157,9 +157,13 @@ StompBox* CreateDistortionPlugin(PluginFactory& factory)
 
 StompBox* CreateOctavePlugin(PluginFactory& factory)
 {
-	// Name, category, colors and parameters come from the SymDsp effect (stompbox-symdsp/Effects/Octave.cs):
-	// an octave-down voice under the dry signal.
-	return new SymDspStomp<OctaveDsp>();
+	Octave* octave = new Octave();
+	octave->Category = PluginCategory::Modulation;
+
+	octave->BackgroundColor = "#6a4b9c";
+	octave->ForegroundColor = "#ffffff";
+
+	return octave;
 }
 
 StompBox* CreateCompressorPlugin(PluginFactory& factory)

@@ -5,6 +5,7 @@
 #include "architecture.hpp"
 
 #include "PluginProcessor.h"
+#include "FiniteAudio.h"
 #include "PathUtf8.h"
 
 #ifdef __linux__
@@ -121,6 +122,7 @@ void PluginProcessor::SetMaxAudioBufferSize(size_t numSamples)
 {
     splitBuffer.resize(numSamples);
     branchBuffer.resize(numSamples);
+    dryBuffer.resize(numSamples);
 }
 
 void PluginProcessor::ScanPresets()
@@ -131,10 +133,20 @@ void PluginProcessor::ScanPresets()
     {
         presets.push_back(PathToUtf8(entry.path().filename()));
     }
+
+    // By name, whatever order the file system lists them in
+    std::sort(presets.begin(), presets.end(), [](const std::string& a, const std::string& b)
+    {
+        return std::lexicographical_compare(a.begin(), a.end(), b.begin(), b.end(),
+            [](unsigned char x, unsigned char y) { return std::tolower(x) < std::tolower(y); });
+    });
 }
 
 void PluginProcessor::SetBPM(float newBpm)
 {
+    if (!(newBpm > 0))
+        return;
+
     bpm = newBpm;
 
     for (auto& element : chainList)
@@ -300,6 +312,11 @@ void PluginProcessor::UpdatePlugins()
 
     fprintf(stderr, "Update Plugins\n");
 
+    // Found in the rig, not in the factory: this runs on the audio thread, and the interface may be adding a plugin to
+    // the factory's map right now (that crashed or froze the app)
+    tuner = nullptr;
+    audioFileRecorder = nullptr;
+
     for (auto& element : chainList)
     {
         for (auto& plugin : element->Plugins.GetRead())
@@ -309,6 +326,11 @@ void PluginProcessor::UpdatePlugins()
                 InitPlugin(plugin);
             }
 
+            if (plugin->ID == "Tuner")
+                tuner = plugin;
+            else if (plugin->ID == "AudioFileRecorder")
+                audioFileRecorder = plugin;
+
             fprintf(stderr, "%s ", plugin->ID.c_str());
         }
     }
@@ -317,9 +339,6 @@ void PluginProcessor::UpdatePlugins()
 
     // A client may have made new plugins for the chains, which don't have the output values yet
     resendOutputs = true;
-
-	tuner = pluginFactory.FindPlugin("Tuner");
-    audioFileRecorder = pluginFactory.FindPlugin("AudioFileRecorder");
 }
 
 StompBox* PluginProcessor::CreatePlugin(std::string const& id)
@@ -631,6 +650,23 @@ std::string PluginProcessor::DumpSettings()
     return dump;
 }
 
+bool PluginProcessor::UsesTempo()
+{
+    for (auto& element : chainList)
+    {
+        for (auto& plugin : element->Plugins.GetRead())
+        {
+            for (const auto& param : plugin->Parameters)
+            {
+                if ((param.BPMSyncNumerator > 0) && (param.BPMSyncDenominator > 0))
+                    return true;
+            }
+        }
+    }
+
+    return false;
+}
+
 std::string PluginProcessor::DumpProgram(bool isMaster)
 {
     std::string dump;
@@ -638,6 +674,14 @@ std::string PluginProcessor::DumpProgram(bool isMaster)
     dump.append("SetPreset ");
     dump.append(currentPreset);
     dump.append("\r\n");
+
+    // The tempo belongs to a preset only when something in it follows the tempo
+    if (!isMaster && UsesTempo())
+    {
+        dump.append("SetBPM ");
+        dump.append(std::to_string(bpm));
+        dump.append("\r\n");
+    }
 
     for (auto& element : chainList)
     {
@@ -788,7 +832,7 @@ std::string PluginProcessor::HandleCommand(std::string const& line)
         else if (commandWords[0] == "SetGlobalChain")
         {
             // Fixme: not freeing chain elements
-            chainList.clear();
+            std::vector<ChainElement*> newChainList;
 
             for (size_t cmd = 1; cmd < commandWords.size(); cmd+=2)
             {
@@ -807,11 +851,11 @@ std::string PluginProcessor::HandleCommand(std::string const& line)
                         slot->IsMaster = (commandWords[cmd] == "MasterSlot");
 
                         chainLookup[slot->Name] = slot;
-                        chainList.push_back(slot);
+                        newChainList.push_back(slot);
                     }
                     else
                     {
-                        chainList.push_back(iter->second);
+                        newChainList.push_back(iter->second);
                     }
                 }
                 else if ((commandWords[cmd] == "Chain") || (commandWords[cmd] == "MasterChain") || (commandWords[cmd] == "SplitChain") || (commandWords[cmd] == "BranchChain"))
@@ -828,14 +872,23 @@ std::string PluginProcessor::HandleCommand(std::string const& line)
                         chain->IsBranch = (commandWords[cmd] == "BranchChain");
 
                         chainLookup[chain->Name] = chain;
-                        chainList.push_back(chain);
+                        newChainList.push_back(chain);
                     }
                     else
                     {
-                        chainList.push_back(iter->second);
+                        newChainList.push_back(iter->second);
                     }
                 }
             }
+
+            std::lock_guard<std::mutex> rig(chainMutex);
+
+            chainList.swap(newChainList);
+        }
+        else if (commandWords[0] == "SetBPM")
+        {
+            if (commandWords.size() > 1)
+                SetBPM((float)atof(commandWords[1].c_str()));
         }
         else if (commandWords[0] == "SetPluginSlot")
         {
@@ -1008,9 +1061,7 @@ std::string PluginProcessor::HandleCommand(std::string const& line)
 
                     std::cerr << "SetChain " << commandWords[1] << "\n";
 
-                    auto& plugins = chain->Plugins.GetWriteLock();
-
-                    plugins.clear();
+                    std::vector<StompBox*> plugins;
 
                     for (size_t i = 0; i < numPlugins; i++)
                     {
@@ -1022,7 +1073,7 @@ std::string PluginProcessor::HandleCommand(std::string const& line)
                             plugins.push_back(newComponent);
                     }
 
-                    chain->Plugins.FinishWrite();
+                    SetChainPlugins(*chain, std::move(plugins));
 
                     needPluginUpdate = true;
                 }
@@ -1570,7 +1621,7 @@ bool PluginProcessor::LoadCommandsFromFile(std::filesystem::path filePath)
         {"ConvoReverb", {"PreDelay", "LowCut", "HighCut", "Tone", "Decay"}},
         {"AutoWah", {"Sensitivity", "Manual", "Decay", "Resonance", "Reverse"}},
         {"Octave", {"Up"}}, {"Compressor", {"Makeup"}}, {"PitchShift", {"Mix"}},
-        {"Flanger", {"Manual", "Mix"}}, {"Chorus", {"Tone", "Mix"}},
+        {"Flanger", {"Manual", "Mix", "Width"}}, {"Chorus", {"Tone", "Mix"}},
         {"Delay", {"Modulation", "Wow", "Flutter"}}, {"Fuzz", {"Tone"}}
     };
     while (std::getline(inFile, line))
@@ -1606,6 +1657,63 @@ void PluginProcessor::StartRamp(int rampDirection, float rampMS)
     rampSamples = (int)(sampleRate * (rampMS / 1000.0f));
 }
 
+void PluginProcessor::SetChainPlugins(ChainElement& chain, std::vector<StompBox*> plugins)
+{
+    std::lock_guard<std::mutex> rig(chainMutex);
+
+    chain.Plugins.GetWriteLock().swap(plugins);
+    chain.Plugins.FinishWrite();
+}
+
+float PluginProcessor::FadeStep(const StompBox& plugin) const
+{
+    constexpr float fadeSeconds = 0.008f;
+    const float step = 1.0f / (fadeSeconds * sampleRate);
+
+    return plugin.Enabled ? step : -step;
+}
+
+// Runs a plugin on the buffer. One that was just switched on or off fades with its input instead of clicking.
+void PluginProcessor::RunPlugin(StompBox& plugin, float* buffer, size_t count)
+{
+    const float target = plugin.Enabled ? 1.0f : 0.0f;
+
+    if (plugin.ActiveMix < 0)
+        plugin.ActiveMix = target;
+
+    const bool fading = plugin.ActiveMix != target;
+
+    if (!fading && !plugin.Enabled)
+        return;
+
+    if (fading)
+    {
+        if (plugin.ActiveMix == 0)
+            plugin.instanceClear();
+
+        std::copy_n(buffer, count, dryBuffer.data());
+    }
+
+    if (plugin.InputGain != nullptr)
+        plugin.InputGain->compute((int)count, buffer, buffer);
+
+    plugin.compute((int)count, buffer, buffer);
+
+    if (plugin.OutputVolume != nullptr)
+        plugin.OutputVolume->compute((int)count, buffer, buffer);
+
+    if (fading)
+    {
+        const float step = FadeStep(plugin);
+
+        for (size_t i = 0; i < count; i++)
+        {
+            plugin.ActiveMix = std::clamp(plugin.ActiveMix + step, 0.0f, 1.0f);
+            buffer[i] = dryBuffer[i] + (plugin.ActiveMix * (buffer[i] - dryBuffer[i]));
+        }
+    }
+}
+
 void PluginProcessor::Process(float* input, float* output, size_t count)
 {
     if (ramp != 0)
@@ -1628,11 +1736,11 @@ void PluginProcessor::Process(float* input, float* output, size_t count)
             }
         }
     }
-    else
-    {
-        if (needPluginUpdate)
-            UpdatePlugins();
-    }
+
+    std::lock_guard<std::mutex> rig(chainMutex);
+
+    if ((ramp == 0) && needPluginUpdate)
+        UpdatePlugins();
 
     // Disable floating point denormals
     std::fenv_t fe_state;
@@ -1684,8 +1792,11 @@ void PluginProcessor::Process(float* input, float* output, size_t count)
                 }
                 bool ampLane = head || hasTone || element->Name == "Split1" ||
                     element->Name.starts_with("Branch");
-                if (ampLane && (!head || !head->Enabled || !head->PrepareAudioBlock()))
+                // Switched off: the lane still sounds until it has faded out
+                const bool sounding = head && (head->Enabled || head->ActiveMix > 0) && head->PrepareAudioBlock();
+                if (ampLane && !sounding)
                 {
+                    if (head) head->ActiveMix = 0;
                     // Preserve the split snapshot for later lanes, but never sum dry input.
                     if (isSplit) std::fill_n(output, count, 0.0f);
                     prevWasSplit = isSplit;
@@ -1702,12 +1813,29 @@ void PluginProcessor::Process(float* input, float* output, size_t count)
                 processBuffer = branchBuffer.data();
             }
 
-            for (auto& plugin : element->Plugins.GetRead())
+            // In a parallel lane the amp switches the whole lane, not just itself: hold it on and fade the lane's output
+            float laneMix = 1.0f;
+            const float laneStep = head ? FadeStep(*head) : 0.0f;
+            const bool ampEnabled = head && head->Enabled;
+
+            if (head)
             {
-                if (plugin->Enabled)
+                if (head->ActiveMix < 0)
+                    head->ActiveMix = ampEnabled ? 1.0f : 0.0f;
+
+                laneMix = head->ActiveMix;
+
+                if (laneMix == 0)
                 {
-                    // A standalone empty capture is transparent, including its input gain.
-                    if (plugin != head && !plugin->PrepareAudioBlock()) continue;
+                    for (auto& plugin : plugins)
+                        plugin->instanceClear();
+                }
+            }
+
+            for (auto& plugin : plugins)
+            {
+                if (plugin == head)
+                {
                     if (plugin->InputGain != nullptr)
                         plugin->InputGain->compute((int)count, processBuffer, processBuffer);
 
@@ -1716,11 +1844,29 @@ void PluginProcessor::Process(float* input, float* output, size_t count)
                     if (plugin->OutputVolume != nullptr)
                         plugin->OutputVolume->compute((int)count, processBuffer, processBuffer);
                 }
+                else if (plugin->Enabled || (plugin->ActiveMix > 0))
+                {
+                    // A standalone empty capture is transparent, including its input gain.
+                    if (!plugin->PrepareAudioBlock()) continue;
+
+                    RunPlugin(*plugin, processBuffer, count);
+                }
 
                 if (plugin == monitorPlugin)
                 {
                     monitorCallback(processBuffer, (int)count);
                 }
+            }
+
+            if (head && (laneMix != (ampEnabled ? 1.0f : 0.0f)))
+            {
+                for (size_t i = 0; i < count; i++)
+                {
+                    laneMix = std::clamp(laneMix + laneStep, 0.0f, 1.0f);
+                    processBuffer[i] *= laneMix;
+                }
+
+                head->ActiveMix = laneMix;
             }
 
             if (isBranch)
@@ -1747,6 +1893,21 @@ void PluginProcessor::Process(float* input, float* output, size_t count)
 
             output[i] *= (ramp == -1) ? (1.0f - rampPercent) : rampPercent;
         }
+    }
+
+    // One bad value from a driver, a capture or a hosted plugin stays in every filter after it, and the rig is silent
+    // until the app restarts. Drop the block and start the plugins again.
+    if (!AllFinite(output, count))
+    {
+        std::fill_n(output, count, 0.0f);
+
+        for (auto& element : chainList)
+        {
+            for (auto& plugin : element->Plugins.GetRead())
+                plugin->NeedsInit = true;
+        }
+
+        needPluginUpdate = true;
     }
 
     // restore previous floating point state

@@ -178,6 +178,13 @@ namespace StompboxAPI
             processor.Init(sampleRate);
         }
 
+        /// <summary>The tempo synced parameters follow. A preset that uses it brings its own.</summary>
+        public float BPM
+        {
+            get => processor.BPM;
+            set => processor.BPM = value;
+        }
+
         public void SetMaxAudioBufferSize(uint numSamples)
         {
             processor.SetMaxAudioBufferSize(numSamples);

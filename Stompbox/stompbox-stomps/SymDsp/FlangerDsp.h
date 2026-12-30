@@ -15,8 +15,9 @@ public:
     double FBack = 0.5; // [0.0, 0.94999999999999996]
     double Manual = 1.0; // [0.10000000000000001, 6.0]
     double Mix = 100.0; // [0.0, 100.0]
+    double Width = 1.0; // [0.0, 1.0]
 
-    static constexpr int NumParameters = 5;
+    static constexpr int NumParameters = 6;
     static constexpr int NumOutputs = 1;
 
     static const SymDsp::EffectInfo& GetEffectInfo()
@@ -29,13 +30,15 @@ public:
 
     static const SymDsp::ParameterInfo* GetParameterInfo()
     {
+        static constexpr SymDsp::MetaEntry meta0[] = { { "stompbox.canSyncToHostBPM", "rate" } };
         static constexpr SymDsp::ParameterInfo info[] =
         {
-            { "Rate", 0.20000000000000001, 0.0, 5.0, "Rate of frequency modulation", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
-            { "Depth", 1.0, 0.0, 1.0, "Strength of frequency modulation", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
+            { "Rate", 0.20000000000000001, 0.0, 5.0, "Speed of the sweep", nullptr, 0.0, 2.5, false, false, meta0, 1 },
+            { "Depth", 1.0, 0.0, 1.0, "How deep the comb notches are", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
             { "FBack", 0.5, 0.0, 0.94999999999999996, "System feedback level", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
             { "Manual", 1.0, 0.10000000000000001, 6.0, "Minimum delay of the sweep", "{0:0.0}ms", 0.0, 1.0, false, false, nullptr, 0 },
             { "Mix", 100.0, 0.0, 100.0, "Blend the flanger with the clean input", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
+            { "Width", 1.0, 0.0, 1.0, "How far the sweep travels above Manual", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
         };
 
         return info;
@@ -55,6 +58,7 @@ public:
             case 2: FBack = value; break;
             case 3: Manual = value; break;
             case 4: Mix = value; break;
+            case 5: Width = value; break;
         }
     }
 
@@ -68,6 +72,7 @@ public:
             case 2: return FBack;
             case 3: return Manual;
             case 4: return Mix;
+            case 5: return Width;
             default: return 0.0;
         }
     }
@@ -92,10 +97,12 @@ public:
         double fb_0 = state.fb_0;
         double started_1 = state.started_1;
         double fb_2 = state.fb_2;
-        double fb_3 = state.fb_3;
+        double started_3 = state.started_3;
         double fb_4 = state.fb_4;
-        double started_5 = state.started_5;
+        double fb_5 = state.fb_5;
         double fb_6 = state.fb_6;
+        double started_7 = state.started_7;
+        double fb_8 = state.fb_8;
         int writeIndex = state.writeIndex;
 
         const double t0 = (Mix * 0.01);
@@ -109,35 +116,40 @@ public:
         for (int i = 0; i < numSamples; ++i)
         {
             const double inSample = static_cast<double>(in[i]);
-            const double t7 = ((started_5 > 0.5) ? (t0 + ((fb_6 - t0) * t1)) : t0);
-            const double t8 = (t3 + (t1 * fb_4));
-            const double t9 = (t4 + (t1 * fb_3));
+            const double t7 = ((started_7 > 0.5) ? (t0 + ((fb_8 - t0) * t1)) : t0);
+            const double t8 = (t3 + (t1 * fb_6));
+            const double t9 = (t4 + (t1 * fb_5));
             const double t10 = ((started_1 > 0.5) ? (Manual + ((fb_2 - Manual) * t1)) : Manual);
-            const double t11 = (fb_0 + t5);
-            const double t12 = (t11 - std::floor(t11));
-            const double t13 = (((t10 * 0.001) + (0.01 * ((1.0 + std::sin((t12 * 6.2831853071795862))) * 0.5))) * sampleRate);
-            const double t14 = std::floor(t13);
-            const double t15 = loop_0[((writeIndex - static_cast<int>(std::max(1.0, std::min(t14, t6)))) & loop_0_mask)];
-            const double t16 = (t15 + ((loop_0[((writeIndex - static_cast<int>(std::max(1.0, std::min((t14 + 1.0), t6)))) & loop_0_mask)] - t15) * (t13 - t14)));
-            loop_0[(writeIndex & loop_0_mask)] = (inSample + (t9 * t16));
-            out[i] = static_cast<float>(((inSample * (1.0 - t7)) + (((inSample + (t8 * t16)) / (1.0 + t8)) * t7)));
-            fb_0 = t12;
+            const double t11 = ((started_3 > 0.5) ? (Width + ((fb_4 - Width) * t1)) : Width);
+            const double t12 = (fb_0 + t5);
+            const double t13 = (t12 - std::floor(t12));
+            const double t14 = (((t10 * 0.001) + ((0.01 * t11) * ((1.0 + std::sin((t13 * 6.2831853071795862))) * 0.5))) * sampleRate);
+            const double t15 = std::floor(t14);
+            const double t16 = loop_0[((writeIndex - static_cast<int>(std::max(1.0, std::min(t15, t6)))) & loop_0_mask)];
+            const double t17 = (t16 + ((loop_0[((writeIndex - static_cast<int>(std::max(1.0, std::min((t15 + 1.0), t6)))) & loop_0_mask)] - t16) * (t14 - t15)));
+            loop_0[(writeIndex & loop_0_mask)] = (inSample + (t9 * t17));
+            out[i] = static_cast<float>(((inSample * (1.0 - t7)) + (((inSample + (t8 * t17)) / (1.0 + t8)) * t7)));
+            fb_0 = t13;
             started_1 = 1.0;
             fb_2 = t10;
-            fb_3 = t9;
-            fb_4 = t8;
-            started_5 = 1.0;
-            fb_6 = t7;
+            started_3 = 1.0;
+            fb_4 = t11;
+            fb_5 = t9;
+            fb_6 = t8;
+            started_7 = 1.0;
+            fb_8 = t7;
             writeIndex = ((writeIndex + 1) & 1073741823);
         }
 
         state.fb_0 = fb_0;
         state.started_1 = started_1;
         state.fb_2 = fb_2;
-        state.fb_3 = fb_3;
+        state.started_3 = started_3;
         state.fb_4 = fb_4;
-        state.started_5 = started_5;
+        state.fb_5 = fb_5;
         state.fb_6 = fb_6;
+        state.started_7 = started_7;
+        state.fb_8 = fb_8;
         state.writeIndex = writeIndex;
     }
 
@@ -168,10 +180,12 @@ private:
         double fb_0 = 0.0;
         double started_1 = 0.0;
         double fb_2 = 0.0;
-        double fb_3 = 0.0;
+        double started_3 = 0.0;
         double fb_4 = 0.0;
-        double started_5 = 0.0;
+        double fb_5 = 0.0;
         double fb_6 = 0.0;
+        double started_7 = 0.0;
+        double fb_8 = 0.0;
         int writeIndex = 0;
     };
 

@@ -26,6 +26,7 @@ public class Compressor : DspEffect
         {
             Description = "Compression ratio",
             Format = "{0:0.0}",
+            Power = 2.5,
         });
 
         var attackMs = Param("Attack", defaultValue: 2, min: 0.2, max: 50, new()
@@ -33,13 +34,15 @@ public class Compressor : DspEffect
             Description = "Compression attack time (ms)",
             Format = "{0:0.0}ms",
             Step = 0.1,
+            Power = 3,
         });
 
-        var releaseMs = Param("Release", defaultValue: 20, min: 1, max: 1000, new()
+        var releaseMs = Param("Release", defaultValue: 100, min: 1, max: 1000, new()
         {
             Description = "Compression release time (ms)",
             Format = "{0:0.0}ms",
             Step = 0.1,
+            Power = 3,
         });
 
         var blend = Param("Blend", defaultValue: 1, min: 0, max: 1, new()

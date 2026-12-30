@@ -19,15 +19,16 @@ namespace StompboxSymDsp.Effects;
 [DspMeta(StompboxMeta.BackgroundColor, "#ecdac6")]
 public class Delay : DspEffect
 {
-    private const double MaxDelaySeconds = 1.0;
+    private const double MaxDelaySeconds = 2.0;
 
     // The glide's time constant: a change is 63% done after 0.1 s.
     private const double GlideSeconds = 0.1;
 
     public override Signal Build(Signal input)
     {
-        var delayMs = Param("Delay", defaultValue: 250, min: 1, max: 1000, new()
+        var delayMs = Param("Delay", defaultValue: 250, min: 1, max: 2000, new()
         {
+            Power = 2,
             Description = "Delay time",
             Format = "{0:0}ms",
             Meta = { [StompboxMeta.CanSyncToHostBpm] = "true" },

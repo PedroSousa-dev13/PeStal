@@ -191,6 +191,7 @@ internal static class Program
             }
 
             Pump(1300);
+            for (int i = 0; i < 40 && (engine.IsPresetLoading || !vm.HasSelectedAmp); i++) Pump(); // A busy machine takes longer
             Check(!engine.IsPresetLoading && vm.HasSelectedAmp, "initial amp loaded");
             Check(vm.InputLevel != null && vm.OutputLevel != null, "input and output gain controls available");
             double oldInput = vm.InputLevel!.NormalizedValue, oldOutput = vm.OutputLevel!.NormalizedValue;
@@ -927,7 +928,7 @@ internal static class Program
                         parameter.NormalizedValue = 0.5;
                         Check(parameter.PedalReading == "5", pedalName + " tone uses the pedal scale");
                         if (pedalName == "Screamer")
-                            Check(parameter.Parameter.Value == 550 && parameter.Description.Contains("550 Hz"), "Screamer filter cutoff preserved");
+                            Check(Math.Abs(parameter.Parameter.Value - 1000) < 50 && parameter.Description.Contains($"{parameter.Parameter.Value:0} Hz"), "Screamer tone at noon is the original cutoff");
                     }
                     if (parameter.Name == "FBack" || (pedalName == "Delay" && parameter.Name == "Mix"))
                     {
@@ -946,6 +947,85 @@ internal static class Program
                 engine.RemoveFx(pedalId);
                 Check(!vm.FxCards.Any(c => c.Id == pedalId), pedalName + " removes cleanly after parameter check");
             }
+            // IN and OUT sit against the chain, and stay at the edges once it scrolls between them
+            var dock = window.FindControl<PeStalUI.Controls.ChainDock>("ChainDock")!;
+            var viewport = window.FindControl<ScrollViewer>("ChainViewport")!;
+            foreach (var old in vm.RigChips.Where(c => c.IsFx).ToList()) engine.RemoveFx(old.Block.FxPluginId!);
+            while (vm.AmpCount > 1) engine.RemoveAmp(vm.RigChips.Last(c => c.IsAmp).Block);
+            for (int blocks = 0; blocks <= 12; blocks++)
+            {
+                if (blocks > 0) engine.AddPedal(blocks % 2 == 0 ? "Boost" : "Delay", blocks % 3 == 0 ? FxTarget.SharedPre(0) : FxTarget.SharedPost(99));
+                Pump(120);
+                panel = window.GetVisualDescendants().OfType<PeStalUI.Controls.RoutingPanel>().Single();
+                Rect In(Visual v) => new(v.TranslatePoint(default, dock)!.Value, v.Bounds.Size);
+                Rect start = In(dock.Children[0]), end = In(dock.Children[2]);
+                bool scrolls = viewport.Extent.Width > viewport.Viewport.Width + 1;
+                double before = panel.Children.Min(c => In(c).Left) - start.Right, after = end.Left - panel.Children.Max(c => In(c).Right);
+                Check(start.Left >= -1 && end.Right <= dock.Bounds.Width + 1 && start.Right <= end.Left, $"IN and OUT on screen with {blocks} pedals");
+                Check(scrolls || (Math.Abs(before - 20) < 2 && Math.Abs(after - 20) < 2), $"IN and OUT against the chain with {blocks} pedals");
+            }
+            Render("long-chain", false);
+            foreach (var old in vm.RigChips.Where(c => c.IsFx).ToList()) engine.RemoveFx(old.Block.FxPluginId!);
+
+            // Tempo
+            var tap = new TapTempo();
+            Check(tap.Tap(10) == null && Math.Abs(tap.Tap(10.5)!.Value - 120) < .01 && Math.Abs(tap.Tap(11.1)!.Value - 109.09) < .01 &&
+                  tap.Tap(20) == null, "tap tempo averages and starts again after a pause");
+            vm.Tempo = 100;
+            string delayPedal = engine.AddPedal("Delay", FxTarget.SharedPost(0))!;
+            var time = vm.FxCards.Single(c => c.Id == delayPedal).BasicParameters.Single(p => p.Name == "Delay");
+            Check(time.CanSync && !time.IsSynced && time.SyncLabel == "♪", "delay time can follow the tempo");
+            time.SyncCommand.Execute("1/8.");
+            Check(time.IsSynced && time.SyncLabel == "1/8." && Math.Abs(time.Parameter.Value - 450) < .1, "dotted eighth at 100 BPM");
+            vm.Tempo = 120;
+            Pump(300);
+            Check(time.IsSynced && Math.Abs(time.Parameter.Value - 375) < .1 && time.PedalReading == "375 ms", "a tempo change moves the synced time, not the sync");
+            time.NormalizedValue = .5;
+            Check(!time.IsSynced && Math.Abs(time.NormalizedValue - .5) < .01, "turning the knob leaves the tempo");
+
+            // Snapshots keep what follows the tempo, and the tempo with it
+            float freeTime = time.Parameter.Value;
+            var free = RigSnapshotService.Capture(vm);
+            vm.Tempo = 100;
+            time.SyncCommand.Execute("1/8.");
+            var synced = JsonSerializer.Deserialize<RigSnapshot>(JsonSerializer.Serialize(RigSnapshotService.Capture(vm)))!;
+            vm.Tempo = 140;
+            RigSnapshotService.Apply(free, vm);
+            Check(!time.IsSynced && Math.Abs(time.Parameter.Value - freeTime) < .1 && vm.Tempo == 140, "a snapshot with a free time leaves the tempo alone");
+            vm.Tempo = 90;
+            Check(Math.Abs(time.Parameter.Value - freeTime) < .1, "a time recalled as free stays free when the tempo changes");
+            RigSnapshotService.Apply(synced, vm);
+            Check(time.IsSynced && time.SyncLabel == "1/8." && vm.Tempo == 100 && Math.Abs(time.Parameter.Value - 450) < .1, "a snapshot recalls the note value and its tempo");
+            vm.Tempo = 120;
+            Check(Math.Abs(time.Parameter.Value - 375) < .1, "a recalled note value still follows the tempo");
+            RigSnapshotService.Apply(free, vm, restoreTempo: true);
+            Check(!time.IsSynced && vm.Tempo == 120, "undoing a preview brings back the tempo");
+            engine.RemoveFx(delayPedal);
+
+            if (Environment.GetEnvironmentVariable("PESTAL_TEST_MODELS") != null)
+            {
+                // Files are remembered by name: adding one moves every position after it
+                string namFolder = Path.Combine(engine.Client.PluginPath, "NAM");
+                var head = vm.Amps[0].AmpCard!;
+                File.Copy(Path.Combine(namFolder, "Unity.nam"), Path.Combine(namFolder, "Mine.nam"), true);
+                head.RescanFiles();
+                head.Model!.SelectedChoice = "Mine";
+                Pump();
+                var remembered = RigSnapshotService.Capture(vm);
+                File.Copy(Path.Combine(namFolder, "Unity.nam"), Path.Combine(namFolder, "Before.nam"), true);
+                head.RescanFiles();
+                head.Model.SelectedChoice = "Unity";
+                RigSnapshotService.Apply(remembered, vm);
+                Check(head.CaptureName == "Mine", "a snapshot finds its capture after the library changes");
+
+                string presets = Path.Combine(engine.Client.PluginPath, "Presets");
+                File.WriteAllText(Path.Combine(presets, "Test_Missing"), File.ReadAllText(Path.Combine(presets, "Test_Base"))
+                    .Replace("EndProgram", "SetParam NAM Model \"Gone\"\nEndProgram"));
+                Check(engine.MissingFiles("Test_Missing").Count == 0, "a capture is not missing while the amp has one");
+                head.Model.Parameter.Value = -1;
+                Check(engine.MissingFiles("Test_Missing").SequenceEqual(new[] { "Gone" }), "a preset names the capture it could not load");
+            }
+
             ProbeAudio(engine);
             Console.WriteLine("PASS interface checks complete");
         }

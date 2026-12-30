@@ -26,8 +26,9 @@ public class Shimmer : ReverbEffect
     // The Reverb's level fully wet.
     private const double WetLevel = 0.28;
 
-    // The shifter's window: long enough to splice rarely, short enough not to smear the octaves.
-    private const double WindowSeconds = 0.05;
+    // The shifter's window. The shifted tail only lands on multiples of 2 / window from the note, 40 Hz apart at 50 ms:
+    // most octaves were out of tune. A long window smears, which a tail hides.
+    private const double WindowSeconds = 0.3;
 
     private const double LowCutHz = 150.0;
     private const double HighCutHz = 6000.0;

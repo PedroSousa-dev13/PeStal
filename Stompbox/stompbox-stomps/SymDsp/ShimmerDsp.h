@@ -91,7 +91,7 @@ public:
         delays.loop_1.assign(DelayBufferSize(0.0036625113403447465, 0.0, newSampleRate), 0.0);
         delays.loop_2.assign(DelayBufferSize(0.012801989180471086, 0.0, newSampleRate), 0.0);
         delays.loop_3.assign(DelayBufferSize(0.0093746849904237095, 0.0, newSampleRate), 0.0);
-        delays.loop_4.assign(DelayBufferSize(0.10634723295588186, 0.0, newSampleRate), 0.0);
+        delays.loop_4.assign(DelayBufferSize(0.30099999999999999, 0.0, newSampleRate), 0.0);
         delays.loop_5.assign(DelayBufferSize(0.023184704815026377, 0.0, newSampleRate), 0.0);
         delays.dl_6.assign(DelayBufferSize(0.14969255065353987, 0.0, newSampleRate), 0.0);
         delays.loop_7.assign(DelayBufferSize(0.060549040690837004, 0.0, newSampleRate), 0.0);
@@ -211,9 +211,9 @@ public:
         const double t23 = (t22 * 1.4142135623730951);
         const double t24 = (t22 * t22);
         const double t25 = (1.0 / ((1.0 + t23) + t24));
-        const double t26 = ((1.0 - std::exp((Interval * 0.057762265046662105))) * (20.0 / sampleRate));
-        const double t27 = (0.050000000000000003 * sampleRate);
-        const double t28 = (0.051000000000000004 * sampleRate);
+        const double t26 = ((1.0 - std::exp((Interval * 0.057762265046662105))) * (3.3333333333333335 / sampleRate));
+        const double t27 = (0.29999999999999999 * sampleRate);
+        const double t28 = (0.30099999999999999 * sampleRate);
         const double t29 = std::floor(((672.0 * t2) + 0.5));
         const double t30 = (16.0 * t2);
         const double t31 = (1.0 / sampleRate);

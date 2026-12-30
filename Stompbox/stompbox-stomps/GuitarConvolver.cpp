@@ -30,7 +30,7 @@ void GuitarConvolver::EnableTailControls()
 {
     tailControls = true;
     irLoader.EnableEarly();
-    auto add = [this](const char* name, float& value, float lo, float hi, const char* text, bool advanced = false)
+    auto add = [this](const char* name, float& value, float lo, float hi, const char* text, bool advanced = false, float power = 1)
     {
         auto& param = AddParameter();
         param.Name = name;
@@ -40,12 +40,13 @@ void GuitarConvolver::EnableTailControls()
         param.DefaultValue = value;
         param.SourceVariable = &value;
         param.IsAdvanced = advanced;
+        param.RangePower = power;
     };
-    add("PreDelay", preDelay, 0, 200, "Delay the IR only, in milliseconds");
+    add("PreDelay", preDelay, 0, 200, "Delay the IR only, in milliseconds", false, 2);
     add("Decay", decay, 0, 100, "From short early reflections to the complete original IR");
     add("Tone", tone, 0, 1, "Brightness of the IR");
-    add("LowCut", lowCut, 20, 500, "Bass cut in Hz. Minimum bypasses the filter", true);
-    add("HighCut", highCut, 1000, 20000, "Treble cut in Hz. Maximum bypasses the filter", true);
+    add("LowCut", lowCut, 20, 500, "Bass cut in Hz. Minimum bypasses the filter", true, 2);
+    add("HighCut", highCut, 1000, 20000, "Treble cut in Hz. Maximum bypasses the filter", true, 2);
 }
 
 void GuitarConvolver::init(int samplingFreq)
@@ -62,6 +63,20 @@ void GuitarConvolver::init(int samplingFreq)
     // The IR is resampled to the rate as it loads
     if (irLoader.SetSampleRate(samplingFreq))
         irLoader.Reload();
+}
+
+void GuitarConvolver::instanceClear()
+{
+    if (auto conv = irLoader.GetCurrentData())
+    {
+        conv->Reset();
+
+        if (conv->early)
+            conv->early->Reset();
+    }
+
+    std::fill(delayLine.begin(), delayLine.end(), 0.0f);
+    dark = bass = treble = 0;
 }
 
 void GuitarConvolver::SetParameterValue(StompBoxParameter &parameter, float value)

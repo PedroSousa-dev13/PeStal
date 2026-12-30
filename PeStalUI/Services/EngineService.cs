@@ -232,6 +232,38 @@ public class EngineService
         return DefaultTopology();
     }
 
+    /// <summary>
+    /// The captures and impulse responses a loaded preset asks for that are not in the library (moved, renamed or
+    /// deleted). The engine loads the preset without them and says nothing: a single amp with no capture just lets
+    /// the clean guitar through.
+    /// </summary>
+    public IReadOnlyList<string> MissingFiles(string presetName)
+    {
+        List<string> missing = new();
+
+        try
+        {
+            foreach (string line in File.ReadLines(Path.Combine(Client.PluginPath, "Presets", presetName)))
+            {
+                // SetParam NAM_2 Model "name"
+                string[] parts = line.TrimEnd('\r').Split(' ', 4);
+                if (parts.Length < 4 || parts[0] != "SetParam" || parts[2] is not ("Model" or "Impulse")) continue;
+
+                string file = parts[3].Trim('"');
+                PluginParameter? parameter = PluginById(parts[1])?.GetParameter(parts[2]);
+
+                if (file.Length > 0 && parameter is { ParameterType: EParameterType.File, Value: < 0 } && !missing.Contains(file))
+                    missing.Add(file);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine("Preset file check: " + e.Message);
+        }
+
+        return missing;
+    }
+
     string DefaultTopology() => MasterHead + " Chain " + Amp1ChainName + " " + MasterTail;
 
     public void SaveCurrentPreset()

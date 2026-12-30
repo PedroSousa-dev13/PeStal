@@ -3,6 +3,7 @@
 #include <math.h>
 #include <atomic>
 #include <list>
+#include <mutex>
 #include "StompBox.h"
 #include "PluginFactory.h"
 #include "StompboxServer.h"
@@ -49,6 +50,9 @@ protected:
 	void AppendPluginParams(std::string& dump, const StompBox& plugin, bool dirtyOnly);
 	void AppendParams(std::string& dump, const StompBox& plugin, bool dirtyOnly);
 	void ThreadLoadPreset();
+	void SetChainPlugins(ChainElement& chain, std::vector<StompBox*> plugins);
+	void RunPlugin(StompBox& plugin, float* buffer, size_t count);
+	float FadeStep(const StompBox& plugin) const;
 
 	float sampleRate;
 	float bpm = 120;
@@ -58,6 +62,9 @@ protected:
 	SerialDisplayInterface serialDisplayInterface;
 	std::unordered_map<std::string, ChainElement*> chainLookup;
 	std::vector<ChainElement*> chainList;
+	// The audio thread holds it for a block. Commands build the new rig first and hold it only to swap it in: editing
+	// chainList in place let blocks through with half a rig, or none (the dry guitar).
+	std::mutex chainMutex;
 	std::vector<std::string> presets;
 	StompBox* tuner = nullptr;
 	StompBox* audioFileRecorder = nullptr;
@@ -91,6 +98,7 @@ protected:
 	bool needPluginUpdate = false;
 	std::vector<float> splitBuffer;
 	std::vector<float> branchBuffer;   // work buffer for one parallel branch (the split copy stays pristine)
+	std::vector<float> dryBuffer;      // the input of a plugin being switched on or off, to fade between the two
 
 public:
 	PluginProcessor(std::filesystem::path dataPath);
@@ -199,12 +207,7 @@ public:
 
 				if (plugin != nullptr)
 				{
-					auto& plugins = slot->second->Plugins.GetWriteLock();
-
-					plugins.clear();
-					plugins.push_back(CreatePlugin(pluginID));
-
-					slot->second->Plugins.FinishWrite();
+					SetChainPlugins(*slot->second, { plugin });
 				}
 			}
 		}
@@ -258,6 +261,7 @@ public:
 	bool LoadCommandsFromFile(std::filesystem::path filePath);
 	std::string DumpSettings();
 	std::string DumpProgram(bool isMaster);
+	bool UsesTempo();
 	std::string DumpConfig();
 	void Process(float* input, float* output, size_t count);
 	void StartRamp(int rampDirection, float rampMS);

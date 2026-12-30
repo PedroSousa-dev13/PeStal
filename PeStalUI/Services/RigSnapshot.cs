@@ -1,4 +1,5 @@
 using PeStalUI.ViewModels;
+using Stompbox;
 
 namespace PeStalUI.Services;
 
@@ -13,6 +14,14 @@ public sealed class RigSnapshot
         public string PluginId { get; init; } = "";
         public string ParameterName { get; init; } = "";
         public float Value { get; init; }
+
+        /// <summary>File parameters: the capture or IR by name ("" for none). Its position in the list moves when
+        /// files are added or removed; snapshots from before 0.8 only have the position.</summary>
+        public string? File { get; init; }
+
+        /// <summary>The part of the tempo the parameter follows, in beats. 0 when it runs free.</summary>
+        public int SyncBeats { get; init; }
+        public int SyncPer { get; init; }
     }
 
     public sealed class CardEntry
@@ -22,6 +31,9 @@ public sealed class RigSnapshot
     }
 
     public DateTime CapturedAt { get; init; } = DateTime.Now;
+
+    /// <summary>In BPM. Snapshots from before 0.8 have none.</summary>
+    public double? Tempo { get; init; }
     public List<Entry> Parameters { get; init; } = new();
     public List<CardEntry> Cards { get; init; } = new();
 }
@@ -30,7 +42,7 @@ public static class RigSnapshotService
 {
     public static RigSnapshot Capture(MainViewModel vm, bool includeEffects = true)
     {
-        RigSnapshot snapshot = new();
+        RigSnapshot snapshot = new() { Tempo = vm.Engine.Client.BPM };
 
         foreach (PluginCardViewModel card in vm.GetAllCards())
         {
@@ -45,6 +57,9 @@ public static class RigSnapshotService
                         PluginId = card.Id,
                         ParameterName = parameter.Name,
                         Value = parameter.Parameter.Value,
+                        File = parameter.ParameterType == EParameterType.File ? parameter.SelectedChoice ?? "" : null,
+                        SyncBeats = parameter.IsSynced ? parameter.Parameter.HostBPMSyncNumerator : 0,
+                        SyncPer = parameter.IsSynced ? parameter.Parameter.HostBPMSyncDenominator : 0,
                     });
         }
 
@@ -63,8 +78,13 @@ public static class RigSnapshotService
         return snapshot;
     }
 
-    public static void Apply(RigSnapshot snapshot, MainViewModel vm)
+    /// <summary>Like a preset, a snapshot brings its tempo only when something in it follows the tempo.
+    /// <paramref name="restoreTempo"/> brings it back in any case, to undo a preview.</summary>
+    public static void Apply(RigSnapshot snapshot, MainViewModel vm, bool restoreTempo = false)
     {
+        if (snapshot.Tempo is > 0 and var tempo && (restoreTempo || snapshot.Parameters.Any(p => p.SyncBeats > 0 && p.SyncPer > 0)))
+            vm.Engine.Client.BPM = (float)tempo;
+
         Dictionary<string, PluginCardViewModel> cards = vm.GetAllCards()
             .GroupBy(c => c.Id)
             .ToDictionary(g => g.Key, g => g.First());
@@ -96,7 +116,18 @@ public static class RigSnapshotService
 
             if (parameter == null) continue;
 
-            parameter.Parameter.Value = entry.Value;
+            if (parameter.CanSync) parameter.Follow(entry.SyncBeats, entry.SyncPer);
+
+            if (parameter.IsSynced)
+                continue; // Its value comes from the tempo
+
+            if (string.IsNullOrEmpty(entry.File))
+                parameter.Parameter.Value = entry.File == null ? entry.Value : parameter.Parameter.MinValue;
+            else if (parameter.ChoiceValues.Contains(entry.File))
+                parameter.SelectedChoice = entry.File;
+            else
+                vm.SetDropMessage($"Not in your library: {entry.File}. The snapshot kept the current one.");
+
             parameter.RefreshValue();
         }
     }

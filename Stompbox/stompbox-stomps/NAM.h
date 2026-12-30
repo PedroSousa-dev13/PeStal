@@ -17,9 +17,25 @@
 
 #include "StompBox.h"
 #include "FileType.h"
+#include "FiniteAudio.h"
 
 #include "NeuralAudio/NeuralModel.h"
 #include "AudioDsp/Resampler.h"
+
+// A capture only knows inputs up to full scale, what it was trained on. Driven past that it stops distorting (or jumps
+// in level): the amp turned clean as its gain went up. Below the knee samples pass untouched; above it they saturate
+// towards full scale, so more gain is always more drive.
+inline float LimitCaptureDrive(float sample)
+{
+	constexpr float knee = 0.8f, room = 1.0f - knee;
+
+	if (!IsFiniteSample(sample))
+		return 0.0f;
+
+	const float level = std::abs(sample);
+
+	return (level <= knee) ? sample : std::copysign(knee + (room * std::tanh((level - knee) / room)), sample);
+}
 
 // A loaded model, and the conversion between the device's rate and the model's (straight through when they match)
 struct NAMModel
@@ -92,6 +108,7 @@ private:
 	double prevDCOutput = 0;
 	float qualityScale = 1.0f;
 	float currentQualityScale = 1.0f;
+	NeuralAudio::NeuralModel* scaledModel = nullptr;	// The model currentQualityScale was set on
 	NAMLoader namLoader;
     NAMModel* blockModel = nullptr;
 

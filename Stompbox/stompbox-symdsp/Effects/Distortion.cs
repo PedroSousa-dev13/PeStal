@@ -40,7 +40,7 @@ public class Distortion : DspEffect
             Format = "{0:0.00}",
         });
 
-        var level = Param("Level", defaultValue: -8, min: -20, max: 20, new()
+        var level = Param("Level", defaultValue: -13, min: -20, max: 20, new()
         {
             Description = "Output volume level",
         });

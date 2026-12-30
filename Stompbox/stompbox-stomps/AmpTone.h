@@ -80,6 +80,11 @@ public:
         fresh = true;
     }
 
+    void instanceClear() override
+    {
+        for (auto& stage : stages) stage.z1 = stage.z2 = 0;
+    }
+
     void compute(int count, float* input, float* output) override
     {
         double rate = samplingFreq > 0 ? samplingFreq : 48000.;

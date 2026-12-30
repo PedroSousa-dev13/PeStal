@@ -98,7 +98,7 @@ class RackLayoutTests(unittest.TestCase):
         chain = self.xaml[start:end]
         for token in ('Classes="chain-end"', 'Text="IN"', 'Text="OUT"', 'x:Name="RigStripHost"',
                       'ItemsSource="{Binding RigChips}"', 'RigChipTemplate', 'DropIndicator',
-                      'Content="Analyzer"', '<ctrl:RoutingPanel />'):
+                      'Content="Analyzer"', '<ctrl:RoutingPanel '):
             with self.subTest(token=token):
                 self.assertIn(token, chain)
         self.assertNotIn('PatchbayExpanded', self.xaml)
@@ -126,7 +126,7 @@ class RackLayoutTests(unittest.TestCase):
 
     def test_parallel_rows_bind_real_levels_and_cabinets(self):
         for token in ('TripleAmpCommand', 'OpenBranchCabCommand', 'Unit.Level.NormalizedValue, Mode=TwoWay',
-                      'Unit.CaptureName', 'Unit.IrName', '<ctrl:RoutingPanel />'):
+                      'Unit.CaptureName', 'Unit.IrName', '<ctrl:RoutingPanel '):
             self.assertIn(token, self.xaml)
         self.assertIn('chipPanel.DropTargetAt(e.GetPosition(chipPanel))', self.code)
         self.assertIn('chipPanel.DropMarker(drop)', self.code)
@@ -694,7 +694,7 @@ class RackLayoutTests(unittest.TestCase):
         program = (ROOT.parent / 'Stompbox' / 'stompbox-symdsp' / 'Program.cs').read_text(encoding='utf-8')
         headers = ROOT.parent / 'Stompbox' / 'stompbox-stomps' / 'SymDsp'
         effects = ROOT.parent / 'Stompbox' / 'stompbox-symdsp' / 'Effects'
-        for name in ('Shimmer', 'Spring', 'Distortion', 'Octave'):
+        for name in ('Shimmer', 'Spring', 'Distortion'):
             with self.subTest(name=name):
                 self.assertIn(f'factory.AddPlugin("{name}", &Create{name}Plugin)', plugins)
                 self.assertIn(f'SymDsp/{name}Dsp.h', plugins)

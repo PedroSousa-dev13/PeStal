@@ -15,6 +15,8 @@ internal static class AllpassSweep
     // How wide each allpass's phase turn is.
     private const double NotchWidthHz = 1000;
 
+    private const double FeedbackLowCutHz = 200;
+
     // Stage frequencies stop short of Nyquist, where the notches would fold back down.
     private const double MaxTheta = 0.9 * Math.PI;
 
@@ -31,7 +33,8 @@ internal static class AllpassSweep
 
         return input.Feedback((x, previous) =>
         {
-            Signal y = x + (feedback * previous);
+            // Without the lows: the allpasses don't turn them, so they add up in the loop (+26 dB at the most feedback)
+            Signal y = x + (feedback * (previous - previous.ButterworthLP1(FeedbackLowCutHz)));
             Signal stageRatio = ratio;
 
             for (int i = 0; i < Stages; i++)

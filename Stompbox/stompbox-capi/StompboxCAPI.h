@@ -38,6 +38,7 @@ STOMPBOX_EXTERN void HandleCommand(void* processor, const char* cmd);
 STOMPBOX_EXTERN bool HandleMidiCommand(void* processor, int midiCommand, int midiData1, int midiData2);
 
 STOMPBOX_EXTERN void SetBPM(void* processor, float bpm);
+STOMPBOX_EXTERN float GetBPM(void* processor);
 
 STOMPBOX_EXTERN const PATH_STR GetDataPath(void* processor);
 

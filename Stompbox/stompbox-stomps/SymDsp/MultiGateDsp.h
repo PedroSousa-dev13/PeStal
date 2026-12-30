@@ -11,8 +11,8 @@ class MultiGateDsp
 public:
     double Thresh = -70.0; // [-120.0, 0.0]
     double Strength = 24.0; // [1.0, 96.0]
-    double Attack = 10.0; // [1.0, 50.0]
-    double Release = 10.0; // [1.0, 50.0]
+    double Attack = 1.0; // [0.20000000000000001, 50.0]
+    double Release = 80.0; // [1.0, 1000.0]
     double Soft = 12.0; // [1.0, 18.0]
 
     static constexpr int NumParameters = 5;
@@ -32,8 +32,8 @@ public:
         {
             { "Thresh", -70.0, -120.0, 0.0, "Gate threshold", "{0:0}db", 0.0, 2.0, false, false, nullptr, 0 },
             { "Strength", 24.0, 1.0, 96.0, "Amount of gate attenuation", "{0:0}dB", 0.0, 1.0, false, false, nullptr, 0 },
-            { "Attack", 10.0, 1.0, 50.0, "Reaction time for gate opening", "{0:0}ms", 0.0, 1.0, true, false, nullptr, 0 },
-            { "Release", 10.0, 1.0, 50.0, "Reaction time for gate closing", "{0:0}ms", 0.0, 1.0, true, false, nullptr, 0 },
+            { "Attack", 1.0, 0.20000000000000001, 50.0, "Reaction time for gate opening", "{0:0.0}ms", 0.0, 3.0, true, false, nullptr, 0 },
+            { "Release", 80.0, 1.0, 1000.0, "Reaction time for gate closing", "{0:0}ms", 0.0, 3.0, true, false, nullptr, 0 },
             { "Soft", 12.0, 1.0, 18.0, "dB range above threshold for smooth open/close", "{0:0}dB", 0.0, 1.0, true, false, nullptr, 0 },
         };
 

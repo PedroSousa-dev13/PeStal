@@ -410,6 +410,7 @@ public partial class MainWindow : Window
             case Key.D2: vm.SelectTabCommand.Execute("cab"); e.Handled = true; break;
             case Key.D3: vm.SelectTabCommand.Execute("fx"); e.Handled = true; break;
             case Key.D4: vm.SelectTabCommand.Execute("tuner"); e.Handled = true; break;
+            case Key.T: vm.TapTempoCommand.Execute(null); e.Handled = true; break;
             case Key.OemOpenBrackets: vm.PrevPresetCommand.Execute(null); e.Handled = true; break;
             case Key.OemCloseBrackets: vm.NextPresetCommand.Execute(null); e.Handled = true; break;
         }

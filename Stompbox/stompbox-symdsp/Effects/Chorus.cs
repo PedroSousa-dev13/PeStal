@@ -21,6 +21,8 @@ public class Chorus : DspEffect
         var rateHz = Param("Rate", defaultValue: 2.5, min: 0, max: 5, new()
         {
             Description = "Speed of the chorus effect",
+            Power = 2,
+            Meta = { [StompboxMeta.CanSyncToHostBpm] = "rate" },
         });
 
         var depth = Param("Depth", defaultValue: 0.1, min: 0, max: 0.2, new()

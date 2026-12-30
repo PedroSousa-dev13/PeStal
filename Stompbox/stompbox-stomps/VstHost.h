@@ -24,6 +24,7 @@ public:
 
     void init(int samplingFreq) override;
     void SetParameterValue(StompBoxParameter& parameter, float value) override;
+    void instanceClear() override;
     void compute(int count, float* input, float* output) override;
 
 private:

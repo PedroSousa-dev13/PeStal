@@ -11,7 +11,7 @@ class VibratoDsp
 public:
     double Speed = 2.0; // [0.10000000000000001, 10.0]
     double Depth = 0.5; // [0.0, 1.0]
-    double FBack = 0.5; // [0.0, 0.94999999999999996]
+    double FBack = 0.0; // [0.0, 0.94999999999999996]
     double Ratio = 1.5; // [1.1000000000000001, 4.0]
 
     static constexpr int NumParameters = 4;
@@ -27,11 +27,12 @@ public:
 
     static const SymDsp::ParameterInfo* GetParameterInfo()
     {
+        static constexpr SymDsp::MetaEntry meta0[] = { { "stompbox.canSyncToHostBPM", "rate" } };
         static constexpr SymDsp::ParameterInfo info[] =
         {
-            { "Speed", 2.0, 0.10000000000000001, 10.0, "Rate of the pitch modulation", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
+            { "Speed", 2.0, 0.10000000000000001, 10.0, "Rate of the pitch modulation", nullptr, 0.0, 2.0, false, false, meta0, 1 },
             { "Depth", 0.5, 0.0, 1.0, "Strength of the pitch modulation", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
-            { "FBack", 0.5, 0.0, 0.94999999999999996, "Amount of feedback applied", nullptr, 0.0, 1.0, true, false, nullptr, 0 },
+            { "FBack", 0.0, 0.0, 0.94999999999999996, "Amount of feedback applied", nullptr, 0.0, 1.0, true, false, nullptr, 0 },
             { "Ratio", 1.5, 1.1000000000000001, 4.0, "Modulation frequency ratio", nullptr, 0.0, 1.0, true, false, nullptr, 0 },
         };
 
@@ -78,57 +79,66 @@ public:
         double fb_0 = state.fb_0;
         double fb_1 = state.fb_1;
         double fb_2 = state.fb_2;
-        double bq1_3 = state.bq1_3;
-        double bq2_4 = state.bq2_4;
-        double bq1_5 = state.bq1_5;
-        double bq2_6 = state.bq2_6;
+        double tf1_3 = state.tf1_3;
+        double bq1_4 = state.bq1_4;
+        double bq2_5 = state.bq2_5;
+        double bq1_6 = state.bq1_6;
+        double bq2_7 = state.bq2_7;
 
         const double t0 = std::exp((-3141.5926535897929 / sampleRate));
         const double t1 = (t0 * t0);
         const double t2 = (1.0 - (44.100000000000001 / sampleRate));
         const double t3 = ((1.0 - t2) * FBack);
-        const double t4 = (Speed / sampleRate);
-        const double t5 = (-2.0 * t0);
-        const double t6 = std::max((Depth * 10.0), 1.0);
-        const double t7 = (200.0 / t6);
-        const double t8 = ((200.0 * t6) - t7);
-        const double t9 = (6.2831853071795862 / sampleRate);
-        const double t10 = (Ratio * Ratio);
+        const double t4 = std::tan((200.0 * (3.1415926535897931 / sampleRate)));
+        const double t5 = (t4 / (1.0 + t4));
+        const double t6 = (Speed / sampleRate);
+        const double t7 = ((t4 - 1.0) / (t4 + 1.0));
+        const double t8 = (-2.0 * t0);
+        const double t9 = std::max((Depth * 10.0), (1.0 + (Depth * 5.0)));
+        const double t10 = (200.0 / t9);
+        const double t11 = ((200.0 * t9) - t10);
+        const double t12 = (6.2831853071795862 / sampleRate);
+        const double t13 = (Ratio * Ratio);
 
         for (int i = 0; i < numSamples; ++i)
         {
             const double inSample = static_cast<double>(in[i]);
-            const double t11 = (t3 + (t2 * fb_0));
-            const double t12 = (inSample + (t11 * fb_2));
-            const double t13 = ((t1 * t12) + bq1_3);
-            const double t14 = (t1 * t13);
-            const double t15 = (t14 + bq1_5);
-            const double t16 = (fb_1 + t4);
-            const double t17 = (t16 - std::floor(t16));
-            const double t18 = (t7 + (t8 * ((1.0 - std::sin((t17 * 6.2831853071795862))) * 0.5)));
-            const double t19 = (t5 * std::cos(std::min(((t18 * Ratio) * t9), 2.8274333882308138)));
-            const double t20 = (t5 * std::cos(std::min(((t18 * t10) * t9), 2.8274333882308138)));
-            const double t21 = (((t19 * t12) - (t19 * t13)) + bq2_4);
-            const double t22 = ((1.0 * t12) - t14);
-            const double t23 = (((t20 * t13) - (t20 * t15)) + bq2_6);
-            const double t24 = ((1.0 * t13) - (t1 * t15));
-            out[i] = static_cast<float>(t15);
-            fb_0 = t11;
-            fb_1 = t17;
-            fb_2 = t15;
-            bq1_3 = t21;
-            bq2_4 = t22;
-            bq1_5 = t23;
-            bq2_6 = t24;
+            const double t14 = (t3 + (t2 * fb_0));
+            const double t15 = (t5 * fb_2);
+            const double t16 = (t15 + tf1_3);
+            const double t17 = (inSample + (t14 * (fb_2 - t16)));
+            const double t18 = ((t1 * t17) + bq1_4);
+            const double t19 = (t1 * t18);
+            const double t20 = (t19 + bq1_6);
+            const double t21 = (fb_1 + t6);
+            const double t22 = (t21 - std::floor(t21));
+            const double t23 = (t10 + (t11 * ((1.0 - std::sin((t22 * 6.2831853071795862))) * 0.5)));
+            const double t24 = (t8 * std::cos(std::min(((t23 * Ratio) * t12), 2.8274333882308138)));
+            const double t25 = (t8 * std::cos(std::min(((t23 * t13) * t12), 2.8274333882308138)));
+            const double t26 = (t15 - (t7 * t16));
+            const double t27 = (((t24 * t17) - (t24 * t18)) + bq2_5);
+            const double t28 = ((1.0 * t17) - t19);
+            const double t29 = (((t25 * t18) - (t25 * t20)) + bq2_7);
+            const double t30 = ((1.0 * t18) - (t1 * t20));
+            out[i] = static_cast<float>(t20);
+            fb_0 = t14;
+            fb_1 = t22;
+            fb_2 = t20;
+            tf1_3 = t26;
+            bq1_4 = t27;
+            bq2_5 = t28;
+            bq1_6 = t29;
+            bq2_7 = t30;
         }
 
         state.fb_0 = fb_0;
         state.fb_1 = fb_1;
         state.fb_2 = fb_2;
-        state.bq1_3 = bq1_3;
-        state.bq2_4 = bq2_4;
-        state.bq1_5 = bq1_5;
-        state.bq2_6 = bq2_6;
+        state.tf1_3 = tf1_3;
+        state.bq1_4 = bq1_4;
+        state.bq2_5 = bq2_5;
+        state.bq1_6 = bq1_6;
+        state.bq2_7 = bq2_7;
     }
 
 private:
@@ -139,10 +149,11 @@ private:
         double fb_0 = 0.0;
         double fb_1 = 0.0;
         double fb_2 = 0.0;
-        double bq1_3 = 0.0;
-        double bq2_4 = 0.0;
-        double bq1_5 = 0.0;
-        double bq2_6 = 0.0;
+        double tf1_3 = 0.0;
+        double bq1_4 = 0.0;
+        double bq2_5 = 0.0;
+        double bq1_6 = 0.0;
+        double bq2_7 = 0.0;
     };
 
     State state;

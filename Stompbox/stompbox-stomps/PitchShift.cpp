@@ -3,12 +3,6 @@
 
 #include "PitchShift.h"
 
-// TODO: Re-enabling resumes on stale audio. A disabled plugin's compute() isn't called, so the shifter can't tell it
-// was switched off: on the first block back the tap reads whatever was in the rings when it stopped (up to a window's
-// worth, 30 ms by default) before the onset re-sync or the next splice catches up. The fix needs either a way to
-// notice the gap (comparing against a global block counter) or a hook on StompBox when Enabled turns on, from which
-// to call shifter.Reset().
-
 PitchShift::PitchShift()
 {
 	Name = "PitchShift";
@@ -63,6 +57,11 @@ void PitchShift::init(int samplingFreq)
 	UpdateShifter();
 
 	shifter.Init(samplingFreq);
+}
+
+void PitchShift::instanceClear()
+{
+	shifter.Reset();
 }
 
 void PitchShift::UpdateShifter()

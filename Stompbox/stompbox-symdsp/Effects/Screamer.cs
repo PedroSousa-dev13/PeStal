@@ -62,10 +62,11 @@ public class Screamer : DspEffect
             Description = "Drive/strength",
         });
 
-        var tone = Param("Tone", defaultValue: 1000, min: 100, max: 1000, new()
+        var tone = Param("Tone", defaultValue: 1000, min: 100, max: 5000, new()
         {
             Description = "Amount of high frequency roll-off",
             Format = "{0:0}hz",
+            Power = 2.5,
         });
 
         var level = Param("Level", defaultValue: -6, min: -20, max: 20, new()

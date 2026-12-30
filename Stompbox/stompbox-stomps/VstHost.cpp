@@ -29,6 +29,11 @@
 using namespace Steinberg;
 using namespace Steinberg::Vst;
 
+#ifndef _WIN32
+// VST3s load on Windows only (Load returns before this): lets the engine build elsewhere, for the offline tests.
+static void* GetProcAddress(void*, const char*) { return nullptr; }
+#endif
+
 // ---- string helpers (String128 is UTF-16 on every platform; class ids are 8-bit hex) ----
 
 static std::string String128ToUtf8(const String128 str)
@@ -671,6 +676,18 @@ void VstHost::SyncParameterList()
         dynParamIds.push_back(info.id);
         Parameters[1 + i].SourceVariable = &dynValues[i];
     }
+}
+
+// Stopping and starting the processing is how VST3 lets a host drop delay lines and tails from the audio thread.
+void VstHost::instanceClear()
+{
+    VstLoaded* loaded = loader->GetCurrentData();
+
+    if (loaded == nullptr || loaded->processor == nullptr)
+        return;
+
+    loaded->processor->setProcessing(false);
+    loaded->processor->setProcessing(true);
 }
 
 void VstHost::compute(int count, float* input, float* output)

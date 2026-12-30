@@ -56,6 +56,7 @@ struct StompBoxParameter
 	float Step = 0.01f;
 	int ParameterType = PARAMETER_TYPE_KNOB;
 	bool CanSyncToHostBPM = false;
+	bool BPMSyncIsRate = false;	// Synced, the parameter is a rate in Hz instead of a time in ms
 	int BPMSyncNumerator = 0;
 	int BPMSyncDenominator = 0;
 	bool IsAdvanced = false;
@@ -76,7 +77,7 @@ class StompBox
 {
 protected:
 	float samplingFreq = 0;
-	float bpm;
+	float bpm = 120;
 	int bufferSize;
 
 public:
@@ -94,6 +95,7 @@ public:
 	bool NeedsInit = true;
 	bool EnabledIsDirty = false;
 	bool ParamIsDirty = false;
+	float ActiveMix = -1;	// Audio thread only: how much of the plugin is in the signal, 0 to 1 (-1: not processed yet)
 	std::function<void(int, int, int)> MidiCallback = nullptr;
 
 	StompBox();
@@ -124,6 +126,7 @@ public:
 	{
 		(void)newSamplingFreq;
 	}
+	// Back to silence: drops echoes, tails and filter states. Audio thread, before a plugin that was off is heard again.
 	virtual void instanceClear() {};
 
     // Audio thread only. Pin a capture for this block before deciding whether to mix its lane.

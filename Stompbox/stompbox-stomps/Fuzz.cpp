@@ -36,7 +36,7 @@ Fuzz::Fuzz()
 	asymParam.SourceVariable = &asymmetry;
 	asymParam.DefaultValue = asymmetry;
 	asymParam.IsAdvanced = true;
-	asymParam.Description = "DC offset bias";
+	asymParam.Description = "Symmetry of the clipping: more bias, more even harmonics";
 
     auto& brightness = AddParameter();
     brightness.Name = "Tone";
@@ -48,7 +48,7 @@ Fuzz::Fuzz()
 void Fuzz::init(int samplingFreq)
 {
 	StompBox::init(samplingFreq);
-    dark = env = 0;
+    instanceClear();
     toneMix = tone;
     driveMix = fuzz;
     levelMix = level;
@@ -56,6 +56,14 @@ void Fuzz::init(int samplingFreq)
     octaveMix = octave;
     pole = 1 - std::exp(-6.2831853f * 650 / samplingFreq);
     slew = 1 - std::exp(-200.0f / samplingFreq);
+    meanPole = 1 - std::exp(-6.2831853f * 60 / samplingFreq);
+    offsetPole = 1 - std::exp(-6.2831853f * 8 / samplingFreq);
+    envDecay = std::pow(.99f, 48000.0f / samplingFreq);
+}
+
+void Fuzz::instanceClear()
+{
+    dark = env = rectifiedMean = offset = 0;
 }
 
 void Fuzz::compute(int count, float* input0, float* output0)
@@ -70,11 +78,22 @@ void Fuzz::compute(int count, float* input0, float* output0)
         toneMix += slew * (brightness - toneMix);
 
         env = std::max(env, std::abs(input0[i]));
-        float biased = input0[i] + env * biasMix * .8f;
+
+        // Octave: rectify before the clipping, as octave fuzzes do. Afterwards the wave is nearly square, and a
+        // rectified square is only an offset.
+        const float rectified = std::abs(input0[i]);
+        rectifiedMean += meanPole * (rectified - rectifiedMean);
+        const float voiced = input0[i] + octaveMix * (2 * (rectified - rectifiedMean) - input0[i]);
+
+        float biased = voiced + env * biasMix * .8f;
         float clipped = std::atan(biased * (5 + driveMix * 100)) * levelMix * .25f;
-        clipped += octaveMix * (std::abs(clipped) - clipped);
+
+        // The bias leaves an offset that would push the amp after it off centre
+        offset += offsetPole * (clipped - offset);
+        clipped -= offset;
+
         dark += pole * (clipped - dark);
         output0[i] = clipped + (1 - toneMix) * (dark - clipped);
-        env *= .99f;
+        env *= envDecay;
     }
 }

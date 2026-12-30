@@ -8,8 +8,8 @@ private:
 	float speed;
 	float depth;
 	float shape;
-	float time;
-	float tfrac;
+	float phase = 0;	// Of one cycle, 0 to 1. Counting seconds in a float ran fast after minutes and stopped after ten
+	float depthMix = 0, shapeMix = 1;
 public:
 	Tremolo();
 	~Tremolo() {}

@@ -26,6 +26,10 @@ public class MainViewModel : ViewModelBase
 
     public ParameterViewModel? InputLevel { get; private set; }
     public ParameterViewModel? OutputLevel { get; private set; }
+
+    /// <summary>What the engine measures after the input gain and after the master volume (linear peaks).</summary>
+    public ParameterViewModel? InputMeter { get; private set; }
+    public ParameterViewModel? OutputMeter { get; private set; }
     public bool HasInputLevel => InputLevel != null;
     public bool HasOutputLevel => OutputLevel != null;
 
@@ -76,6 +80,10 @@ public class MainViewModel : ViewModelBase
         RebuildRig();
         RefilterPresets();
 
+        if (InputLevel != null) InputLevel.Parameter.Value = (float)Ui.InputGain;
+        if (OutputLevel != null) OutputLevel.Parameter.Value = (float)Ui.OutputVolume;
+        Engine.Client.BPM = (float)Math.Clamp(Ui.Tempo, TapTempo.MinBpm, TapTempo.MaxBpm);
+
         // The last preset the engine has: load it (the setter does), so the app opens on the owner's rig
         string? preset = Engine.CurrentPreset;
 
@@ -84,6 +92,56 @@ public class MainViewModel : ViewModelBase
             selectedPreset = preset;
             wasPresetLoading = Engine.IsPresetLoading;
         }
+    }
+
+    // ---- tempo ----
+
+    readonly TapTempo taps = new();
+    double lastTempo;
+
+    public decimal? Tempo
+    {
+        get => Math.Round((decimal)Engine.Client.BPM, 1);
+        set
+        {
+            if (value is not { } bpm || bpm == Tempo) return;
+            Engine.Client.BPM = (float)Math.Clamp((double)bpm, TapTempo.MinBpm, TapTempo.MaxBpm);
+            OnPropertyChanged();
+        }
+    }
+
+    public RelayCommand TapTempoCommand => tapTempoCommand ??= new RelayCommand(() =>
+    {
+        if (taps.Tap(System.Diagnostics.Stopwatch.GetTimestamp() / (double)System.Diagnostics.Stopwatch.Frequency) is { } bpm)
+            Tempo = (decimal)Math.Round(bpm, 1);
+    });
+    RelayCommand? tapTempoCommand;
+
+    // ---- what is remembered between runs ----
+
+    DateTime? levelsChanged;
+    (double, double, double) seenLevels;
+
+    /// <summary>Saves the IN and OUT gains and the tempo once they have been still for a second.</summary>
+    void RememberLevels()
+    {
+        // As it is typed or shown, so rounding never looks like a change
+        (double, double, double) now = (Math.Round(InputLevel?.Parameter.Value ?? 0, 2), Math.Round(OutputLevel?.Parameter.Value ?? 0, 2),
+            Math.Round(Engine.Client.BPM, 1));
+
+        if (now.Item3 != lastTempo)
+        {
+            lastTempo = now.Item3;
+            OnPropertyChanged(nameof(Tempo)); // A preset can bring its own
+        }
+
+        if (now != seenLevels) (seenLevels, levelsChanged) = (now, DateTime.UtcNow);
+        if (levelsChanged is not { } since || DateTime.UtcNow - since < TimeSpan.FromSeconds(1)) return;
+
+        levelsChanged = null;
+        if (now == (Ui.InputGain, Ui.OutputVolume, Ui.Tempo)) return;
+        (Ui.InputGain, Ui.OutputVolume, Ui.Tempo) = now;
+        Ui.Save();
     }
 
     // ---- tabs ----
@@ -1429,6 +1487,10 @@ public class MainViewModel : ViewModelBase
         // These are the engine's pinned input and master gain stages, outside the movable rig.
         InputLevel = EndpointLevel("MasterIn", "Input", "Gain");
         OutputLevel = EndpointLevel("MasterOut", "Master", "Volume");
+        InputMeter = EndpointLevel("MasterIn", "Input", "Level");
+        OutputMeter = EndpointLevel("MasterOut", "Master", "Level");
+        OnPropertyChanged(nameof(InputMeter));
+        OnPropertyChanged(nameof(OutputMeter));
         OnPropertyChanged(nameof(InputLevel));
         OnPropertyChanged(nameof(OutputLevel));
         OnPropertyChanged(nameof(HasInputLevel));
@@ -1828,6 +1890,10 @@ public class MainViewModel : ViewModelBase
 
             // The preset replayed the tuner's Enabled flag; a loaded preset must not override the tab.
             Tuner.Reassert();
+
+            if (Engine.CurrentPreset is { } loaded && Engine.MissingFiles(loaded) is { Count: > 0 } missing)
+                SetDropMessage($"Not in your library: {string.Join(", ", missing)}. " +
+                    (Amps.Any(a => string.IsNullOrEmpty(a.AmpCard?.CaptureName)) ? "An amp without a capture passes the clean guitar." : "Import it to get this sound back."));
         }
 
         wasPresetLoading = loading;
@@ -1855,6 +1921,7 @@ public class MainViewModel : ViewModelBase
             TunerState.Update(Tuner.ReadPitch());
 
         RefreshUiPrefs();
+        RememberLevels();
 
         if (dropMessage.Length > 0 && DateTime.UtcNow >= dropMessageUntil)
         {

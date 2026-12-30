@@ -19,24 +19,27 @@ public class NoiseGate : DspEffect
             Format = "{0:0}db",
         });
 
-        var attackMs = Param("Attack", defaultValue: 5, min: 1, max: 100, new()
+        var attackMs = Param("Attack", defaultValue: 1, min: 0.2, max: 100, new()
         {
             Description = "Time (ms) for gate to fully open",
-            Format = "{0:0}ms",
+            Format = "{0:0.0}ms",
+            Power = 3,
             Advanced = true,
         });
 
-        var holdMs = Param("Hold", defaultValue: 10, min: 1, max: 100, new()
+        var holdMs = Param("Hold", defaultValue: 20, min: 1, max: 500, new()
         {
             Description = "Minimum time (ms) gate stays open",
             Format = "{0:0}ms",
+            Power = 3,
             Advanced = true,
         });
 
-        var releaseMs = Param("Release", defaultValue: 50, min: 1, max: 100, new()
+        var releaseMs = Param("Release", defaultValue: 100, min: 1, max: 1000, new()
         {
             Description = "Time (ms) for gate to fully close",
             Format = "{0:0}ms",
+            Power = 3,
             Advanced = true,
         });
 

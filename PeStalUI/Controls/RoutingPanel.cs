@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using PeStalUI.Services;
 using PeStalUI.ViewModels;
 
@@ -11,11 +12,16 @@ namespace PeStalUI.Controls;
 /// One geometry for the whole signal strip: shared PRE columns, one row per amp lane (its PRE pedals, the amp
 /// card, its POST pedals), shared POST columns. The same geometry drives the audio path drawing and the drag
 /// targets — shared gaps on the vertical columns and per-lane gaps on the horizontal rows. Amps are fixed in
-/// the middle: they have no drop gap of their own.
+/// the middle: they have no drop gap of their own. The amps of a parallel rig line up in one column, whatever
+/// pedals each lane has around them.
 /// </summary>
 public sealed class RoutingPanel : Panel
 {
-    const double Lead = 20, Gap = 22, HeadWidth = 418, FxWidth = 158, LaneChipWidth = 158, LaneGap = 6, RowGap = 6;
+    const double Lead = 20, HeadWidth = 426, FxWidth = 158, WideGap = 22, TightGap = 12, RowGap = 6;
+    // The narrowest effect tiles: name under the picture, or one line of icon, name and switch in short windows
+    const double StackedFxWidth = 78, LineFxWidth = 124;
+    // A single amp without its blend slider, which only matters next to another amp
+    const double SlimHeadWidth = 288;
     static readonly Pen Glow = new(Brush.Parse("#37FF2538"), 6);
     static readonly Pen Cable = new(Brush.Parse("#FA4049"), 2);
     static readonly IBrush Contact = Brush.Parse("#FF8383");
@@ -29,7 +35,17 @@ public sealed class RoutingPanel : Panel
         set => SetValue(CompactProperty, value);
     }
 
-    static RoutingPanel() => AffectsMeasure<RoutingPanel>(CompactProperty);
+    public static readonly StyledProperty<double> FitWidthProperty =
+        AvaloniaProperty.Register<RoutingPanel, double>(nameof(FitWidth), double.PositiveInfinity);
+
+    /// <summary>The width there is before the strip scrolls: effect tiles get narrower to stay inside it.</summary>
+    public double FitWidth
+    {
+        get => GetValue(FitWidthProperty);
+        set => SetValue(FitWidthProperty, value);
+    }
+
+    static RoutingPanel() => AffectsMeasure<RoutingPanel>(CompactProperty, FitWidthProperty);
 
     // ---- geometry of the last layout pass ----
 
@@ -52,7 +68,7 @@ public sealed class RoutingPanel : Panel
     readonly List<Rect> postItems = new();
     readonly List<LaneRow> lanes = new();
     double contentHeight, contentTop, signalMid, groupLeft, groupRight;
-    double rowHeight = 58, laneGap = LaneGap;
+    double rowHeight = 58, laneGap = 6, gap = WideGap, fxWidth = FxWidth, headWidth = HeadWidth;
 
     static RigChipViewModel? ChipOf(Control child) =>
         child.DataContext as RigChipViewModel ?? (child as ContentPresenter)?.Content as RigChipViewModel;
@@ -68,9 +84,8 @@ public sealed class RoutingPanel : Panel
 
     Size Layout(double? height)
     {
-        double spacing = Compact ? 3 : 6;
         rowHeight = Compact ? 34 : 58;
-        laneGap = Compact ? 4 : LaneGap;
+        laneGap = Compact ? 4 : 6;
 
         preItems.Clear();
         postItems.Clear();
@@ -79,6 +94,13 @@ public sealed class RoutingPanel : Panel
         int count = Children.Count;
         List<RigChipViewModel?> chips = new(count);
         for (int i = 0; i < count; i++) chips.Add(ChipOf(Children[i]));
+
+        // The widest lane sets how much room every lane keeps on each side of its amp
+        int MostInLane(RigChipStage stage) => chips.Where(c => c?.Stage == stage)
+            .GroupBy(c => c!.LaneSlot).Select(g => g.Count()).DefaultIfEmpty(0).Max();
+        int lanePre = MostInLane(RigChipStage.LanePre), lanePost = MostInLane(RigChipStage.LanePost);
+        FitTiles(chips.Count(c => c?.Stage is RigChipStage.SharedPre or RigChipStage.SharedPost), lanePre + lanePost,
+            chips.Count(c => c?.Stage == RigChipStage.Amp));
 
         // Pass 1 — horizontal placement (independent of the final height)
         List<(int Child, double X, double Y, double W, double H, RigChipViewModel? Chip, int Lane)> placed = new();
@@ -90,14 +112,15 @@ public sealed class RoutingPanel : Panel
         // Shared input columns
         while (idx < count && chips[idx] is { Stage: RigChipStage.SharedPre })
         {
-            placed.Add((idx, x, 0, FxWidth, rowHeight, chips[idx], -1));
-            x += FxWidth + Gap;
+            placed.Add((idx, x, 0, fxWidth, rowHeight, chips[idx], -1));
+            x += fxWidth + gap;
             idx++;
         }
 
         // Amp group: one row per lane (PRE chips, the amp, POST chips)
         groupLeft = x;
-        groupRight = groupLeft;
+        double ampLeft = groupLeft + lanePre * (fxWidth + laneGap);
+        groupRight = ampLeft + headWidth + lanePost * (laneGap + fxWidth);
 
         while (idx < count && chips[idx] is { Stage: RigChipStage.LanePre or RigChipStage.Amp or RigChipStage.LanePost })
         {
@@ -105,26 +128,27 @@ public sealed class RoutingPanel : Panel
             int lane = laneSlots.Count;
             laneSlots.Add(slot);
 
-            double rowX = groupLeft;
+            int before = 0;
+            while (idx + before < count && chips[idx + before] is { Stage: RigChipStage.LanePre } pedal && pedal.LaneSlot == slot) before++;
+
+            double rowX = ampLeft - before * (fxWidth + laneGap);
             while (idx < count && chips[idx] is { } chip && chip.LaneSlot == slot
                    && chip.Stage is RigChipStage.LanePre or RigChipStage.Amp or RigChipStage.LanePost)
             {
-                double w = chip.Stage == RigChipStage.Amp ? HeadWidth : LaneChipWidth;
+                double w = chip.Stage == RigChipStage.Amp ? headWidth : fxWidth;
                 placed.Add((idx, rowX, 0, w, rowHeight, chip, lane));
                 rowX += w + laneGap;
                 idx++;
             }
-
-            groupRight = Math.Max(groupRight, rowX - laneGap);
         }
 
         // Shared output columns
-        double postX = laneSlots.Count > 0 ? groupRight + Gap : groupLeft;
+        double postX = laneSlots.Count > 0 ? groupRight + gap : groupLeft;
 
         while (idx < count)
         {
-            placed.Add((idx, postX, 0, FxWidth, rowHeight, chips[idx], -1));
-            postX += FxWidth + Gap;
+            placed.Add((idx, postX, 0, fxWidth, rowHeight, chips[idx], -1));
+            postX += fxWidth + gap;
             idx++;
         }
 
@@ -203,8 +227,35 @@ public sealed class RoutingPanel : Panel
             lane.Row = new Rect(left, top, Math.Max(0, right - left), rowHeight);
         }
 
-        double width = placed.Count == 0 ? Lead : (lanes.Count > 0 || postItems.Count > 0 ? postX - Gap : preItems[^1].Right) + Lead;
+        double width = placed.Count == 0 ? Lead : (lanes.Count > 0 || postItems.Count > 0 ? postX - gap : preItems[^1].Right) + Lead;
         return new Size(width, contentHeight + 6);
+    }
+
+    /// <summary>Full tiles while they fit. Then narrower ones, down to the narrowest, before any scrolling.</summary>
+    void FitTiles(int shared, int inLanes, int amps)
+    {
+        double Width(double tile, double space) =>
+            2 * Lead + headWidth + shared * (tile + space) + inLanes * (tile + laneGap);
+
+        (fxWidth, gap, headWidth) = (FxWidth, WideGap, HeadWidth);
+
+        if (shared + inLanes > 0 && Width(fxWidth, gap) > FitWidth)
+        {
+            gap = TightGap;
+            if (amps == 1) headWidth = SlimHeadWidth;
+            fxWidth = Math.Clamp(Math.Floor(FxWidth - (Width(FxWidth, gap) - FitWidth) / (shared + inLanes)),
+                Compact ? LineFxWidth : StackedFxWidth, FxWidth);
+        }
+
+        SetClass("stacked", !Compact && fxWidth < LineFxWidth);
+        SetClass("slim", headWidth < HeadWidth);
+    }
+
+    // On the items control: it is the tiles' logical parent, so it is what their styles can see (the panel is not)
+    void SetClass(string name, bool on)
+    {
+        if (this.FindAncestorOfType<ItemsControl>() is { } strip && strip.Classes.Contains(name) != on)
+            strip.Classes.Set(name, on);
     }
 
     void DrawWires(Size size)
@@ -239,7 +290,7 @@ public sealed class RoutingPanel : Panel
         // Amp group: split into every lane row, run through the row, merge back
         if (lanes.Count > 0)
         {
-            double a = groupLeft - Gap / 2, b = groupRight + Gap / 2;
+            double a = groupLeft - gap / 2, b = groupRight + gap / 2;
             Wire(start, mid, a, mid);
 
             double topY = lanes[0].Row.Center.Y, bottomY = lanes[^1].Row.Center.Y;
@@ -257,7 +308,7 @@ public sealed class RoutingPanel : Panel
                 row.AddRange(lane.Post.Items);
                 row.Sort((p, q) => p.Left.CompareTo(q.Left));
 
-                double cursor = lane.Row.Left;
+                double cursor = a;
                 foreach (Rect r in row)
                 {
                     Wire(cursor, y, r.Left, y);
@@ -266,8 +317,12 @@ public sealed class RoutingPanel : Panel
                 Wire(cursor, y, b, y);
             }
 
-            context.DrawEllipse(Contact, Cable, new Point(a, mid), 3, 3);
-            context.DrawEllipse(Contact, Cable, new Point(b, mid), 3, 3);
+            // Where the signal splits and where it is summed again
+            if (lanes.Count > 1)
+            {
+                context.DrawEllipse(Contact, Cable, new Point(a, mid), 3, 3);
+                context.DrawEllipse(Contact, Cable, new Point(b, mid), 3, 3);
+            }
             start = b;
         }
 
@@ -349,12 +404,13 @@ public sealed class RoutingPanel : Panel
 
                 double x;
 
+                // Between two blocks the marker is centred in their gap; at an open end it sits beside the last one
                 if (items.Count == 0)
                     x = post ? edge + 8 : edge - 8;
                 else if (target.Index <= 0)
-                    x = items[0].Left - 5;
+                    x = post ? (edge + items[0].Left) / 2 : items[0].Left - 5;
                 else if (target.Index >= items.Count)
-                    x = items[^1].Right + 5;
+                    x = post ? items[^1].Right + 5 : (items[^1].Right + edge) / 2;
                 else
                     x = (items[target.Index - 1].Right + items[target.Index].Left) / 2;
 
@@ -372,9 +428,9 @@ public sealed class RoutingPanel : Panel
         if (items.Count == 0)
             x = items == postItems ? groupRight + Lead / 2 : Lead / 2;
         else if (gap <= 0)
-            x = items[0].Left - Gap / 2;
+            x = items[0].Left - gap / 2;
         else if (gap >= items.Count)
-            x = items[^1].Right + Gap / 2;
+            x = items[^1].Right + gap / 2;
         else
             x = (items[gap - 1].Right + items[gap].Left) / 2;
 

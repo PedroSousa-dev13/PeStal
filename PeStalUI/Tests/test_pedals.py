@@ -16,7 +16,7 @@ class PedalScales(unittest.TestCase):
 
     def test_pedal_scales(self):
         self.assertEqual(len(self.pedals), 25)
-        self.assertEqual(sum(map(len, self.pedals.values())), 127)
+        self.assertEqual(sum(map(len, self.pedals.values())), 128)
         for effect, rows in self.pedals.items():
             for name, unit, low, high, initial, *power in rows:
                 with self.subTest(effect=effect, control=name):
@@ -31,7 +31,7 @@ class PedalScales(unittest.TestCase):
 
     def test_symdsp_parameter_ranges(self):
         aliases = {'NoiseGate': 'MultiGate', 'SimpleGate': 'NoiseGate', 'HighLow': 'HighLowFilter'}
-        native = {'PitchShift', 'Tremolo', 'Boost', 'Fuzz', 'EQ-7', 'BEQ-7', 'ConvoReverb'}
+        native = {'PitchShift', 'Octave', 'Tremolo', 'Boost', 'Fuzz', 'EQ-7', 'BEQ-7', 'ConvoReverb'}
         for effect in self.pedals.keys() - native:
             header = STOMPS / 'SymDsp' / (aliases.get(effect, effect) + 'Dsp.h')
             lines = re.findall(r'^ +\{ ("\w+", .*?) \},', header.read_text(encoding='utf-8'), re.M)
