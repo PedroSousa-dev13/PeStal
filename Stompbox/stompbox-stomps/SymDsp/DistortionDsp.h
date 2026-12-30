@@ -12,7 +12,7 @@ public:
     double Drive = 0.5; // [0.0, 1.0]
     double Edge = 0.5; // [0.0, 1.0]
     double Tone = 0.55000000000000004; // [0.0, 1.0]
-    double Level = -8.0; // [-20.0, 20.0]
+    double Level = -13.0; // [-20.0, 20.0]
 
     static constexpr int NumParameters = 4;
     static constexpr int NumOutputs = 1;
@@ -32,7 +32,7 @@ public:
             { "Drive", 0.5, 0.0, 1.0, "Drive/strength", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
             { "Edge", 0.5, 0.0, 1.0, "Soft to hard clipping", "{0:0.00}", 0.0, 1.0, true, false, nullptr, 0 },
             { "Tone", 0.55000000000000004, 0.0, 1.0, "Amount of high frequency roll-off", "{0:0.00}", 0.0, 1.0, false, false, nullptr, 0 },
-            { "Level", -8.0, -20.0, 20.0, "Output volume level", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
+            { "Level", -13.0, -20.0, 20.0, "Output volume level", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
         };
 
         return info;

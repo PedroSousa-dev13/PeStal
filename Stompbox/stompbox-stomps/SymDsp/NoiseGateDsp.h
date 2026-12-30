@@ -10,9 +10,9 @@ class NoiseGateDsp
 {
 public:
     double Thresh = -60.0; // [-100.0, 0.0]
-    double Attack = 5.0; // [1.0, 100.0]
-    double Hold = 10.0; // [1.0, 100.0]
-    double Release = 50.0; // [1.0, 100.0]
+    double Attack = 1.0; // [0.20000000000000001, 100.0]
+    double Hold = 20.0; // [1.0, 500.0]
+    double Release = 100.0; // [1.0, 1000.0]
 
     static constexpr int NumParameters = 4;
     static constexpr int NumOutputs = 1;
@@ -30,9 +30,9 @@ public:
         static constexpr SymDsp::ParameterInfo info[] =
         {
             { "Thresh", -60.0, -100.0, 0.0, "Signal level that gate closes below", "{0:0}db", 0.0, 1.0, false, false, nullptr, 0 },
-            { "Attack", 5.0, 1.0, 100.0, "Time (ms) for gate to fully open", "{0:0}ms", 0.0, 1.0, true, false, nullptr, 0 },
-            { "Hold", 10.0, 1.0, 100.0, "Minimum time (ms) gate stays open", "{0:0}ms", 0.0, 1.0, true, false, nullptr, 0 },
-            { "Release", 50.0, 1.0, 100.0, "Time (ms) for gate to fully close", "{0:0}ms", 0.0, 1.0, true, false, nullptr, 0 },
+            { "Attack", 1.0, 0.20000000000000001, 100.0, "Time (ms) for gate to fully open", "{0:0.0}ms", 0.0, 3.0, true, false, nullptr, 0 },
+            { "Hold", 20.0, 1.0, 500.0, "Minimum time (ms) gate stays open", "{0:0}ms", 0.0, 3.0, true, false, nullptr, 0 },
+            { "Release", 100.0, 1.0, 1000.0, "Time (ms) for gate to fully close", "{0:0}ms", 0.0, 3.0, true, false, nullptr, 0 },
         };
 
         return info;

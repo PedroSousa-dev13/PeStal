@@ -17,6 +17,7 @@ Tremolo::Tremolo()
 	speedParam.MinValue = 1;
 	speedParam.MaxValue = 20;
 	speedParam.Step = 0.1f;
+	speedParam.RangePower = 2;
 	speedParam.DefaultValue = speed;
 	speedParam.DisplayFormat = "{0:0.0}hz";
 	speedParam.Description = "Modulation speed";
@@ -41,26 +42,30 @@ void Tremolo::init(int samplingFreq)
 {
 	StompBox::init(samplingFreq);
 
-	time = 0;
-	tfrac = 1.0f / (float)samplingFreq;
+	phase = 0;
+	depthMix = depth;
+	shapeMix = shape;
 }
 
 void Tremolo::compute(int count, float* input0, float* output0)
 {
-	float linearGain = (float)pow(10.0, (0.05 * double(shape)));
-	//double linearDepth = pow(10.0, (0.05 * double(depth)));
+	const float linearGain = std::pow(10.0f, 0.05f * shape);
+	const float slew = 1 - std::exp(-200.0f / samplingFreq);
+	const float step = speed / samplingFreq;
 
 	for (int i = 0; i < count; i++)
 	{
-		//output0[i] = input0[i] * (1 - (linearDepth * 2) + (sin(speed * time) * linearDepth)) * linearGain;   // ** Wrong, but interesting
+		depthMix += slew * (depth - depthMix);
+		shapeMix += slew * (shape - shapeMix);
 
-		//double lfo = sin(speed * time);
-		//lfo = (.5 * lfo) + (.5 * (lfo > 0 ? 1 : -1));
+		// Rounded towards a square as Shape goes down
+		const float lfo = std::atan(std::sin(phase * 6.2831853f) / shapeMix) / std::atan(1 / shapeMix);
 
-		float lfo = (float)((1 / atan(1 / shape))* atan(sin(time * 2 * M_PI * speed) / shape));
+		output0[i] = input0[i] * (1 - (depthMix * (1 + lfo) * 0.5f)) * linearGain;
 
-		output0[i] = input0[i] * (1 - ((depth + (lfo * depth))) / 2) * linearGain;
+		phase += step;
 
-		time += tfrac;
+		if (phase >= 1)
+			phase -= 1;
 	}
 }

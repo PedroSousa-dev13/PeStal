@@ -10,7 +10,7 @@ class ScreamerDsp
 {
 public:
     double Drive = 0.5; // [0.0, 1.0]
-    double Tone = 1000.0; // [100.0, 1000.0]
+    double Tone = 1000.0; // [100.0, 5000.0]
     double Level = -6.0; // [-20.0, 20.0]
 
     static constexpr int NumParameters = 3;
@@ -29,7 +29,7 @@ public:
         static constexpr SymDsp::ParameterInfo info[] =
         {
             { "Drive", 0.5, 0.0, 1.0, "Drive/strength", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
-            { "Tone", 1000.0, 100.0, 1000.0, "Amount of high frequency roll-off", "{0:0}hz", 0.0, 1.0, false, false, nullptr, 0 },
+            { "Tone", 1000.0, 100.0, 5000.0, "Amount of high frequency roll-off", "{0:0}hz", 0.0, 2.5, false, false, nullptr, 0 },
             { "Level", -6.0, -20.0, 20.0, "Output volume level", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
         };
 

@@ -10,7 +10,7 @@
 class DelayDsp
 {
 public:
-    double Delay = 250.0; // [1.0, 1000.0]
+    double Delay = 250.0; // [1.0, 2000.0]
     double Mix = 0.5; // [0.0, 1.2]
     double FBack = 0.5; // [0.0, 0.94999999999999996]
     double Warm = 0.5; // [0.0, 1.0]
@@ -35,7 +35,7 @@ public:
         static constexpr SymDsp::MetaEntry meta0[] = { { "stompbox.canSyncToHostBPM", "true" } };
         static constexpr SymDsp::ParameterInfo info[] =
         {
-            { "Delay", 250.0, 1.0, 1000.0, "Delay time", "{0:0}ms", 0.0, 1.0, false, false, meta0, 1 },
+            { "Delay", 250.0, 1.0, 2000.0, "Delay time", "{0:0}ms", 0.0, 2.0, false, false, meta0, 1 },
             { "Mix", 0.5, 0.0, 1.2, "Delay volume", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
             { "FBack", 0.5, 0.0, 0.94999999999999996, "Amount of delay decay", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
             { "Warm", 0.5, 0.0, 1.0, "Amount of frequency filtering in the decay", nullptr, 0.0, 1.0, true, false, nullptr, 0 },
@@ -88,7 +88,7 @@ public:
     void Prepare(double newSampleRate)
     {
         sampleRate = newSampleRate;
-        delays.loop_0.assign(DelayBufferSize(1.008, 0.0, newSampleRate), 0.0);
+        delays.loop_0.assign(DelayBufferSize(2.008, 0.0, newSampleRate), 0.0);
     }
 
     // Clears the state, delay buffers and output parameters; the other parameters and sample rate stay.
@@ -134,7 +134,7 @@ public:
         const double t9 = (1.3 / sampleRate);
         const double t10 = (0.37 / sampleRate);
         const double t11 = (7.9000000000000004 / sampleRate);
-        const double t12 = (1.008 * sampleRate);
+        const double t12 = (2.008 * sampleRate);
 
         for (int i = 0; i < numSamples; ++i)
         {

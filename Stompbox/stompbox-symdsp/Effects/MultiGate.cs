@@ -27,17 +27,19 @@ public class MultiGate : DspEffect
             Format = "{0:0}dB",
         });
 
-        var attackMs = Param("Attack", defaultValue: 10, min: 1, max: 50, new()
+        var attackMs = Param("Attack", defaultValue: 1, min: 0.2, max: 50, new()
         {
             Description = "Reaction time for gate opening",
-            Format = "{0:0}ms",
+            Format = "{0:0.0}ms",
+            Power = 3,
             Advanced = true,
         });
 
-        var releaseMs = Param("Release", defaultValue: 10, min: 1, max: 50, new()
+        var releaseMs = Param("Release", defaultValue: 80, min: 1, max: 1000, new()
         {
             Description = "Reaction time for gate closing",
             Format = "{0:0}ms",
+            Power = 3,
             Advanced = true,
         });
 

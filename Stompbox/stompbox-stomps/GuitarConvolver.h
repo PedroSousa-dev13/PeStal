@@ -182,5 +182,6 @@ public:
 	{
 		irLoader.SetThreaded(threaded);
 	}
+	virtual void instanceClear() override;
 	virtual void compute(int count, float* input, float* output) override;
 };

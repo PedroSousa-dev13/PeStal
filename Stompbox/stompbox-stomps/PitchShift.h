@@ -27,5 +27,6 @@ public:
 	PitchShift();
 	virtual ~PitchShift() {}
 	virtual void init(int samplingFreq);
+	virtual void instanceClear() override;
 	virtual void compute(int count, float* input, float* output);
 };

@@ -33,7 +33,6 @@ Generate<Shimmer>(outputDir);
 Generate<Spring>(outputDir);
 Generate<Screamer>(outputDir);
 Generate<Distortion>(outputDir);
-Generate<Octave>(outputDir);
 
 void Generate<TEffect>(string dir) where TEffect : DspEffectBase, new()
 {

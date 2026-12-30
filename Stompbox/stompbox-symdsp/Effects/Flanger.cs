@@ -22,12 +22,13 @@ public class Flanger : DspEffect
     {
         var rateHz = Param("Rate", defaultValue: 0.2, min: 0, max: 5, new()
         {
-            Description = "Rate of frequency modulation",
+            Description = "Speed of the sweep",
+            Power = 2.5,
         });
 
         var depth = Param("Depth", defaultValue: 1, min: 0, max: 1, new()
         {
-            Description = "Strength of frequency modulation",
+            Description = "How deep the comb notches are",
         });
 
         var feedback = Param("FBack", defaultValue: 0.5, min: 0, max: 0.95, new()
@@ -37,8 +38,10 @@ public class Flanger : DspEffect
 
         var manual = Param("Manual", 1, 0.1, 6, new() { Description = "Minimum delay of the sweep", Format = "{0:0.0}ms" });
         var balance = Param("Mix", 100, 0, 100, new() { Description = "Blend the flanger with the clean input" });
+        var width = Param("Width", 1, 0, 1, new() { Description = "How far the sweep travels above Manual" });
+
         Signal lfo = (1.0 + DspMath.Sin(rateHz.Phasor() * (2.0 * Math.PI))) * 0.5;
-        Signal delaySamples = ((manual.SmoothControlFromFirst() * 0.001) + (SweepSeconds * lfo)) * DspGraph.SampleRate;
+        Signal delaySamples = ((manual.SmoothControlFromFirst() * 0.001) + (SweepSeconds * width.SmoothControlFromFirst() * lfo)) * DspGraph.SampleRate;
 
         Signal smoothedFeedback = feedback.SmoothControl();
         Signal flanged = default;

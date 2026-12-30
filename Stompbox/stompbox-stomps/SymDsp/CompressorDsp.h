@@ -12,7 +12,7 @@ public:
     double Thresh = -20.0; // [-40.0, 0.0]
     double Ratio = 2.0; // [1.0, 20.0]
     double Attack = 2.0; // [0.20000000000000001, 50.0]
-    double Release = 20.0; // [1.0, 1000.0]
+    double Release = 100.0; // [1.0, 1000.0]
     double Blend = 1.0; // [0.0, 1.0]
     double Knee = 6.0; // [0.0, 20.0]
     double Comp = 0.0; // output [0.0, 1.0], set by Process
@@ -35,9 +35,9 @@ public:
         static constexpr SymDsp::ParameterInfo info[] =
         {
             { "Thresh", -20.0, -40.0, 0.0, "Compression threshold in dB", "{0:0.0}dB", 0.0, 1.0, false, false, nullptr, 0 },
-            { "Ratio", 2.0, 1.0, 20.0, "Compression ratio", "{0:0.0}", 0.0, 1.0, false, false, nullptr, 0 },
-            { "Attack", 2.0, 0.20000000000000001, 50.0, "Compression attack time (ms)", "{0:0.0}ms", 0.10000000000000001, 1.0, false, false, nullptr, 0 },
-            { "Release", 20.0, 1.0, 1000.0, "Compression release time (ms)", "{0:0.0}ms", 0.10000000000000001, 1.0, false, false, nullptr, 0 },
+            { "Ratio", 2.0, 1.0, 20.0, "Compression ratio", "{0:0.0}", 0.0, 2.5, false, false, nullptr, 0 },
+            { "Attack", 2.0, 0.20000000000000001, 50.0, "Compression attack time (ms)", "{0:0.0}ms", 0.10000000000000001, 3.0, false, false, nullptr, 0 },
+            { "Release", 100.0, 1.0, 1000.0, "Compression release time (ms)", "{0:0.0}ms", 0.10000000000000001, 3.0, false, false, nullptr, 0 },
             { "Blend", 1.0, 0.0, 1.0, "Wet/dry effect blend", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
             { "Knee", 6.0, 0.0, 20.0, "Width (dB) of the soft knee around the threshold", "{0:0.0}dB", 0.0, 1.0, true, false, nullptr, 0 },
             { "Comp", 0.0, 0.0, 1.0, "Current amount of compression", nullptr, 0.0, 4.0, false, true, meta6, 1 },
