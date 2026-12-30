@@ -36,7 +36,7 @@ public:
         static constexpr SymDsp::ParameterInfo info[] =
         {
             { "Delay", 250.0, 1.0, 2000.0, "Delay time", "{0:0}ms", 0.0, 2.0, false, false, meta0, 1 },
-            { "Mix", 0.5, 0.0, 1.2, "Delay volume", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
+            { "Mix", 0.5, 0.0, 1.2, "Delay volume", nullptr, 0.0, 1.2629999999999999, false, false, nullptr, 0 },
             { "FBack", 0.5, 0.0, 0.94999999999999996, "Amount of delay decay", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
             { "Warm", 0.5, 0.0, 1.0, "Amount of frequency filtering in the decay", nullptr, 0.0, 1.0, true, false, nullptr, 0 },
             { "HiLo", 0.5, 0.0, 1.0, "Bias of filtering toward low/high frequencies", nullptr, 0.0, 1.0, true, false, nullptr, 0 },

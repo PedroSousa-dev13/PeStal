@@ -64,6 +64,7 @@ public class ParameterViewModel : ViewModelBase
     {
         ("Reverb" or "Plate" or "Spring" or "Shimmer", "Time") => "Decay",
         ("AutoWah", "Level") or (_, "Blend") => "Mix",
+        ("Phaser" or "Vibrato", "Ratio") => "Spread",
         ("Delay", "Mix") => "Echo Level",
         ("HighLow", "Low") or (_, "LowCut") => "Low Cut",
         ("HighLow", "High") or (_, "HighCut") => "High Cut",
@@ -96,34 +97,37 @@ public class ParameterViewModel : ViewModelBase
                 ("MicSim", "Mic A Angle" or "Mic B Angle") => $"{v * 60:0.#}°",
                 ("MicSim", "Mic A Distance" or "Mic B Distance") => $"{(1 - v) * 100:0}%",
                 ("MicSim", _) or ("NAM", "Quality") or ("AutoWah", "Level") or ("Compressor", "Blend")
-                    or ("Delay", "Mix") or ("Cabinet" or "ConvoReverb", "Dry" or "Wet") or (_, "FBack") => $"{v * 100:0}%",
+                    or ("Cabinet" or "ConvoReverb", "Dry" or "Wet") or (_, "FBack") => $"{v * 100:0}%",
+                ("Delay", "Mix") => Dial,
                 ("ConvoReverb", "Decay") or (_, "Mix" or "Blend" or "Dry" or "Up" or "Sub") => $"{v:0}%",
-                ("Phaser" or "Vibrato", "Ratio") or ("AutoWah", "Resonance") => $"{v:0.##}×",
                 ("EQ-7" or "BEQ-7", _) => $"{v:0.#} dB",
                 (_, "Delay" or "PreDelay" or "Attack" or "Release" or "Hold") or ("AutoWah", "Decay") => $"{v:0.#} ms",
                 ("Flanger", "Manual") => $"{v:0.0} ms",
-                (_, "LowCut") when v <= Parameter.MinValue => "Off",
-                (_, "HighCut") when v >= Parameter.MaxValue => "Off",
+                ("HighLow", "Low") or (_, "LowCut") when v <= Parameter.MinValue => "Off",
+                ("HighLow", "High") or (_, "HighCut") when v >= Parameter.MaxValue => "Off",
                 ("HighLow", "Low" or "High") or (_, "LowCut" or "HighCut") or ("NAMMulti", "Freq") =>
                     v >= 1000 ? $"{v/1000:0.##} kHz" : $"{v:0} Hz",
                 (_, "Rate" or "Speed") => $"{v:0.##} Hz",
-                (_, "Gain" or "Volume" or "Thresh" or "Knee" or "Strength" or "Soft" or "Makeup" or "Sensitivity")
-                    or ("Distortion" or "Screamer", "Level") => $"{v:0.#} dB",
+                (_, "Gain" or "Volume" or "Thresh" or "Knee" or "Strength" or "Soft" or "Makeup") => $"{v:0.#} dB",
                 (_, "Shift") => $"{Math.Round(v, MidpointRounding.AwayFromZero):0} st",
                 (_, "Interval") => $"{v:0.#} st",
                 (_, "Fine") => $"{v * 100:0} ct",
                 ("Compressor", "Ratio") => $"{v:0.#}:1",
-                // Tone is a pedal scale even on the Screamer, where the engine stores Hz.
-                _ => $"{NormalizedValue * 10:0.##}"
+                // A pedal scale, whatever unit the engine stores: Hz on the Screamer's Tone, dB on a drive's Level.
+                _ => Dial
             };
         }
     }
 
+    string Dial => $"{NormalizedValue * 10:0.#}";
+
     public string Name => Parameter.Name;
     public string Description => (effect, Name) switch
     {
-        ("Screamer", "Tone") => $"Dark to bright (0–10). Filter cutoff: {Parameter.Value:0} Hz (100–5000 Hz).",
-        ("Delay", "Mix") => "Echo level added to the dry signal (0–120%).",
+        ("Screamer", "Tone") => $"Dark to bright (0–10). Filter cutoff: {Parameter.Value:0} Hz (400–5000 Hz).",
+        ("Delay", "Mix") => "Echo level added to the dry signal. Near 8.5 the first echo is as loud as the guitar.",
+        ("Screamer" or "Distortion" or "Fuzz", "Level") => "Pedal volume: 0 is silent, 5 is near the guitar's own level, 10 is a strong boost.",
+        ("AutoWah", "Sensitivity") => "How easily your picking opens the filter. Turn it up for a softer touch.",
         _ => Parameter.Description
     };
     public bool IsAdvanced => Parameter.IsAdvanced;

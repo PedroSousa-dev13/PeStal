@@ -36,6 +36,7 @@ public class Delay : DspEffect
 
         var mix = Param("Mix", defaultValue: 0.5, min: 0, max: 1.2, new()
         {
+            Power = 1.263,
             Description = "Delay volume",
         });
 

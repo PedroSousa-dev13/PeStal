@@ -37,6 +37,7 @@ public class Phaser : DspEffect
         var ratio = Param("Ratio", defaultValue: 1.5, min: 1.1, max: 4, new()
         {
             Description = "Phaser frequency ratio",
+            Power = 2.86,
             Advanced = true,
         });
 

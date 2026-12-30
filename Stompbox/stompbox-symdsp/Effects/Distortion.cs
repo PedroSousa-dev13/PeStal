@@ -40,9 +40,11 @@ public class Distortion : DspEffect
             Format = "{0:0.00}",
         });
 
-        var level = Param("Level", defaultValue: -13, min: -20, max: 20, new()
+        // A volume pot: silent at zero, near the clean guitar's level at noon, about 20 dB over it at the top.
+        var level = Param("Level", defaultValue: -17.7, min: -46, max: 0, new()
         {
             Description = "Output volume level",
+            Power = 0.7,
         });
 
         // Pre-gain: 1 .. 128 exponentially, so the knob feels even from clean to fuzz-adjacent.
@@ -59,6 +61,6 @@ public class Distortion : DspEffect
         Signal toneHz = 600.0 * DspMath.Exp(tone.SmoothControlFromFirst() * Math.Log(8000.0 / 600.0));
         Signal toned = clipped.ButterworthLP2(toneHz);
 
-        return toned * level.DbToLinear().SmoothControlFromFirst();
+        return toned * DspMath.Select(level <= -46.0, 0.0, level.DbToLinear()).SmoothControlFromFirst();
     }
 }

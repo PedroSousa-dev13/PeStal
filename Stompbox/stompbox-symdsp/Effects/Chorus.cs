@@ -18,7 +18,7 @@ public class Chorus : DspEffect
 
     public override Signal Build(Signal input)
     {
-        var rateHz = Param("Rate", defaultValue: 2.5, min: 0, max: 5, new()
+        var rateHz = Param("Rate", defaultValue: 0.8, min: 0, max: 5, new()
         {
             Description = "Speed of the chorus effect",
             Power = 2,

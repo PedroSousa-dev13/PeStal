@@ -16,7 +16,7 @@ public:
     double Blend = 1.0; // [0.0, 1.0]
     double Knee = 6.0; // [0.0, 20.0]
     double Comp = 0.0; // output [0.0, 1.0], set by Process
-    double Makeup = 0.0; // [-12.0, 24.0]
+    double Makeup = 0.0; // [-24.0, 24.0]
 
     static constexpr int NumParameters = 8;
     static constexpr int NumOutputs = 1;
@@ -41,7 +41,7 @@ public:
             { "Blend", 1.0, 0.0, 1.0, "Wet/dry effect blend", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
             { "Knee", 6.0, 0.0, 20.0, "Width (dB) of the soft knee around the threshold", "{0:0.0}dB", 0.0, 1.0, true, false, nullptr, 0 },
             { "Comp", 0.0, 0.0, 1.0, "Current amount of compression", nullptr, 0.0, 4.0, false, true, meta6, 1 },
-            { "Makeup", 0.0, -12.0, 24.0, "Output gain after compression", "{0:0.0}dB", 0.0, 1.0, false, false, nullptr, 0 },
+            { "Makeup", 0.0, -24.0, 24.0, "Output gain after compression", "{0:0.0}dB", 0.0, 1.0, false, false, nullptr, 0 },
         };
 
         return info;

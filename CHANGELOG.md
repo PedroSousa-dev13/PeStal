@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.0 — por publicar
+
+- **Level dos drives**: no Screamer e no Distortion ia de −20 a 20 dB e quase todo o curso era alto demais. Agora é um volume de 0 a 10, como num pedal real: 0 é silêncio, 5 fica perto do nível da guitarra e 10 é um boost forte. O Level do Fuzz segue a mesma curva.
+- **Drives mais limpos nas notas agudas**: Screamer, Distortion e Fuzz correm sempre a 4×, mesmo com o oversampling desligado, e deixam de juntar notas falsas. O atraso é de cerca de 0,1 ms.
+- **Escalas de 0 a 10** onde havia unidades sem sentido num pedal: Echo Level do Delay (ia até 120%), Sensitivity e Resonance do AutoWah e Spread (antes Ratio) do Phaser e do Vibrato.
+- **Gamas corrigidas**: o Tone do Screamer já não abafa o som no início do curso, os gates vão de −90 a 0 dB, o Makeup do Compressor tem 0 dB ao centro e os filtros do HighLow mostram Off quando não cortam.
+- **Valores iniciais**: o Chorus abre a 0,8 Hz, porque a 2,5 Hz desafinava, e os reverbs abrem com 30% de Mix.
+- Os presets guardados soam ao mesmo nível. Só mudam os que tinham o Level do Screamer acima de 6 dB, o do Distortion acima de 0 dB ou o Tone do Screamer abaixo de 400 Hz: ficam no novo limite.
+
 ## 0.8.1 — 2026-12-30
 
 - **Tuner mais rápido**: 50 leituras por segundo em vez de 10, e a agulha segue a corda a cada imagem. Antes demorava mais de meio segundo a assentar.

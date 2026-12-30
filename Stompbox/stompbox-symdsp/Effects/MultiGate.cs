@@ -14,11 +14,10 @@ public class MultiGate : DspEffect
 {
     public override Signal Build(Signal input)
     {
-        var thresholdDb = Param("Thresh", defaultValue: -70, min: -120, max: 0, new()
+        var thresholdDb = Param("Thresh", defaultValue: -70, min: -90, max: 0, new()
         {
             Description = "Gate threshold",
             Format = "{0:0}db",
-            Power = 2,
         });
 
         var strengthDb = Param("Strength", defaultValue: 24, min: 1, max: 96, new()

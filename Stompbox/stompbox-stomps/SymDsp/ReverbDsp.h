@@ -12,7 +12,7 @@ class ReverbDsp
 public:
     double Size = 0.5; // [0.0, 1.0]
     double Time = 1.3; // [0.10000000000000001, 10.0]
-    double Blend = 50.0; // [0.0, 100.0]
+    double Blend = 30.0; // [0.0, 100.0]
     double Tone = 0.53000000000000003; // [0.0, 1.0]
     double PreDelay = 0.0; // [0.0, 200.0]
     double LowCut = 20.0; // [20.0, 500.0]
@@ -35,7 +35,7 @@ public:
         {
             { "Size", 0.5, 0.0, 1.0, "Room size", "{0:0.00}", 0.0, 1.0, false, false, nullptr, 0 },
             { "Time", 1.3, 0.10000000000000001, 10.0, "Length of reverb decay", "{0:0.0}s", 0.0, 2.0, false, false, nullptr, 0 },
-            { "Blend", 50.0, 0.0, 100.0, "Dry/wet effect blend", "{0:0}", 1.0, 1.0, false, false, nullptr, 0 },
+            { "Blend", 30.0, 0.0, 100.0, "Dry/wet effect blend", "{0:0}", 1.0, 1.0, false, false, nullptr, 0 },
             { "Tone", 0.53000000000000003, 0.0, 1.0, "Brightness of the reverb tail", "{0:0.00}", 0.0, 1.0, false, false, nullptr, 0 },
             { "PreDelay", 0.0, 0.0, 200.0, "Gap before the first reflections", "{0:0}ms", 0.0, 2.0, false, false, nullptr, 0 },
             { "LowCut", 20.0, 20.0, 500.0, "Cut bass from the tail. Minimum bypasses the filter", "{0:0}Hz", 0.0, 2.0, true, false, nullptr, 0 },

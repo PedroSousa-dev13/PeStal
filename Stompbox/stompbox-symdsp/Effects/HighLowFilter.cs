@@ -12,11 +12,11 @@ public class HighLowFilter : DspEffect
 {
     public override Signal Build(Signal input)
     {
-        var lowHz = Param("Low", defaultValue: 1, min: 1, max: 500, new()
+        var lowHz = Param("Low", defaultValue: 20, min: 20, max: 500, new()
         {
             Description = "Low cut (high pass) frequency",
             Format = "{0:0}hz",
-            Power = 3,
+            Power = 2,
         });
 
         var highHz = Param("High", defaultValue: 20000, min: 1000, max: 20000, new()

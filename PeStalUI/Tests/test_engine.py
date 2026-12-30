@@ -259,6 +259,33 @@ class Engine(unittest.TestCase):
                 self.pedal(effect)
                 self.assertLess(abs(db(rms(self.play(source))) - db(rms(source))), 7.5)
 
+    def test_drive_level_is_a_volume_knob(self):
+        source = array.array('f', (v * math.exp(-(i % 24000) / 9000) for i, v in enumerate(tone(147, 1, .25))))
+        for effect in ('Screamer', 'Distortion', 'Fuzz'):
+            with self.subTest(effect=effect):
+                gains = []
+                for turn in (0, .25, .5, .75, 1):
+                    self.pedal(effect)
+                    level = self.parameters['Level']
+                    low, high = self.lib.GetParameterMinValue(level), self.lib.GetParameterMaxValue(level)
+                    self.lib.SetParameterValue(level, low + (high - low) * turn ** self.lib.GetParameterRangePower(level))
+                    self.play(source)  # The knob glides from its last position
+                    gains.append(db(rms(self.play(source))) - db(rms(source)))
+                self.assertLess(gains[0], -50)  # Silent at zero, near the guitar at noon, a boost at the top
+                self.assertLess(abs(gains[2]), 5)
+                self.assertTrue(10 < gains[4] < 24, gains)
+                self.assertTrue(all(a + 2 < b for a, b in zip(gains, gains[1:])), gains)
+
+    def test_drives_add_no_false_notes_high_on_the_neck(self):
+        # 2637 Hz is the 24th fret of the high E. What is not one of its harmonics folded back from above 24 kHz
+        for effect, values in (('Screamer', {'Tone': 5000}), ('Distortion', {'Tone': 1}), ('Fuzz', {})):
+            with self.subTest(effect=effect):
+                self.pedal(effect, **values)
+                out = self.play(tone(2637, .6, .2))[RATE // 10:]
+                false = max(partial(out, 2 * RATE - 2637 * k) if 0 < 2 * RATE - 2637 * k < 20000 else 0 for k in range(28, 37))
+                folded = max(partial(out, abs(RATE - 2637 * k)) for k in range(11, 26) if 60 < abs(RATE - 2637 * k) < 20000)
+                self.assertLess(db(max(false, folded)) - db(partial(out, 2637)), -45)
+
     def test_octaves_and_shifts_are_in_tune(self):
         def cents(samples, expected):
             best = max((partial(samples, expected * 2 ** (k / 1200)), k) for k in range(-400, 401, 10))

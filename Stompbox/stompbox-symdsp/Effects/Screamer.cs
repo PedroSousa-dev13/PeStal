@@ -62,16 +62,18 @@ public class Screamer : DspEffect
             Description = "Drive/strength",
         });
 
-        var tone = Param("Tone", defaultValue: 1000, min: 100, max: 5000, new()
+        var tone = Param("Tone", defaultValue: 1000, min: 400, max: 5000, new()
         {
             Description = "Amount of high frequency roll-off",
             Format = "{0:0}hz",
-            Power = 2.5,
+            Power = 3,
         });
 
-        var level = Param("Level", defaultValue: -6, min: -20, max: 20, new()
+        // A volume pot: silent at zero, near the clean guitar's level at noon, about 20 dB over it at the top.
+        var level = Param("Level", defaultValue: -11.7, min: -40, max: 6, new()
         {
             Description = "Output volume level",
+            Power = 0.7,
         });
 
         // The gain stage, (1 + s(R1 + R2)C) / (1 + s·R1·C), by the bilinear transform (s = 2·SR·(1 - z⁻¹)/(1 + z⁻¹)).
@@ -92,6 +94,6 @@ public class Screamer : DspEffect
 
         Signal toned = driven.ButterworthLP1(tone.SmoothControlFromFirst());
 
-        return toned * level.DbToLinear().SmoothControlFromFirst();
+        return toned * DspMath.Select(level <= -40.0, 0.0, level.DbToLinear()).SmoothControlFromFirst();
     }
 }
