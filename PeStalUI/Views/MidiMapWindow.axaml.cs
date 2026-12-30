@@ -8,7 +8,6 @@ public partial class MidiMapWindow : Window
     class ParameterItem
     {
         public string Display { get; init; } = "";
-        public string Detail { get; init; } = "";
         public string PluginId { get; init; } = "";
         public string ParameterName { get; init; } = "";
     }
@@ -20,25 +19,22 @@ public partial class MidiMapWindow : Window
         this.main = main;
         InitializeComponent();
 
-        var items = new List<ParameterItem>();
+        var blocks = main.GetAllCards()
+            .Select(card => (Label: card.PedalTitle == card.Id ? card.Id : $"{card.PedalTitle} · {card.Id}", card.Id, Items: card.BasicParameters
+                .Concat(card.AdvancedParameters)
+                .Where(parameter => !parameter.IsOutput)
+                .Select(parameter => new ParameterItem { Display = parameter.PanelLabel, PluginId = card.Id, ParameterName = parameter.Name })
+                .ToArray()))
+            .Where(block => block.Items.Length > 0)
+            .ToArray();
 
-        foreach (PluginCardViewModel card in main.GetAllCards())
-        {
-            foreach (ParameterViewModel parameter in card.BasicParameters.Concat(card.AdvancedParameters))
-            {
-                if (parameter.IsOutput) continue;
+        BlockBox.ItemsSource = blocks.Select(block => block.Label).ToArray();
+        BlockBox.SelectionChanged += (_, _) =>
+            ParameterList.ItemsSource = BlockBox.SelectedIndex >= 0 ? blocks[BlockBox.SelectedIndex].Items : null;
 
-                items.Add(new ParameterItem
-                {
-                    Display = parameter.Name,
-                    Detail = card.Name + " · " + card.Id,
-                    PluginId = card.Id,
-                    ParameterName = parameter.Name,
-                });
-            }
-        }
-
-        ParameterList.ItemsSource = items;
+        // The effect being edited is the likely one
+        string? open = main.IsFxTab ? main.SelectedFxCard?.Id : main.SelectedAmpCard?.Id;
+        BlockBox.SelectedIndex = blocks.Length == 0 ? -1 : Math.Max(0, Array.FindIndex(blocks, block => block.Id == open));
 
         MapButton.IsEnabled = false;
         ParameterList.SelectionChanged += (_, _) => MapButton.IsEnabled = ParameterList.SelectedItem != null;

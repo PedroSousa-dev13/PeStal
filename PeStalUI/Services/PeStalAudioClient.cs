@@ -15,6 +15,7 @@ public unsafe class PeStalAudioClient : IAudioClient
     readonly EngineService engine;
 
     float[] inputBuffer = Array.Empty<float>();
+    float[] idleBuffer = Array.Empty<float>();
     GCHandle inputHandle;
 
     float[] upInput = Array.Empty<float>();
@@ -118,6 +119,7 @@ public unsafe class PeStalAudioClient : IAudioClient
         if (upOutputHandle.IsAllocated) upOutputHandle.Free();
 
         inputBuffer = new float[maxFrames];
+        idleBuffer = new float[maxFrames * factor];
         upInput = factor == 1 ? Array.Empty<float>() : new float[maxFrames * factor];
         upOutput = factor == 1 ? Array.Empty<float>() : new float[maxFrames * factor];
 
@@ -131,7 +133,6 @@ public unsafe class PeStalAudioClient : IAudioClient
     public void Process(in AudioBuffers buffers)
     {
         inputChannels = buffers.InputCount;
-        if (buffers.OutputCount == 0) return;
         // Never block the device while the control thread reinitializes native DSP.
         if (!Monitor.TryEnter(processing))
         {
@@ -142,6 +143,8 @@ public unsafe class PeStalAudioClient : IAudioClient
         {
             if (buffers.Frames > maxFrames || buffers.Frames > inputBuffer.Length || buffers.Frames <= 0)
                 ClearOutputs(buffers);
+            else if (buffers.OutputCount == 0)
+                Idle(buffers.Frames);
             else
                 Render(buffers);
         }
@@ -151,6 +154,14 @@ public unsafe class PeStalAudioClient : IAudioClient
     static void ClearOutputs(in AudioBuffers buffers)
     {
         for (int i = 0; i < buffers.OutputCount; i++) buffers.Output(i).Clear();
+    }
+
+    // No device: the internal clock has no channels. The engine still has to turn, or presets would never finish loading
+    void Idle(int frames)
+    {
+        Array.Clear(idleBuffer, 0, frames * oversampling);
+        fixed (float* silence = idleBuffer)
+            engine.Process(silence, silence, (uint)(frames * oversampling));
     }
 
     void Render(in AudioBuffers buffers)

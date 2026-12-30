@@ -103,6 +103,21 @@ namespace StompboxAPI
             UpdateUI();
         }
 
+        /// <summary>The preset the rig belongs to, without loading it: the rig may hold changes that aren't saved.
+        /// Null for none.</summary>
+        public void SelectPreset(string? presetName)
+        {
+            int index = (presetName != null) ? PresetNames.IndexOf(presetName) : -1;
+
+            if (index >= 0)
+                SendCommand("SelectPreset " + presetName);
+
+            base.CurrentPresetIndex = index;
+        }
+
+        /// <summary>The rig as a preset file holds it: chains, settings and MIDI map, without the master chain.</summary>
+        public string GetProgram() => processor.DumpProgram();
+
         // FIXME: these should use direct commands
 
         public override void SaveCurrentPreset()

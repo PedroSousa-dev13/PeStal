@@ -226,6 +226,82 @@ class Engine(unittest.TestCase):
         self.play(tone(200, .1))
         self.assertLess(max(map(abs, self.play(tone(200, .1)))), 1e-7)
 
+    # ---- cabinet and mics ----
+
+    def treble_burst(self, samples, start):
+        """The loudest 1 ms above roughly 5 kHz from a point on, against the note's own peak. A click is one."""
+        for _ in range(3):  # Three first-order high-passes
+            state, previous, passed = 0, 0, []
+            for v in samples:
+                state = .6 * (state + v - previous)
+                previous = v
+                passed.append(state)
+            samples = passed
+        return max(rms(samples[i:i + 48]) for i in range(start, len(samples) - 48, 48)) / .15
+
+    def test_mics_add_nothing_of_their_own(self):
+        global BLOCK
+        usual = BLOCK
+        try:
+            for BLOCK in (64, 256, 480):
+                self.pedal('MicSim')
+                out = self.play(tone(110, 1, .15))[-RATE // 2:]
+                with self.subTest(block=BLOCK):
+                    self.assertLess(distortion(out, 110), .001)
+        finally:
+            BLOCK = usual
+
+    def test_moving_a_mic_while_playing_does_not_click(self):
+        for name in ('Mic A Position', 'Mic A Angle', 'Mic A Distance', 'Mic A Phase', 'Mic Blend'):
+            self.pedal('MicSim')
+            note = tone(110, .8, .15)
+            out = self.play(note[:9600])
+            for i in range(30):  # Half a second from one end to the other
+                self.lib.SetParameterValue(self.parameters[name], (i + 1) / 30)
+                out += self.play(note[9600 + 768 * i:9600 + 768 * (i + 1)])
+            with self.subTest(control=name):
+                self.assertLess(db(self.treble_burst(out, 4800)), -50)
+
+    def test_mic_placement_does_what_a_mic_does(self):
+        def levels(**values):
+            self.pedal('MicSim', **{'Mic Blend': 0, **{k.replace('_', ' '): v for k, v in values.items()}})
+            return [db(partial(self.play(tone(hz, .3))[-RATE // 5:], hz) / .1) for hz in (80, 1000, 6000, 10000)]
+        centre, edge = levels(Mic_A_Position=0), levels(Mic_A_Position=1)
+        self.assertTrue(all(a - b > 10 for a, b in zip(centre[2:], edge[2:])), 'the edge is darker, all the way up')
+        self.assertLess(max(abs(a - b) for a, b in zip(centre[:2], edge[:2])), 1.5)
+        straight, tilted = levels(), levels(Mic_A_Angle=1)
+        self.assertTrue(straight[2] - tilted[2] > 6 and straight[3] - tilted[3] > 12, 'off axis is darker')
+        far, close = levels(), levels(Mic_A_Distance=1)
+        self.assertTrue(6 < close[0] - far[0] < 9, 'closer has more bass')
+        self.assertLess(max(abs(a - b) for a, b in zip(close[1:], far[1:])), .5)
+        # Two mics in the same place, one with its polarity turned, cancel
+        self.pedal('MicSim', **{'Mic B': 0, 'Mic B Phase': 1})
+        self.play(tone(200, .2))
+        self.assertLess(max(map(abs, self.play(tone(200, .2)))), 1e-4)
+
+    def test_changing_the_capture_or_the_cabinet_while_playing_does_not_click(self):
+        for name, decay in (('a', 200), ('b', 90)):
+            with wave.open(os.path.join(self.folder, 'Cabinets', name + '.wav'), 'wb') as file:
+                file.setparams((1, 2, RATE, 0, 'NONE', ''))
+                file.writeframes(struct.pack('<2000h', *(int(9000 * math.exp(-i / decay) * math.cos(i * .2)) for i in range(2000))))
+        self.lib.DeleteProcessor(self.processor)  # The library is read as the engine starts
+        self.processor = self.lib.CreateProcessor(self.folder if os.name == 'nt' else self.folder.encode())
+        self.lib.SetMaxAudioBufferSize(self.processor, 4096)
+        self.lib.InitProcessor(self.processor, RATE)
+        self.command('SetGlobalChain MasterChain MasterIn Chain Input Chain Amp1 Chain Output MasterChain MasterOut')
+        self.command('SetChain Amp1 NAM AmpTone Level Cabinet')
+        note = tone(110, .3, .15)
+        for target, name, first, second, limit in (('Cabinet', 'Impulse', 'a', 'b', -45),
+                                                   ('NAM', 'Model', 'BossWN-standard', 'BossWN-a2', -30)):
+            self.command(f'SetParam {target} {name} {first}')
+            self.play(note)
+            before = self.play(note)
+            self.command(f'SetParam {target} {name} {second}')
+            out = before + self.play(note)
+            with self.subTest(target=target):
+                self.assertNotEqual(list(before), list(self.play(note)))
+                self.assertLess(db(self.treble_burst(out, len(before) - 480) * .15 / max(map(abs, before))), limit)
+
     # ---- pedals ----
 
     def test_every_pedal_control_changes_the_sound(self):
@@ -369,6 +445,27 @@ class Engine(unittest.TestCase):
         self.command(f'SetParam {self.id} Delay 300')
         self.command('SavePreset Free')
         self.assertNotIn('SetBPM', (Path(self.folder) / 'Presets/Free').read_text())
+
+    def test_a_preset_brings_back_the_mics_and_their_midi(self):
+        """Their controls have spaces in the name: they were saved, and never read back."""
+        placed = {'Mic A': 2, 'Mic A Position': .9, 'Mic A Angle': .2, 'Mic A Distance': .7, 'Mic A Phase': 1,
+                  'Mic B': 1, 'Mic B Position': .1, 'Mic B Angle': .4, 'Mic B Distance': .3, 'Mic Blend': .25}
+        self.pedal('MicSim', **placed)
+        self.command(f'MapController 7 {self.id} Mic A Angle')
+        self.command('SavePreset Mics')
+        for name in placed:
+            self.lib.SetParameterValue(self.parameters[name], 0)
+        self.command('LoadPreset Mics')
+        for _ in range(400):
+            self.play(silence(.01))
+            if not self.lib.IsPresetLoading(self.processor):
+                break
+            time.sleep(.005)
+        for name, value in placed.items():
+            with self.subTest(control=name):
+                self.assertAlmostEqual(self.lib.GetParameterValue(self.parameters[name]), value, places=5)
+        self.command('SavePreset Again')
+        self.assertIn(f'MapController 7 {self.id} Mic A Angle', (Path(self.folder) / 'Presets/Again').read_text())
 
     # ---- switching ----
 

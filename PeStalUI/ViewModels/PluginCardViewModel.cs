@@ -186,15 +186,11 @@ public class PluginCardViewModel : ViewModelBase
     public ObservableCollection<ParameterViewModel> BasicParameters { get; } = new();
     public ObservableCollection<ParameterViewModel> AdvancedParameters { get; } = new();
 
-    bool showAdvanced;
-
-    public bool ShowAdvanced
-    {
-        get => showAdvanced;
-        set => Set(ref showAdvanced, value);
-    }
-
     public bool HasAdvanced => AdvancedParameters.Count > 0;
+
+    /// <summary>An amp capture's processing quality.</summary>
+    public ParameterViewModel? Quality => FindParameter("Quality");
+    public bool HasQuality => Quality != null;
 
     /// <summary>The bypass LED (nullable: the toggle's IsChecked is).</summary>
     public bool? Enabled

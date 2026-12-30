@@ -262,7 +262,7 @@ public class MicPlacement : Control
     {
         base.OnPointerWheelChanged(e);
 
-        // Only over a mic — anywhere else the wheel keeps scrolling the page
+        // Only over a mic
         int index = HitTest(e.GetPosition(this));
         if (index < 0) return;
 
@@ -364,7 +364,7 @@ public class MicPlacement : Control
         double uy = Math.Sin(azimuth);
 
         // The distance halo: bigger when the mic is closer to the cone (more proximity)
-        double halo = 10 + distance * 9;
+        double halo = 10 + (1 - distance) * 9;
         context.DrawEllipse(Solid(color, (byte)(active ? 46 : 30)), new Pen(Solid(color, 90), 1), mic, halo, halo);
 
         // The handle, pointing away from the centre and tilted by the off-axis angle

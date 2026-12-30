@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.10.0 — por publicar
+
+- **O teu som não se perde**: ao fechar, ou se a app cair, o PeStal guarda o som como o deixaste e reabre nele, na mesma página e com a mesma janela. EDITED ao lado do preset avisa que há alterações por guardar. Mudar de preset pergunta se as queres guardar.
+- **Nada para deslizar**: as páginas, os pedais, a biblioteca de efeitos, a cadeia de sinal e o mapa MIDI mostram tudo de uma vez e crescem com a janela. Os controlos avançados dos pedais estão sempre no próprio pedal, e os 25 pedais da biblioteca aparecem todos. Só as listas dos teus ficheiros e presets ainda deslizam.
+- **Microfones guardados nos presets**: a posição, o ângulo, a distância, o tipo e a mistura eram gravados mas nunca lidos de volta. Os presets antigos recuperam o que tinham. O mapa MIDI destes controlos também não voltava.
+- **Microfones sem zumbido**: o simulador juntava 1 a 2% de ruído a qualquer nota, mesmo parado. Já não junta nada, e mover um microfone a tocar não faz estalidos.
+- **Posição e distância mais reais**: a borda do cone escurece todos os agudos (antes só uma faixa perto dos 3,5 kHz) e aproximar o microfone levanta todos os graves. O segundo microfone começa como Ribbon.
+- Mudar de captura ou de IR a tocar faz uma passagem curta, com muito menos estalo. Dry e Wet da coluna deslizam.
+- Os presets já carregam com a interface de áudio desligada.
+- Biblioteca: arrasta qualquer pedal para a cadeia, sem procurar a pega.
+
 ## 0.9.0 — 2026-12-30
 
 - **Level dos drives**: no Screamer e no Distortion ia de −20 a 20 dB e quase todo o curso era alto demais. Agora é um volume de 0 a 10, como num pedal real: 0 é silêncio, 5 fica perto do nível da guitarra e 10 é um boost forte. O Level do Fuzz segue a mesma curva.

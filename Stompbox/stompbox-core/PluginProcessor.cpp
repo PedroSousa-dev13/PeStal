@@ -797,6 +797,28 @@ std::string PluginProcessor::GetPreviousPreset(std::string beforePreset)
 }
 
 
+// Joins the words of a parameter name with spaces in it ("Mic A Position"), which programs are saved with unquoted.
+// The longest name that fits wins: "Mic A" is a parameter too.
+static void JoinParameterName(std::vector<std::string>& words, size_t first, StompBox& plugin)
+{
+    std::string name;
+    size_t matched = 0;
+
+    for (size_t i = first; i < words.size(); i++)
+    {
+        name += (i > first) ? " " + words[i] : words[i];
+
+        if (plugin.GetParameter(name) != nullptr)
+            matched = i + 1;
+    }
+
+    for (size_t i = first + 1; i < matched; i++)
+        words[first] += " " + words[i];
+
+    if (matched > first + 1)
+        words.erase(words.begin() + first + 1, words.begin() + matched);
+}
+
 std::string PluginProcessor::HandleCommand(std::string const& line)
 {
     std::string err;
@@ -916,6 +938,8 @@ std::string PluginProcessor::HandleCommand(std::string const& line)
                     std::cerr << "Set on: " << commandWords[1] << "\n";
 
                     bool gotParam = false;
+
+                    JoinParameterName(commandWords, 2, *component);
 
                     if (commandWords.size() > 2)
                     {
@@ -1166,6 +1190,12 @@ std::string PluginProcessor::HandleCommand(std::string const& line)
                 LoadPreset(commandWords[1]);
             }
         }
+        else if (commandWords[0] == "SelectPreset")
+        {
+            // The preset the rig belongs to, without loading it: the rig may hold changes that aren't saved
+            if (commandWords.size() > 1)
+                currentPreset = commandWords[1];
+        }
         else if (commandWords[0] == "DeletePreset")
         {
             if (commandWords.size() > 1)
@@ -1201,6 +1231,8 @@ std::string PluginProcessor::HandleCommand(std::string const& line)
 
                     if (plugin != nullptr)
                     {
+                        JoinParameterName(commandWords, 3, *plugin);
+
                         if (commandWords[3] == "Enabled")
                         {
                             ccMap.Parameter = "";
