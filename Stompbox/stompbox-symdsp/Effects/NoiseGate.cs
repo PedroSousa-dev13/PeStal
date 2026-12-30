@@ -13,7 +13,7 @@ public class NoiseGate : DspEffect
 {
     public override Signal Build(Signal input)
     {
-        var thresholdDb = Param("Thresh", defaultValue: -60, min: -100, max: 0, new()
+        var thresholdDb = Param("Thresh", defaultValue: -60, min: -90, max: 0, new()
         {
             Description = "Signal level that gate closes below",
             Format = "{0:0}db",

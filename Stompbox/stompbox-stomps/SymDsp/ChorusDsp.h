@@ -10,7 +10,7 @@
 class ChorusDsp
 {
 public:
-    double Rate = 2.5; // [0.0, 5.0]
+    double Rate = 0.80000000000000004; // [0.0, 5.0]
     double Depth = 0.10000000000000001; // [0.0, 0.20000000000000001]
     double Mix = 50.0; // [0.0, 100.0]
     double Tone = 1.0; // [0.0, 1.0]
@@ -31,7 +31,7 @@ public:
         static constexpr SymDsp::MetaEntry meta0[] = { { "stompbox.canSyncToHostBPM", "rate" } };
         static constexpr SymDsp::ParameterInfo info[] =
         {
-            { "Rate", 2.5, 0.0, 5.0, "Speed of the chorus effect", nullptr, 0.0, 2.0, false, false, meta0, 1 },
+            { "Rate", 0.80000000000000004, 0.0, 5.0, "Speed of the chorus effect", nullptr, 0.0, 2.0, false, false, meta0, 1 },
             { "Depth", 0.10000000000000001, 0.0, 0.20000000000000001, "How pronounced the effect is", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
             { "Mix", 50.0, 0.0, 100.0, "Dry to chorus balance", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
             { "Tone", 1.0, 0.0, 1.0, "Brightness of the chorus voice", nullptr, 0.0, 1.0, false, false, nullptr, 0 },

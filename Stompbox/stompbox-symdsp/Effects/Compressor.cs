@@ -69,7 +69,7 @@ public class Compressor : DspEffect
 
         Signal mix = blend.SmoothControl();
 
-        var makeup = Param("Makeup", 0, -12, 24, new() { Description = "Output gain after compression", Format = "{0:0.0}dB" });
+        var makeup = Param("Makeup", 0, -24, 24, new() { Description = "Output gain after compression", Format = "{0:0.0}dB" });
         return input * ((1.0 - mix) + (mix * gain)) * makeup.DbToLinear().SmoothControlFromFirst();
     }
 }

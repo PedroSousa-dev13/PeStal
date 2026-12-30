@@ -12,7 +12,7 @@ class ShimmerDsp
 public:
     double Shimmer = 0.5; // [0.0, 1.0]
     double Time = 4.0; // [0.10000000000000001, 10.0]
-    double Blend = 40.0; // [0.0, 100.0]
+    double Blend = 30.0; // [0.0, 100.0]
     double Tone = 0.59999999999999998; // [0.0, 1.0]
     double Interval = 12.0; // [-12.0, 12.0]
     double PreDelay = 0.0; // [0.0, 200.0]
@@ -36,7 +36,7 @@ public:
         {
             { "Shimmer", 0.5, 0.0, 1.0, "Amount of pitch-shifted feedback", "{0:0.00}", 0.0, 1.0, false, false, nullptr, 0 },
             { "Time", 4.0, 0.10000000000000001, 10.0, "Length of reverb decay", "{0:0.0}s", 0.0, 2.0, false, false, nullptr, 0 },
-            { "Blend", 40.0, 0.0, 100.0, "Dry/wet effect blend", "{0:0}", 1.0, 1.0, false, false, nullptr, 0 },
+            { "Blend", 30.0, 0.0, 100.0, "Dry/wet effect blend", "{0:0}", 1.0, 1.0, false, false, nullptr, 0 },
             { "Tone", 0.59999999999999998, 0.0, 1.0, "Brightness of the reverb tail", "{0:0.00}", 0.0, 1.0, false, false, nullptr, 0 },
             { "Interval", 12.0, -12.0, 12.0, "Pitch shift per pass, in semitones", "{0:+0;-0;0}", 1.0, 1.0, true, false, nullptr, 0 },
             { "PreDelay", 0.0, 0.0, 200.0, "Gap before the first reflections", "{0:0}ms", 0.0, 2.0, false, false, nullptr, 0 },

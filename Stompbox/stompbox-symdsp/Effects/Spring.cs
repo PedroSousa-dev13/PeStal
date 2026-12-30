@@ -40,7 +40,7 @@ public class Spring : ReverbEffect
             Format = "{0:0.00}",
         });
 
-        var blend = Param("Blend", defaultValue: 40, min: 0, max: 100, new()
+        var blend = Param("Blend", defaultValue: 30, min: 0, max: 100, new()
         {
             Description = "Dry/wet effect blend",
             Format = "{0:0}",

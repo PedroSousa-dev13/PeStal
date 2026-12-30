@@ -131,7 +131,7 @@ StompBox* CreateBoostPlugin(PluginFactory& factory)
 StompBox* CreateScreamerPlugin(PluginFactory& factory)
 {
 	// Name, category, colors and parameters come from the SymDsp effect (stompbox-symdsp/Effects/Screamer.cs).
-	return new SymDspStomp<ScreamerDsp>();
+	return new SymDspStomp<ScreamerDsp, true>();
 }
 
 StompBox* CreateShimmerPlugin(PluginFactory& factory)
@@ -152,7 +152,7 @@ StompBox* CreateDistortionPlugin(PluginFactory& factory)
 {
 	// Name, category, colors and parameters come from the SymDsp effect (stompbox-symdsp/Effects/Distortion.cs):
 	// a soft/hard clipping distortion, complementing the Screamer's overdrive.
-	return new SymDspStomp<DistortionDsp>();
+	return new SymDspStomp<DistortionDsp, true>();
 }
 
 StompBox* CreateOctavePlugin(PluginFactory& factory)

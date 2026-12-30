@@ -10,8 +10,8 @@ class ScreamerDsp
 {
 public:
     double Drive = 0.5; // [0.0, 1.0]
-    double Tone = 1000.0; // [100.0, 5000.0]
-    double Level = -6.0; // [-20.0, 20.0]
+    double Tone = 1000.0; // [400.0, 5000.0]
+    double Level = -11.699999999999999; // [-40.0, 6.0]
 
     static constexpr int NumParameters = 3;
     static constexpr int NumOutputs = 1;
@@ -29,8 +29,8 @@ public:
         static constexpr SymDsp::ParameterInfo info[] =
         {
             { "Drive", 0.5, 0.0, 1.0, "Drive/strength", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
-            { "Tone", 1000.0, 100.0, 5000.0, "Amount of high frequency roll-off", "{0:0}hz", 0.0, 2.5, false, false, nullptr, 0 },
-            { "Level", -6.0, -20.0, 20.0, "Output volume level", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
+            { "Tone", 1000.0, 400.0, 5000.0, "Amount of high frequency roll-off", "{0:0}hz", 0.0, 3.0, false, false, nullptr, 0 },
+            { "Level", -11.699999999999999, -40.0, 6.0, "Output volume level", nullptr, 0.0, 0.69999999999999996, false, false, nullptr, 0 },
         };
 
         return info;
@@ -85,7 +85,7 @@ public:
         const double t2 = (9.3999999999999995E-08 * sampleRate);
         const double t3 = (4700.0 * t2);
         const double t4 = (1.0 / (1.0 + t3));
-        const double t5 = std::exp((Level * 0.11512925464970229));
+        const double t5 = ((Level <= -40.0) ? 0.0 : std::exp((Level * 0.11512925464970229)));
         const double t6 = ((1.0 - t3) * t4);
 
         for (int i = 0; i < numSamples; ++i)

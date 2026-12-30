@@ -2,9 +2,11 @@
 
 #include <cassert>
 #include <cstring>
+#include <type_traits>
 #include <vector>
 
 #include "StompBox.h"
+#include "Oversampler.h"
 #include "SymDsp/SymDspInfo.h"
 
 // The "stompbox.*" meta keys (stompbox-symdsp/StompboxMeta.cs has the C# side).
@@ -41,7 +43,8 @@ namespace SymDspStompMeta
 
 // A stomp around a SymDsp-generated class (stompbox-symdsp, headers in SymDsp/). Names, description, category,
 // colors and parameters come from the generated descriptor, so regenerating never needs changes here or per effect.
-template <typename TDsp>
+// Effects that distort run oversampled.
+template <typename TDsp, bool Oversampled = false>
 class SymDspStomp : public StompBox
 {
 public:
@@ -111,6 +114,14 @@ public:
 	{
 		StompBox::init(samplingFreq);
 
+		if constexpr (Oversampled)
+		{
+			const int factor = Oversampler::FactorFor(samplingFreq);
+
+			oversampler.Init(factor);
+			samplingFreq *= factor;
+		}
+
 		dsp.Prepare(samplingFreq);
 
 		instanceClear();
@@ -119,6 +130,9 @@ public:
 	virtual void instanceClear() override
 	{
 		dsp.Reset();
+
+		if constexpr (Oversampled)
+			oversampler.Reset();
 	}
 
 	virtual void compute(int count, float* input, float* output) override
@@ -132,7 +146,10 @@ public:
 				dsp.SetParameter(i, values[i]);
 		}
 
-		dsp.Process(input, output, count);
+		if constexpr (Oversampled)
+			oversampler.Process(input, output, count, [this](float* samples, int size) { dsp.Process(samples, samples, size); });
+		else
+			dsp.Process(input, output, count);
 
 		for (int i = 0; i < TDsp::NumParameters; i++)
 		{
@@ -142,6 +159,9 @@ public:
 	}
 
 private:
+	struct Direct {};
+
 	TDsp dsp;
+	std::conditional_t<Oversampled, Oversampler, Direct> oversampler;
 	std::vector<float> values;
 };

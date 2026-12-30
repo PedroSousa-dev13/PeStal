@@ -35,7 +35,7 @@ public:
             { "Sensitivity", 0.0, -24.0, 36.0, "Envelope input gain", "{0:0}dB", 0.0, 1.0, false, false, nullptr, 0 },
             { "Decay", 100.0, 10.0, 1000.0, "Envelope release time", "{0:0}ms", 0.0, 2.0, false, false, nullptr, 0 },
             { "Manual", 0.0, 0.0, 1.0, "Resting position of the sweep", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
-            { "Resonance", 1.0, 0.5, 2.0, "Filter resonance", nullptr, 0.0, 1.0, true, false, nullptr, 0 },
+            { "Resonance", 1.0, 0.5, 2.0, "Filter resonance", nullptr, 0.0, 1.585, true, false, nullptr, 0 },
             { "Reverse", 0.0, 0.0, 1.0, "Sweep down on louder notes", nullptr, 1.0, 1.0, true, false, nullptr, 0 },
         };
 

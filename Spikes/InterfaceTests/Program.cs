@@ -982,6 +982,14 @@ internal static class Program
                 foreach (var parameter in card.BasicParameters.Concat(card.AdvancedParameters).Where(p => p.IsKnob && !p.IsOutput))
                 {
                     float originalValue = parameter.Parameter.Value;
+                    string opening = parameter.PedalReading!;
+                    parameter.NormalizedValue = 0;
+                    string lowest = parameter.PedalReading!;
+                    parameter.NormalizedValue = 1;
+                    Console.WriteLine($"SCALE {pedalName} | {parameter.PanelLabel} | {lowest} .. {parameter.PedalReading} | {opening}");
+                    parameter.Parameter.Value = originalValue;
+                    if (pedalName is "Screamer" or "Distortion" or "Fuzz" && parameter.Name == "Level")
+                        Check((lowest, opening, parameter.PedalReading) == ("0", "5", "5"), pedalName + " level opens at noon on a 0-10 scale");
                     if (parameter.Name == "Tone")
                     {
                         parameter.NormalizedValue = 0.5;
@@ -992,7 +1000,7 @@ internal static class Program
                     if (parameter.Name == "FBack" || (pedalName == "Delay" && parameter.Name == "Mix"))
                     {
                         parameter.NormalizedValue = 1;
-                        Check(parameter.PedalReading == (parameter.Name == "FBack" ? "95%" : "120%"), pedalName + " coefficient ceiling");
+                        Check(parameter.PedalReading == (parameter.Name == "FBack" ? "95%" : "10"), pedalName + " coefficient ceiling");
                     }
                     if (card.IsGraphicPedal)
                         Check(parameter.PedalReading!.EndsWith(" dB"), pedalName + " band and volume units");

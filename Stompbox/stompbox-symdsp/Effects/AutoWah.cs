@@ -26,7 +26,7 @@ public class AutoWah : DspEffect
         var sensitivity = Param("Sensitivity", 0, -24, 36, new() { Description = "Envelope input gain", Format = "{0:0}dB" });
         var decay = Param("Decay", 100, 10, 1000, new() { Description = "Envelope release time", Format = "{0:0}ms", Power = 2 });
         var manual = Param("Manual", 0, 0, 1, new() { Description = "Resting position of the sweep" });
-        var resonance = Param("Resonance", 1, 0.5, 2, new() { Description = "Filter resonance", Advanced = true });
+        var resonance = Param("Resonance", 1, 0.5, 2, new() { Description = "Filter resonance", Power = 1.585, Advanced = true });
         var reverse = Param("Reverse", 0, 0, 1, new() { Description = "Sweep down on louder notes", Step = 1, Advanced = true });
         Signal release = DspMath.Exp(-1.0 / (decay.SmoothControlFromFirst() * (0.001 * DspGraph.SampleRate)));
         Signal rectified = DspMath.Abs(input);

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "StompBox.h"
+#include "Oversampler.h"
 
 class Fuzz : public StompBox
 {
@@ -14,6 +15,9 @@ private:
 	float env = 0, envDecay = 0;
     float tone = 1, dark = 0, toneMix = 1, pole = 0, slew = 0;
     float rectifiedMean = 0, meanPole = 0, offset = 0, offsetPole = 0;
+    Oversampler oversampler;
+
+    void Distort(int count, const float* input, float* output);
 public:
 	Fuzz();
 	~Fuzz() {}
