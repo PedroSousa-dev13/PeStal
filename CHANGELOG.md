@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.1 — 2026-12-30
+
+- **Tuner mais rápido**: 50 leituras por segundo em vez de 10, e a agulha segue a corda a cada imagem. Antes demorava mais de meio segundo a assentar.
+- **Tuner mais certo**: uma corda grave podia aparecer até 10 cents acima do que era. O erro fica abaixo de 0,5 cents em notas de teste, e o oversampling 4× já não falha nas notas mais graves.
+- O ruído com as cordas paradas já não mostra notas ao acaso, e a última nota fica esbatida um momento antes de desaparecer.
+- **Nova página**: a nota cresce com a janela e tem setas de cada lado a indicar para onde afinar. Com uma afinação escolhida, há um botão por corda: acende a que estás a tocar, marca as já afinadas e, com um clique, fixa o tuner nela.
+
 ## 0.8.0 — 2026-12-30
 
 - **Amp**: mais gain é sempre mais drive. As capturas só conhecem entradas até 0 dBFS; acima disso o amp ficava mais limpo ou saltava de nível.

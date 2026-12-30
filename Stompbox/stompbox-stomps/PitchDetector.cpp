@@ -2,6 +2,12 @@
 #include <algorithm>
 #include "PitchDetector.h"
 
+static constexpr int DETECTIONS_PER_SECOND = 50;
+static constexpr double LOWEST_PITCH = 25;	// Hz, below B0
+static constexpr float MIN_LEVEL = 0.0003f;	// RMS (-70 dBFS): quieter than this is hum, not a string
+static constexpr float MIN_CLARITY = 0.75f;	// How well the wave must repeat (1 = perfectly). Hiss stays far below
+static constexpr float PEAK_SHARE = 0.93f;	// The period is the first peak this close to the clearest one
+
 PitchDetector::PitchDetector(int bufferSize)
 {
 	this->bufferSize = bufferSize;
@@ -27,8 +33,6 @@ PitchDetector::PitchDetector(int bufferSize)
 	pitchParam.DefaultValue = currentPitch;
 
 	buffer = new float[bufferSizeTimesTwo]();
-
-	bufIndex = 0;
 }
 
 float PitchDetector::GetCurrentPitch()
@@ -40,93 +44,172 @@ void PitchDetector::init(int newSamplingFreq)
 {
 	StompBox::init(newSamplingFreq);
 
-	detector.Init(newSamplingFreq, (size_t)bufferSize);
+	decimation = std::max(1, (int)lround(newSamplingFreq / 48000.0));
+	detectorRate = (float)newSamplingFreq / decimation;
+
+	detector.Init(detectorRate, (size_t)bufferSize);
+	peaks.resize((size_t)bufferSize / 2);	// Peaks cannot be closer than two samples
+
+	instanceClear();
+}
+
+// Forget the last note, so the tuner never opens showing an old one
+void PitchDetector::instanceClear()
+{
+	std::fill_n(buffer, bufferSizeTimesTwo, 0.0f);
+
+	bufIndex = 0;
+	samplesSinceDetect = 0;
+	decimationCount = 0;
+	decimationSum = 0;
+	numRecent = 0;
+	currentPitch = 0;
 }
 
 void PitchDetector::compute(int count, float* input0, float* output0)
 {
 	for (int i = 0; i < count; i++)
 	{
-		float val = (float)input0[i];
+		float val = input0[i];
+
+		output0[i] = (muteOutput == 1) ? 0 : val;
+
+		decimationSum += val;
+
+		if (++decimationCount < decimation)
+			continue;
+
+		val = decimationSum / decimation;
+		decimationSum = 0;
+		decimationCount = 0;
 
 		buffer[(bufIndex + bufferSize) % bufferSizeTimesTwo] = val;
 		buffer[bufIndex++] = val;
 
-		output0[i] = (muteOutput == 1) ? 0 : input0[i];
-
 		if (bufIndex == bufferSize)
-		{
 			bufIndex = 0;
-		}
+
+		samplesSinceDetect++;
 	}
 
-	int offset = bufIndex - bufferSize;
-	
-	if (offset < 0)
-		offset += bufferSize;
-
-	// Ten detections a second
-	samplesSinceDetect += count;
-
-	if (samplesSinceDetect > (samplingFreq / 10))
+	if (samplesSinceDetect >= detectorRate / DETECTIONS_PER_SECOND)
 	{
-		currentPitch = detector.DetectPitch(std::span<const float>(buffer + offset, (size_t)bufferSize));
-
 		samplesSinceDetect = 0;
+
+		Publish(Detect(buffer + bufIndex));
+	}
+}
+
+// The pitch of the window (oldest sample first), or 0 when it is too quiet or not a note
+float PitchDetector::Detect(const float* window)
+{
+	double energy = 0;
+
+	for (int i = 0; i < bufferSize; i++)
+		energy += window[i] * window[i];
+
+	if (!(energy > (double)MIN_LEVEL * MIN_LEVEL * bufferSize))
+		return 0;
+
+	size_t count = detector.DetectPeaks(std::span<const float>(window, (size_t)bufferSize), peaks, 0, LOWEST_PITCH);
+	float clearest = 0;
+
+	for (size_t i = 0; i < count; i++)
+	{
+		// Longer periods overlap less of the window. Compensate, or low notes look less clear than they are
+		float period = detectorRate / peaks[i].Frequency;
+
+		peaks[i].Clarity *= bufferSize / (bufferSize - period);
+		clearest = std::max(clearest, peaks[i].Clarity);
 	}
 
-	//if (bufIndex == bufferSize)
-	//{
-	//	currentPitch = pitchMPM->getPitch(buffer);
+	if (clearest < MIN_CLARITY)
+		return 0;
 
-		//if (currentPitch > 0)
-		//{
-		//	float note = (log(currentPitch / 440.0) / log(2) * 12 + 69) + 12;
+	for (size_t i = 0; i < count; i++)
+	{
+		if (peaks[i].Clarity >= PEAK_SHARE * clearest)
+			return detectorRate / Refine(window, detectorRate / peaks[i].Frequency);
+	}
 
-		//	note = round(note);
+	return 0;
+}
 
-		//	if (!noteOn || (lastNote != note))
-		//	{
-		//		if (noteOn)
-		//			MidiCallback(0x80, lastNote, 0);
+// The autocorrelation overlaps less of the window the longer the lag, which pulls its peaks early: a low string read
+// up to 10 cents sharp. Compare the newest half of the window with itself one period earlier instead, always over the
+// same number of samples, then several periods earlier to divide what error is left.
+float PitchDetector::Refine(const float* window, float period)
+{
+	const int half = bufferSize / 2;
+	const float* newest = window + half;
 
-		//		MidiCallback(0x90, note, 127);
+	auto difference = [&](int lag)
+	{
+		float sum = 0;
 
-		//		noteOn = true;
-		//		lastNote = note;
-		//	}
-		//}
-		//else
-		//{
-		//	if (noteOn)
-		//	{
-		//		MidiCallback(0x80, lastNote, 0);
+		for (int i = 0; i < half; i++)
+		{
+			float delta = newest[i] - newest[i - lag];
+			sum += delta * delta;
+		}
 
-		//		noteOn = false;
-		//	}
-		//}
+		return sum;
+	};
 
-		//float pitch = pitchMPM->getPitch(buffer);
+	for (int periods : { 1, std::clamp((int)((half - 2) / period), 1, 8) })
+	{
+		int lag = std::clamp((int)lround(period * periods), 2, half - 1);
+		float before = difference(lag - 1), at = difference(lag), after = difference(lag + 1);
 
-		//if (pitch > 0)
-		//{
-		//	int factor = std::min(10, numDetects);
+		for (int steps = 0; (steps < 16) && ((before < at) || (after < at)); steps++)
+		{
+			if (before < after)
+			{
+				if (--lag < 2)
+					return period;
 
-		//	currentPitch = ((factor * currentPitch) + pitch) / (double)(factor + 1);
+				after = at;
+				at = before;
+				before = difference(lag - 1);
+			}
+			else
+			{
+				if (++lag >= half)
+					return period;
 
-		//	numDetects++;
-		//}
-		//else
-		//{
-		//	numFailures++;
+				before = at;
+				at = after;
+				after = difference(lag + 1);
+			}
+		}
 
-		//	if (numFailures > 10)
-		//	{
-		//		numDetects = 0;
-		//		currentPitch = -1;
-		//	}
-		//}
+		float curve = before - (2 * at) + after;
 
-	//	bufIndex = 0;
-	//}
+		if (!(curve > 0) || (before < at) || (after < at))
+			return period;
+
+		period = (lag + 0.5f * (before - after) / curve) / periods;
+	}
+
+	return period;
+}
+
+// The median of the last three readings: one stray reading, such as an octave jump, never reaches the display
+void PitchDetector::Publish(float pitch)
+{
+	if (pitch <= 0)
+	{
+		numRecent = 0;
+		currentPitch = 0;
+
+		return;
+	}
+
+	recent[2] = recent[1];
+	recent[1] = recent[0];
+	recent[0] = pitch;
+	numRecent = std::min(numRecent + 1, 3);
+
+	currentPitch = (numRecent < 3) ? pitch :
+		std::max(std::min(recent[0], recent[1]), std::min(std::max(recent[0], recent[1]), recent[2]));
 }

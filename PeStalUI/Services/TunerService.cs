@@ -4,8 +4,8 @@ namespace PeStalUI.Services;
 
 /// <summary>
 /// The detector listens before the rig and passes audio through while tuning.
-/// Pitch is an output parameter the detector updates ~10×/second; in-process reads are live native reads
-/// (UnmanagedAudioPlugin → NativeApi.GetParameterValue), so the interface's 100 ms timer can poll it directly.
+/// Pitch is an output parameter the detector updates 50×/second; in-process reads are live native reads
+/// (UnmanagedAudioPlugin → NativeApi.GetParameterValue), so the interface can poll it on every frame.
 /// </summary>
 public class TunerService
 {

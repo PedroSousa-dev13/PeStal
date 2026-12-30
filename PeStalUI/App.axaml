@@ -764,5 +764,35 @@
         <Style Selector="Border.rack.tuner">
             <Setter Property="CornerRadius" Value="12" />
         </Style>
+        <Style Selector="Button.string">
+            <Setter Property="Height" Value="46" />
+            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="FontSize" Value="17" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.string.auto"><Setter Property="FontSize" Value="13" /><Setter Property="MinWidth" Value="68" /></Style>
+        <Style Selector=":is(Window).compact Button.string"><Setter Property="Height" Value="36" /><Setter Property="FontSize" Value="15" /></Style>
+        <Style Selector=":is(Window).short Button.string"><Setter Property="Height" Value="30" /><Setter Property="FontSize" Value="14" /></Style>
+        <Style Selector="Button.string /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PestalSurface}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PestalBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="{DynamicResource PestalTextDim}" />
+        </Style>
+        <Style Selector="Button.string:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.string.target /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PestalRaised}" />
+            <Setter Property="Foreground" Value="{DynamicResource PestalText}" />
+        </Style>
+        <Style Selector="Button.string.target /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="{DynamicResource PestalText}" />
+        </Style>
+        <Style Selector="Button.string.locked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="{DynamicResource PestalAccent}" />
+            <Setter Property="Foreground" Value="{DynamicResource PestalText}" />
+        </Style>
     </Application.Styles>
 </Application>
