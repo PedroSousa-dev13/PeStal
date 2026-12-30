@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.10.0 — por publicar
+## 0.10.0 — 2026-12-30
 
 - **O teu som não se perde**: ao fechar, ou se a app cair, o PeStal guarda o som como o deixaste e reabre nele, na mesma página e com a mesma janela. EDITED ao lado do preset avisa que há alterações por guardar. Mudar de preset pergunta se as queres guardar.
 - **Nada para deslizar**: as páginas, os pedais, a biblioteca de efeitos, a cadeia de sinal e o mapa MIDI mostram tudo de uma vez e crescem com a janela. Os controlos avançados dos pedais estão sempre no próprio pedal, e os 25 pedais da biblioteca aparecem todos. Só as listas dos teus ficheiros e presets ainda deslizam.
