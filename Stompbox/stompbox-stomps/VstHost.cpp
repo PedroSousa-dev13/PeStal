@@ -678,6 +678,18 @@ void VstHost::SyncParameterList()
     }
 }
 
+// Stopping and starting the processing is how VST3 lets a host drop delay lines and tails from the audio thread.
+void VstHost::instanceClear()
+{
+    VstLoaded* loaded = loader->GetCurrentData();
+
+    if (loaded == nullptr || loaded->processor == nullptr)
+        return;
+
+    loaded->processor->setProcessing(false);
+    loaded->processor->setProcessing(true);
+}
+
 void VstHost::compute(int count, float* input, float* output)
 {
     VstLoaded* loaded = loader->GetCurrentData();

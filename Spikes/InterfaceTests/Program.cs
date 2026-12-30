@@ -982,6 +982,24 @@ internal static class Program
             Check(time.IsSynced && Math.Abs(time.Parameter.Value - 375) < .1 && time.PedalReading == "375 ms", "a tempo change moves the synced time, not the sync");
             time.NormalizedValue = .5;
             Check(!time.IsSynced && Math.Abs(time.NormalizedValue - .5) < .01, "turning the knob leaves the tempo");
+
+            // Snapshots keep what follows the tempo, and the tempo with it
+            float freeTime = time.Parameter.Value;
+            var free = RigSnapshotService.Capture(vm);
+            vm.Tempo = 100;
+            time.SyncCommand.Execute("1/8.");
+            var synced = JsonSerializer.Deserialize<RigSnapshot>(JsonSerializer.Serialize(RigSnapshotService.Capture(vm)))!;
+            vm.Tempo = 140;
+            RigSnapshotService.Apply(free, vm);
+            Check(!time.IsSynced && Math.Abs(time.Parameter.Value - freeTime) < .1 && vm.Tempo == 140, "a snapshot with a free time leaves the tempo alone");
+            vm.Tempo = 90;
+            Check(Math.Abs(time.Parameter.Value - freeTime) < .1, "a time recalled as free stays free when the tempo changes");
+            RigSnapshotService.Apply(synced, vm);
+            Check(time.IsSynced && time.SyncLabel == "1/8." && vm.Tempo == 100 && Math.Abs(time.Parameter.Value - 450) < .1, "a snapshot recalls the note value and its tempo");
+            vm.Tempo = 120;
+            Check(Math.Abs(time.Parameter.Value - 375) < .1, "a recalled note value still follows the tempo");
+            RigSnapshotService.Apply(free, vm, restoreTempo: true);
+            Check(!time.IsSynced && vm.Tempo == 120, "undoing a preview brings back the tempo");
             engine.RemoveFx(delayPedal);
 
             if (Environment.GetEnvironmentVariable("PESTAL_TEST_MODELS") != null)

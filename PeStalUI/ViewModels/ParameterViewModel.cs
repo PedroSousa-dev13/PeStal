@@ -43,10 +43,16 @@ public class ParameterViewModel : ViewModelBase
 
     void SetSync(string? label)
     {
-        if (!CanSync) return;
         var division = Divisions.FirstOrDefault(d => d.Label == label);
-        Parameter.HostBPMSyncNumerator = division.Beats;
-        Parameter.HostBPMSyncDenominator = division.Per;
+        Follow(division.Beats, division.Per);
+    }
+
+    /// <summary>Follows a part of the tempo in beats (3/4 is a dotted eighth), or runs free with 0.</summary>
+    public void Follow(int beats, int per)
+    {
+        if (!CanSync) return;
+        Parameter.HostBPMSyncNumerator = beats;
+        Parameter.HostBPMSyncDenominator = per;
         Parameter.UpdateBPMSync?.Invoke();
         OnPropertyChanged(nameof(IsSynced));
         OnPropertyChanged(nameof(SyncLabel));

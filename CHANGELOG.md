@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.8.0 — por publicar
+
+- **Amp**: mais gain é sempre mais drive. As capturas só conhecem entradas até 0 dBFS; acima disso o amp ficava mais limpo ou saltava de nível.
+- **Tempo**: BPM e TAP (tecla `T`) na barra de presets. Delay, Tremolo, Chorus, Flanger, Phaser e Vibrato podem seguir o tempo em figuras rítmicas (botão ♪ no knob). Presets e snapshots guardam a figura e o tempo.
+- **Signal chain**: IN e OUT acompanham os blocos e têm medidores de nível com aviso de clipping. Os blocos estreitam antes de ser preciso deslizar e os amps em paralelo ficam alinhados.
+- **Pedais**: Octave afinado nas notas graves, Tremolo com velocidade estável em sessões longas, oitava do Fuzz audível e sem offset, Shimmer mais afinado, Phaser e Vibrato sem acumular graves, novo Width no Flanger. Gamas e valores iniciais revistos em Compressor, gates, Screamer, Distortion, Delay, Chorus e Vibrato.
+- Ligar e desligar um pedal faz um fade de 8 ms, sem estalo nem ecos antigos. Os VST3 alojados também recebem ordem para limpar os ecos.
+- Editar a cadeia a tocar já não deixa passar a guitarra limpa nem bloqueia a app, e um valor inválido vindo do driver ou de um VST já não cala o rig.
+- IN, OUT e tempo ficam iguais ao reabrir a app.
+- Os snapshots guardam a captura pelo nome, e um preset com uma captura ou IR em falta diz qual é.
+- Cada PR compila o motor, corre os testes e instala, abre e desinstala a app em Windows.
+
+Falta a validação com guitarra e interface de áudio reais.
+
 ## 0.7.0 — 2026-12-27
 
 - Capturas NAM/AIDA-X: identificação de Distortion, Fuzz, Overdrive, Reverb e das restantes famílias por metadados ou nome, com correção manual guardada.

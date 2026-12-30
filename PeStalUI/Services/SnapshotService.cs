@@ -74,7 +74,7 @@ public class SnapshotService
     {
         if (previewBackup == null) return;
 
-        RigSnapshotService.Apply(previewBackup, main);
+        RigSnapshotService.Apply(previewBackup, main, restoreTempo: true);
         previewBackup = null;
         Notify();
     }
