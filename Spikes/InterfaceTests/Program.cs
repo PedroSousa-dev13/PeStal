@@ -529,8 +529,26 @@ internal static class Program
             engine.Client.SimulateFrequency = 440;
             tune.TuningIndex = 0;
             window.Width = 1900; window.Height = 1000;
+            // Resizing redraws the whole window, slowly on a machine without a GPU: timed apart from the note itself
+            wait.Restart();
+            long longest = 0;
+            while (!tune.HasSignal && wait.ElapsedMilliseconds < 3000)
+            {
+                long before = wait.ElapsedMilliseconds;
+                Pump(10);
+                longest = Math.Max(longest, wait.ElapsedMilliseconds - before);
+            }
+            Console.WriteLine($"TIMING note after resize {wait.ElapsedMilliseconds} ms, longest UI pause {longest} ms");
             Render("tuner-large");
-            Check(!tune.HasStrings && tune.NoteName == "A" && tune.Octave == 4, "chromatic has no string buttons");
+            Check(!tune.HasStrings && tune.NoteName == "A" && tune.Octave == 4,
+                $"chromatic has no string buttons ({tune.NoteName}{tune.Octave}, strings {tune.HasStrings})");
+            engine.Client.SimulateFrequency = 0;
+            Pump(600);
+            Check(!tune.HasSignal, "silence in a large window");
+            engine.Client.SimulateFrequency = 440;
+            wait.Restart();
+            while (!tune.HasSignal && wait.ElapsedMilliseconds < 2000) Pump(10);
+            Check(wait.ElapsedMilliseconds < 600, $"a large window shows a new note in {wait.ElapsedMilliseconds} ms");
             window.Width = 1320; window.Height = 780;
             tune.TuningIndex = Array.IndexOf(tune.Tunings, "Drop D");
             Pump();
