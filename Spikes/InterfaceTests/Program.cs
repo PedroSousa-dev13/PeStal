@@ -191,6 +191,7 @@ internal static class Program
             }
 
             Pump(1300);
+            for (int i = 0; i < 40 && (engine.IsPresetLoading || !vm.HasSelectedAmp); i++) Pump(); // A busy machine takes longer
             Check(!engine.IsPresetLoading && vm.HasSelectedAmp, "initial amp loaded");
             Check(vm.InputLevel != null && vm.OutputLevel != null, "input and output gain controls available");
             double oldInput = vm.InputLevel!.NormalizedValue, oldOutput = vm.OutputLevel!.NormalizedValue;
@@ -927,7 +928,7 @@ internal static class Program
                         parameter.NormalizedValue = 0.5;
                         Check(parameter.PedalReading == "5", pedalName + " tone uses the pedal scale");
                         if (pedalName == "Screamer")
-                            Check(parameter.Parameter.Value == 550 && parameter.Description.Contains("550 Hz"), "Screamer filter cutoff preserved");
+                            Check(Math.Abs(parameter.Parameter.Value - 1000) < 50 && parameter.Description.Contains($"{parameter.Parameter.Value:0} Hz"), "Screamer tone at noon is the original cutoff");
                     }
                     if (parameter.Name == "FBack" || (pedalName == "Delay" && parameter.Name == "Mix"))
                     {

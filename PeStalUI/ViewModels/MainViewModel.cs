@@ -26,6 +26,10 @@ public class MainViewModel : ViewModelBase
 
     public ParameterViewModel? InputLevel { get; private set; }
     public ParameterViewModel? OutputLevel { get; private set; }
+
+    /// <summary>What the engine measures after the input gain and after the master volume (linear peaks).</summary>
+    public ParameterViewModel? InputMeter { get; private set; }
+    public ParameterViewModel? OutputMeter { get; private set; }
     public bool HasInputLevel => InputLevel != null;
     public bool HasOutputLevel => OutputLevel != null;
 
@@ -1429,6 +1433,10 @@ public class MainViewModel : ViewModelBase
         // These are the engine's pinned input and master gain stages, outside the movable rig.
         InputLevel = EndpointLevel("MasterIn", "Input", "Gain");
         OutputLevel = EndpointLevel("MasterOut", "Master", "Volume");
+        InputMeter = EndpointLevel("MasterIn", "Input", "Level");
+        OutputMeter = EndpointLevel("MasterOut", "Master", "Level");
+        OnPropertyChanged(nameof(InputMeter));
+        OnPropertyChanged(nameof(OutputMeter));
         OnPropertyChanged(nameof(InputLevel));
         OnPropertyChanged(nameof(OutputLevel));
         OnPropertyChanged(nameof(HasInputLevel));

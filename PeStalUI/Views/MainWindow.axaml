@@ -138,7 +138,7 @@
 					PointerPressed="RigChip_PointerPressed" PointerMoved="RigChip_PointerMoved"
 					PointerReleased="RigChip_PointerReleased" PointerCaptureLost="RigChip_PointerCaptureLost">
 				<Grid RowDefinitions="*,Auto">
-                    <Grid ColumnDefinitions="44,*,12,90,132,26" ColumnSpacing="6" Grid.RowSpan="2" Margin="6,0"
+                    <Grid ColumnDefinitions="44,*,12,90,Auto,Auto" ColumnSpacing="6" Grid.RowSpan="2" Margin="6,0"
                           IsVisible="{Binding IsAmp}">
                         <Border Background="#080809" BorderBrush="#777477" BorderThickness="1" CornerRadius="2" Height="26">
                             <Grid RowDefinitions="*,7">
@@ -181,7 +181,8 @@
                                 </StackPanel>
                             </Grid>
                         </Button>
-                        <Grid Grid.Column="4" ColumnDefinitions="*,57" IsVisible="{Binding Unit.HasLevel}" VerticalAlignment="Center">
+                        <Panel Grid.Column="4" Classes="blend">
+                        <Grid Width="132" ColumnDefinitions="*,57" IsVisible="{Binding Unit.HasLevel}" VerticalAlignment="Center">
                             <Viewbox Height="28" Stretch="Uniform">
                                 <Slider Width="145" Height="48" Minimum="0" Maximum="1" SmallChange="0.01" LargeChange="0.05"
                                     Value="{Binding Unit.Level.NormalizedValue, Mode=TwoWay}" AutomationProperties.Name="{Binding Unit.LevelLabel}"
@@ -190,6 +191,7 @@
                             <TextBlock Grid.Column="1" Text="{Binding Unit.Level.DisplayValue}" HorizontalAlignment="Center" FontFamily="Consolas"
                                        VerticalAlignment="Center" FontSize="11" Foreground="White" />
                         </Grid>
+                        </Panel>
                         <Button Grid.Column="5" Classes="chip-icon" Content="⋯" Padding="0" Width="26" Height="24"
                                 IsVisible="{Binding CanRemove}" AutomationProperties.Name="Amp actions" ToolTip.Tip="Remove this amp (amps are fixed in the chain)">
                             <Button.Flyout>
@@ -206,13 +208,15 @@
                             <TextBlock Text="NAM" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" HorizontalAlignment="Center"
                                        IsVisible="{Binding PedalFamily, Converter={x:Static util:StringEqualsToVisibilityConverter.Instance}, ConverterParameter=Capture}" />
                         </Grid>
-                        <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="12" FontWeight="SemiBold"
+                        <TextBlock Grid.Column="1" Classes="block-title" Text="{Binding Title}" FontSize="12" FontWeight="SemiBold"
 								   Foreground="{StaticResource PestalText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
 						<ToggleButton Grid.Column="2" Classes="pestal-led" IsChecked="{Binding Enabled, Mode=TwoWay}" IsVisible="{Binding IsFx}"
 									  AutomationProperties.Name="Effect enabled" ToolTip.Tip="Enable or bypass effect" VerticalAlignment="Center" />
 					</Grid>
 					<TextBlock Grid.Row="1" Margin="9,0" Classes.effect="{Binding IsFx}" Classes="block-kind" Text="{Binding KindLabel}" Height="20" VerticalAlignment="Center" Padding="0,4" FontSize="9" FontWeight="SemiBold" LetterSpacing="1.4"
 							   Foreground="{StaticResource PestalTextDim}" />
+					<TextBlock Grid.Row="1" Classes="block-name" Classes.effect="{Binding IsFx}" Text="{Binding Title}" Height="20" Margin="5,0" Padding="0,2"
+							   FontSize="10.5" FontWeight="SemiBold" TextAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{StaticResource PestalText}" />
 					<StackPanel Classes="chip-actions" Classes.effect="{Binding IsFx}" Orientation="Horizontal" Spacing="3" Grid.Row="1" Height="20"
 								VerticalAlignment="Center">
 						<Border Background="#101012" CornerRadius="3" Padding="1">
@@ -961,29 +965,37 @@
          its page, drag it to reorder; the Analyzer toggle shows the spectrum strip above. -->
     <Border Grid.Row="4" Background="{StaticResource PestalDeck}" BorderBrush="{StaticResource PestalBorder}"
             BorderThickness="0,1,0,0" Classes="chain-bar">
-        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="6">
-            <Border Classes="chain-end" Width="94" Height="64" ToolTip.Tip="Input gain before the rig">
-                <StackPanel Spacing="0" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+            <ctrl:ChainDock x:Name="ChainDock">
+            <Border Classes="chain-end" Width="106" Height="64" VerticalAlignment="Center" ToolTip.Tip="Input gain before the rig">
+                <Grid ColumnDefinitions="Auto,*">
+                <ctrl:LevelMeter Width="6" Margin="6,6,0,6" Source="{Binding InputMeter}" AutomationProperties.Name="Input level"
+                                 ToolTip.Tip="Level going into the rig, -48 dB to full scale. The lamp lights when it clips." />
+                <StackPanel Grid.Column="1" Spacing="0" HorizontalAlignment="Center" VerticalAlignment="Center">
                     <TextBlock Text="IN" Classes="caption" FontSize="10" HorizontalAlignment="Center" />
                     <Slider Width="80" Height="22" Minimum="0" Maximum="1" Value="{Binding InputLevel.NormalizedValue, Mode=TwoWay}"
                             IsEnabled="{Binding HasInputLevel}"
                             AutomationProperties.Name="Input gain" />
                     <TextBlock Text="{Binding InputLevel.DisplayValue}" FontSize="10" HorizontalAlignment="Center" />
                 </StackPanel>
+                </Grid>
             </Border>
-            <ScrollViewer x:Name="ChainViewport" Grid.Column="1" HorizontalScrollBarVisibility="Auto"
+            <ScrollViewer x:Name="ChainViewport" HorizontalScrollBarVisibility="Auto"
                           VerticalScrollBarVisibility="Disabled" PointerWheelChanged="Chain_Wheel">
                 <Grid x:Name="RigStripHost" HorizontalAlignment="Center" VerticalAlignment="Center">
                     <ItemsControl x:Name="RigStrip" ItemsSource="{Binding RigChips}" ItemTemplate="{StaticResource RigChipTemplate}" Margin="0">
                         <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate><ctrl:RoutingPanel /></ItemsPanelTemplate>
+                            <ItemsPanelTemplate><ctrl:RoutingPanel FitWidth="{Binding Room, RelativeSource={RelativeSource AncestorType=ctrl:ChainDock}}" /></ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                     </ItemsControl>
                     <Border x:Name="DropIndicator" Width="3" CornerRadius="1" Background="#FFFFFF" BoxShadow="0 0 5 1 #FF3942"
                             IsHitTestVisible="False" IsVisible="False" HorizontalAlignment="Left" VerticalAlignment="Top" />
                 </Grid>
             </ScrollViewer>
-            <Border Grid.Column="2" Classes="chain-end" Width="94" Height="64" ToolTip.Tip="Master output level after the rig">
+            <Border Classes="chain-end" Width="106" Height="64" VerticalAlignment="Center" ToolTip.Tip="Master output level after the rig">
+                <Grid ColumnDefinitions="*,Auto">
+                <ctrl:LevelMeter Grid.Column="1" Width="6" Margin="0,6,6,6" Source="{Binding OutputMeter}" AutomationProperties.Name="Output level"
+                                 ToolTip.Tip="Level going to the audio device, -48 dB to full scale. The lamp lights when it clips." />
                 <StackPanel Spacing="0" HorizontalAlignment="Center" VerticalAlignment="Center">
                     <TextBlock Text="OUT" Classes="caption" FontSize="10" HorizontalAlignment="Center" />
                     <Slider Width="80" Height="22" Minimum="0" Maximum="1" Value="{Binding OutputLevel.NormalizedValue, Mode=TwoWay}"
@@ -991,8 +1003,10 @@
                             AutomationProperties.Name="Output level" />
                     <TextBlock Text="{Binding OutputLevel.DisplayValue}" FontSize="10" HorizontalAlignment="Center" />
                 </StackPanel>
+                </Grid>
             </Border>
-            <StackPanel Grid.Column="3" Spacing="7" VerticalAlignment="Center" Margin="6,0,0,0">
+            </ctrl:ChainDock>
+            <StackPanel Grid.Column="1" Spacing="7" VerticalAlignment="Center" Margin="6,0,0,0">
                 <TextBlock Text="SIGNAL" Classes="caption" FontSize="10" HorizontalAlignment="Center" />
                 <ToggleButton Classes="pestal-switch" Content="Analyzer" HorizontalAlignment="Stretch" IsChecked="{Binding SpectrumOn, Mode=TwoWay}"
                               FontSize="11" Padding="9,3" ToolTip.Tip="Show or hide the analyzer strip" />

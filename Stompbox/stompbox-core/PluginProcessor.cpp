@@ -309,6 +309,11 @@ void PluginProcessor::UpdatePlugins()
 
     fprintf(stderr, "Update Plugins\n");
 
+    // Found in the rig, not in the factory: this runs on the audio thread, and the interface may be adding a plugin to
+    // the factory's map right now (that crashed or froze the app)
+    tuner = nullptr;
+    audioFileRecorder = nullptr;
+
     for (auto& element : chainList)
     {
         for (auto& plugin : element->Plugins.GetRead())
@@ -318,6 +323,11 @@ void PluginProcessor::UpdatePlugins()
                 InitPlugin(plugin);
             }
 
+            if (plugin->ID == "Tuner")
+                tuner = plugin;
+            else if (plugin->ID == "AudioFileRecorder")
+                audioFileRecorder = plugin;
+
             fprintf(stderr, "%s ", plugin->ID.c_str());
         }
     }
@@ -326,9 +336,6 @@ void PluginProcessor::UpdatePlugins()
 
     // A client may have made new plugins for the chains, which don't have the output values yet
     resendOutputs = true;
-
-	tuner = pluginFactory.FindPlugin("Tuner");
-    audioFileRecorder = pluginFactory.FindPlugin("AudioFileRecorder");
 }
 
 StompBox* PluginProcessor::CreatePlugin(std::string const& id)
