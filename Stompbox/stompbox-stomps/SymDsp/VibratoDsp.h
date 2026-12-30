@@ -27,9 +27,10 @@ public:
 
     static const SymDsp::ParameterInfo* GetParameterInfo()
     {
+        static constexpr SymDsp::MetaEntry meta0[] = { { "stompbox.canSyncToHostBPM", "rate" } };
         static constexpr SymDsp::ParameterInfo info[] =
         {
-            { "Speed", 2.0, 0.10000000000000001, 10.0, "Rate of the pitch modulation", nullptr, 0.0, 2.0, false, false, nullptr, 0 },
+            { "Speed", 2.0, 0.10000000000000001, 10.0, "Rate of the pitch modulation", nullptr, 0.0, 2.0, false, false, meta0, 1 },
             { "Depth", 0.5, 0.0, 1.0, "Strength of the pitch modulation", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
             { "FBack", 0.0, 0.0, 0.94999999999999996, "Amount of feedback applied", nullptr, 0.0, 1.0, true, false, nullptr, 0 },
             { "Ratio", 1.5, 1.1000000000000001, 4.0, "Modulation frequency ratio", nullptr, 0.0, 1.0, true, false, nullptr, 0 },

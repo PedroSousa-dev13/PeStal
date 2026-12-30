@@ -72,9 +72,11 @@ void StompBox::UpdateBPM()
 {
 	for (auto& param : Parameters)
 	{
-		if ((param.BPMSyncNumerator != 0) && (param.BPMSyncDenominator != 0))
+		if ((param.BPMSyncNumerator > 0) && (param.BPMSyncDenominator > 0))
 		{
-			(*param.SourceVariable) = ((60.0f / bpm) * ((float)param.BPMSyncNumerator / (float)param.BPMSyncDenominator)) * 1000;
+			const float seconds = (60.0f / bpm) * ((float)param.BPMSyncNumerator / (float)param.BPMSyncDenominator);
+
+			SetParameterValue(param, param.BPMSyncIsRate ? (1 / seconds) : (seconds * 1000));
 		}
 	}
 }

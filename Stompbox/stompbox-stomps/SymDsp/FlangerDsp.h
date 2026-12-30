@@ -30,9 +30,10 @@ public:
 
     static const SymDsp::ParameterInfo* GetParameterInfo()
     {
+        static constexpr SymDsp::MetaEntry meta0[] = { { "stompbox.canSyncToHostBPM", "rate" } };
         static constexpr SymDsp::ParameterInfo info[] =
         {
-            { "Rate", 0.20000000000000001, 0.0, 5.0, "Speed of the sweep", nullptr, 0.0, 2.5, false, false, nullptr, 0 },
+            { "Rate", 0.20000000000000001, 0.0, 5.0, "Speed of the sweep", nullptr, 0.0, 2.5, false, false, meta0, 1 },
             { "Depth", 1.0, 0.0, 1.0, "How deep the comb notches are", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
             { "FBack", 0.5, 0.0, 0.94999999999999996, "System feedback level", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
             { "Manual", 1.0, 0.10000000000000001, 6.0, "Minimum delay of the sweep", "{0:0.0}ms", 0.0, 1.0, false, false, nullptr, 0 },

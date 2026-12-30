@@ -144,6 +144,9 @@ void PluginProcessor::ScanPresets()
 
 void PluginProcessor::SetBPM(float newBpm)
 {
+    if (!(newBpm > 0))
+        return;
+
     bpm = newBpm;
 
     for (auto& element : chainList)
@@ -647,6 +650,23 @@ std::string PluginProcessor::DumpSettings()
     return dump;
 }
 
+bool PluginProcessor::UsesTempo()
+{
+    for (auto& element : chainList)
+    {
+        for (auto& plugin : element->Plugins.GetRead())
+        {
+            for (const auto& param : plugin->Parameters)
+            {
+                if ((param.BPMSyncNumerator > 0) && (param.BPMSyncDenominator > 0))
+                    return true;
+            }
+        }
+    }
+
+    return false;
+}
+
 std::string PluginProcessor::DumpProgram(bool isMaster)
 {
     std::string dump;
@@ -654,6 +674,14 @@ std::string PluginProcessor::DumpProgram(bool isMaster)
     dump.append("SetPreset ");
     dump.append(currentPreset);
     dump.append("\r\n");
+
+    // The tempo belongs to a preset only when something in it follows the tempo
+    if (!isMaster && UsesTempo())
+    {
+        dump.append("SetBPM ");
+        dump.append(std::to_string(bpm));
+        dump.append("\r\n");
+    }
 
     for (auto& element : chainList)
     {
@@ -856,6 +884,11 @@ std::string PluginProcessor::HandleCommand(std::string const& line)
             std::lock_guard<std::mutex> rig(chainMutex);
 
             chainList.swap(newChainList);
+        }
+        else if (commandWords[0] == "SetBPM")
+        {
+            if (commandWords.size() > 1)
+                SetBPM((float)atof(commandWords[1].c_str()));
         }
         else if (commandWords[0] == "SetPluginSlot")
         {

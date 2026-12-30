@@ -45,8 +45,39 @@ jobs:
           dotnet tool install --global wix --version $env:WIX_VERSION
           wix extension add WixToolset.Bal.wixext/$env:WIX_VERSION
 
+      # O ecrã de 1024x768 da máquina encolhe as janelas que os testes medem
+      - name: Ecrã de 1920x1080
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+
       - name: Testes e instalador
         run: python -u PeStalUI/Installer/release.py
+
+      - name: Instalar, abrir e desinstalar
+        run: |
+          $setup = (Get-ChildItem PeStalUI/Installer/Windows-*/PeStal-Setup.exe)[0]
+          $shots = Join-Path $setup.DirectoryName 'Screens'
+          $exe = Join-Path $env:LOCALAPPDATA 'PeStal\PeStal.exe'
+
+          $install = Start-Process $setup.FullName -ArgumentList '/quiet', '/norestart' -Wait -PassThru
+          if ($install.ExitCode -or -not (Test-Path $exe)) { throw "Instalação falhou: $($install.ExitCode)" }
+
+          $app = Start-Process $exe -PassThru
+          foreach ($i in 1..60) { Start-Sleep 1; $app.Refresh(); if ($app.HasExited -or $app.MainWindowTitle -like '*PeStal*') { break } }
+          if ($app.HasExited) { throw "A app fechou ao arrancar: $($app.ExitCode)" }
+          Start-Sleep 8; $app.Refresh()
+          "Janela: '$($app.MainWindowTitle)', a responder: $($app.Responding), memória: $([int]($app.WorkingSet64 / 1MB)) MB"
+
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $screen = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bitmap = [Drawing.Bitmap]::new($screen.Width, $screen.Height)
+          [Drawing.Graphics]::FromImage($bitmap).CopyFromScreen($screen.Location, [Drawing.Point]::Empty, $screen.Size)
+          $bitmap.Save((Join-Path $shots 'installed.png'))
+          if ($app.HasExited -or -not $app.Responding -or -not $app.MainWindowTitle) { throw 'A janela não ficou a responder' }
+          Stop-Process $app -Force; Start-Sleep 2
+
+          $uninstall = Start-Process $setup.FullName -ArgumentList '/uninstall', '/quiet', '/norestart' -Wait -PassThru
+          if ($uninstall.ExitCode -or (Test-Path $exe)) { throw "Desinstalação falhou: $($uninstall.ExitCode)" }
+          'Instalou, abriu e desinstalou'
 
       - name: Guardar o instalador
         if: always()

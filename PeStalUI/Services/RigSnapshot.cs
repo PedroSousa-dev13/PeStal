@@ -1,4 +1,5 @@
 using PeStalUI.ViewModels;
+using Stompbox;
 
 namespace PeStalUI.Services;
 
@@ -13,6 +14,10 @@ public sealed class RigSnapshot
         public string PluginId { get; init; } = "";
         public string ParameterName { get; init; } = "";
         public float Value { get; init; }
+
+        /// <summary>File parameters: the capture or IR by name ("" for none). Its position in the list moves when
+        /// files are added or removed; snapshots from before 0.8 only have the position.</summary>
+        public string? File { get; init; }
     }
 
     public sealed class CardEntry
@@ -45,6 +50,7 @@ public static class RigSnapshotService
                         PluginId = card.Id,
                         ParameterName = parameter.Name,
                         Value = parameter.Parameter.Value,
+                        File = parameter.ParameterType == EParameterType.File ? parameter.SelectedChoice ?? "" : null,
                     });
         }
 
@@ -96,7 +102,13 @@ public static class RigSnapshotService
 
             if (parameter == null) continue;
 
-            parameter.Parameter.Value = entry.Value;
+            if (string.IsNullOrEmpty(entry.File))
+                parameter.Parameter.Value = entry.File == null ? entry.Value : parameter.Parameter.MinValue;
+            else if (parameter.ChoiceValues.Contains(entry.File))
+                parameter.SelectedChoice = entry.File;
+            else
+                vm.SetDropMessage($"Not in your library: {entry.File}. The snapshot kept the current one.");
+
             parameter.RefreshValue();
         }
     }

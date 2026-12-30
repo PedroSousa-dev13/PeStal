@@ -19,6 +19,12 @@ namespace StompboxAPI
             NativeApi.InitProcessor(nativeProcessor, sampleRate);
         }
 
+        public float BPM
+        {
+            get { return NativeApi.GetBPM(nativeProcessor); }
+            set { NativeApi.SetBPM(nativeProcessor, value); }
+        }
+
         public void SetMaxAudioBufferSize(uint numSamples)
         {
             NativeApi.SetMaxAudioBufferSize(nativeProcessor, numSamples);

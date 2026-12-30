@@ -18,6 +18,39 @@ public class ParameterViewModel : ViewModelBase
     {
         Parameter = parameter;
         this.effect = effect;
+        SyncCommand = new RelayCommand(choice => SetSync(choice as string));
+    }
+
+    // ---- tempo sync ----
+
+    static readonly (string Label, int Beats, int Per)[] Divisions =
+    {
+        ("1/1", 4, 1), ("1/2", 2, 1), ("1/4.", 3, 2), ("1/4", 1, 1), ("1/8.", 3, 4), ("1/4T", 2, 3),
+        ("1/8", 1, 2), ("1/16.", 3, 8), ("1/8T", 1, 3), ("1/16", 1, 4)
+    };
+
+    /// <summary>True for a time or a rate that can follow the tempo.</summary>
+    public bool CanSync => Parameter.CanSyncToHostBPM;
+    public bool IsSynced => Parameter.HostBPMSyncNumerator > 0 && Parameter.HostBPMSyncDenominator > 0;
+
+    /// <summary>The note value the parameter follows, or a note while it runs free.</summary>
+    public string SyncLabel => !IsSynced ? "♪" : Divisions.FirstOrDefault(d =>
+        d.Beats == Parameter.HostBPMSyncNumerator && d.Per == Parameter.HostBPMSyncDenominator).Label
+        ?? $"{Parameter.HostBPMSyncNumerator}/{Parameter.HostBPMSyncDenominator}";
+
+    /// <summary>Follows a note value ("1/8."), or runs free again (anything else).</summary>
+    public RelayCommand SyncCommand { get; }
+
+    void SetSync(string? label)
+    {
+        if (!CanSync) return;
+        var division = Divisions.FirstOrDefault(d => d.Label == label);
+        Parameter.HostBPMSyncNumerator = division.Beats;
+        Parameter.HostBPMSyncDenominator = division.Per;
+        Parameter.UpdateBPMSync?.Invoke();
+        OnPropertyChanged(nameof(IsSynced));
+        OnPropertyChanged(nameof(SyncLabel));
+        RefreshValue();
     }
 
     // Display aliases stay separate from the names used in presets and MIDI mappings.
@@ -122,6 +155,14 @@ public class ParameterViewModel : ViewModelBase
             if (!IsKnob) return;
 
             if (IsOutput || !double.IsFinite(value)) return;
+
+            // Turning the knob by hand leaves the tempo; the binding writing back what it was just given does not
+            if (IsSynced)
+            {
+                if (Math.Abs(value - NormalizedValue) < 1e-3) return;
+                SetSync(null);
+            }
+
             Parameter.NormalizedValue = (float)MapDistance(Math.Clamp(value, 0d, 1d));
             lastNormalized = Parameter.NormalizedValue;
             lastDisplay = Parameter.DisplayValue;

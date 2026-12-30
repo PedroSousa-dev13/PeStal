@@ -75,6 +75,11 @@ void SetBPM(void* processor, float bpm)
     ((PluginProcessor*)processor)->SetBPM(bpm);
 }
 
+float GetBPM(void* processor)
+{
+    return ((PluginProcessor*)processor)->GetBPM();
+}
+
 const PATH_STR GetDataPath(void* processor)
 {
     return ((PluginProcessor*)processor)->GetDataPath().c_str();

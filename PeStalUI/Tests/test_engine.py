@@ -10,6 +10,8 @@ import shutil
 import struct
 import sys
 import tempfile
+import threading
+import time
 import unittest
 import wave
 from pathlib import Path
@@ -73,7 +75,8 @@ class Engine(unittest.TestCase):
                 ('CreatePlugin', P, P, S), ('GetPluginNumParameters', N, P), ('GetPluginParameter', P, P, N),
                 ('GetParameterName', S, P), ('GetParameterValue', F, P), ('SetParameterValue', None, P, F),
                 ('GetParameterMinValue', F, P), ('GetParameterMaxValue', F, P), ('GetParameterDefaultValue', F, P),
-                ('GetParameterRangePower', F, P), ('GetParameterIsOutput', c.c_bool, P)):
+                ('GetParameterRangePower', F, P), ('GetParameterIsOutput', c.c_bool, P), ('GetBPM', F, P),
+                ('IsPresetLoading', c.c_bool, P)):
             function = getattr(lib, name)
             function.restype, function.argtypes = result, arguments
         cls.pedals = json.loads((ROOT / 'PeStalUI/Tests/pedal-catalog.json').read_text(encoding='utf-8'))
@@ -262,7 +265,66 @@ class Engine(unittest.TestCase):
             with self.subTest(effect=effect):
                 self.assertGreater(db(rms(self.play(source))) - db(rms(source)), -3)
 
+    def test_synced_controls_follow_the_tempo_and_presets_keep_it(self):
+        def value(name):
+            return self.lib.GetParameterValue(self.parameters[name])
+        self.command('SetBPM 100')
+        self.pedal('Tremolo')
+        self.command(f'SetParam {self.id} Speed 1/2')
+        self.assertAlmostEqual(value('Speed'), 100 / 60 * 2, places=3)
+        self.pedal('Delay')
+        self.command(f'SetParam {self.id} Delay 3/4')
+        self.assertAlmostEqual(value('Delay'), 450, delta=.01)
+        self.command('SetBPM 120')
+        self.assertAlmostEqual(value('Delay'), 375, delta=.01)
+        self.command('SetBPM 20')  # Slower than the pedal can go
+        self.assertAlmostEqual(value('Delay'), 2000, delta=.01)
+
+        self.command('SetBPM 120')
+        self.command('SavePreset Tempo')
+        saved = (Path(self.folder) / 'Presets/Tempo').read_text()
+        self.assertIn('SetBPM 120', saved)
+        self.command('SetBPM 90')
+        self.command('LoadPreset Tempo')
+        for _ in range(400):
+            self.play(silence(.01))
+            if not self.lib.IsPresetLoading(self.processor):
+                break
+            time.sleep(.005)
+        self.assertEqual((self.lib.GetBPM(self.processor), round(value('Delay'))), (120, 375))
+
+        # A preset with nothing synced leaves the tempo alone
+        self.command(f'SetParam {self.id} Delay 300')
+        self.command('SavePreset Free')
+        self.assertNotIn('SetBPM', (Path(self.folder) / 'Presets/Free').read_text())
+
     # ---- switching ----
+
+    def test_editing_the_rig_while_it_plays(self):
+        """A crash here takes the whole run down, as it took the app."""
+        self.command('SetChain Amp1 Boost')
+        self.command('SetParam Boost Gain 20')
+        note = array.array('f', [.01] * BLOCK)
+        self.play(note * 4)
+        running, takes = [True], []
+
+        def audio():
+            while running[0]:
+                takes.append(self.play(note)[-1])
+        player = threading.Thread(target=audio)
+        player.start()
+        try:
+            for i in range(3000):
+                self.lib.CreatePlugin(self.processor, f'EQ-7_{i + 100}'.encode())
+                self.command(f'SetChain Input EQ-7_{i + 100}')
+                self.command('SetGlobalChain MasterChain MasterIn Chain Input Chain Amp1 Chain Output MasterChain MasterOut')
+                if i >= 20:
+                    self.command(f'ReleasePlugin EQ-7_{i + 80}')
+        finally:
+            running[0] = False
+            player.join()
+        self.assertGreater(len(takes), 20)
+        self.assertGreater(min(takes), .05, 'the dry guitar came through while the rig was being edited')
 
     def test_switching_a_pedal_neither_clicks_nor_brings_back_old_sound(self):
         for effect in self.pedals:

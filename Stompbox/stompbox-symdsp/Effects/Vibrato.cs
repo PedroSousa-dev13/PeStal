@@ -22,6 +22,7 @@ public class Vibrato : DspEffect
         {
             Description = "Rate of the pitch modulation",
             Power = 2,
+            Meta = { [StompboxMeta.CanSyncToHostBpm] = "rate" },
         });
 
         var depth = Param("Depth", defaultValue: 0.5, min: 0, max: 1, new()

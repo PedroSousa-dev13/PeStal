@@ -56,6 +56,7 @@ struct StompBoxParameter
 	float Step = 0.01f;
 	int ParameterType = PARAMETER_TYPE_KNOB;
 	bool CanSyncToHostBPM = false;
+	bool BPMSyncIsRate = false;	// Synced, the parameter is a rate in Hz instead of a time in ms
 	int BPMSyncNumerator = 0;
 	int BPMSyncDenominator = 0;
 	bool IsAdvanced = false;
@@ -76,7 +77,7 @@ class StompBox
 {
 protected:
 	float samplingFreq = 0;
-	float bpm;
+	float bpm = 120;
 	int bufferSize;
 
 public:

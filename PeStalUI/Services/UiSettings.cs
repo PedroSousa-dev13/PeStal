@@ -32,6 +32,11 @@ public class UiSettings
     /// <summary>Input trim applied before the engine (1.0 = unity).</summary>
     public double InputTrim { get; set; } = 1.0;
 
+    /// <summary>The IN and OUT gains in dB, and the tempo: they belong to the player, not to a preset.</summary>
+    public double InputGain { get; set; }
+    public double OutputVolume { get; set; }
+    public double Tempo { get; set; } = 120;
+
     /// <summary>1 | 2 | 4 — engine oversampling factor.</summary>
     public int Oversampling { get; set; } = 1;
 

@@ -51,6 +51,24 @@
                            DefaultValue="{Binding DefaultNormalizedValue}" AutomationProperties.Name="{Binding PanelLabel}"
                            ToolTip.Tip="{Binding Description}" />
                 <ContentControl IsVisible="{Binding !IsKnob}" Content="{Binding}" ContentTemplate="{StaticResource ParameterTemplate}" />
+                <Button Classes="sync" Classes.active="{Binding IsSynced}" IsVisible="{Binding CanSync}" Content="{Binding SyncLabel}"
+                        AutomationProperties.Name="Follow the tempo" ToolTip.Tip="Follow the tempo">
+                    <Button.Flyout>
+                        <MenuFlyout Placement="RightEdgeAlignedTop">
+                            <MenuItem Header="Free" Command="{Binding SyncCommand}" CommandParameter="" />
+                            <Separator />
+                            <MenuItem Header="1/2" Command="{Binding SyncCommand}" CommandParameter="1/2" />
+                            <MenuItem Header="1/4 dotted" Command="{Binding SyncCommand}" CommandParameter="1/4." />
+                            <MenuItem Header="1/4" Command="{Binding SyncCommand}" CommandParameter="1/4" />
+                            <MenuItem Header="1/4 triplet" Command="{Binding SyncCommand}" CommandParameter="1/4T" />
+                            <MenuItem Header="1/8 dotted" Command="{Binding SyncCommand}" CommandParameter="1/8." />
+                            <MenuItem Header="1/8" Command="{Binding SyncCommand}" CommandParameter="1/8" />
+                            <MenuItem Header="1/8 triplet" Command="{Binding SyncCommand}" CommandParameter="1/8T" />
+                            <MenuItem Header="1/16 dotted" Command="{Binding SyncCommand}" CommandParameter="1/16." />
+                            <MenuItem Header="1/16" Command="{Binding SyncCommand}" CommandParameter="1/16" />
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
             </Grid>
         </DataTemplate>
 
@@ -362,6 +380,11 @@
             </StackPanel>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                <TextBlock Text="BPM" Classes="caption" VerticalAlignment="Center" />
+                <NumericUpDown Classes="tempo" Minimum="30" Maximum="300" Increment="1" FormatString="0.#" ShowButtonSpinner="False" Value="{Binding Tempo, Mode=TwoWay}"
+                               AutomationProperties.Name="Tempo" ToolTip.Tip="Tempo of synced delays and modulation. Type it, scroll it, or tap it." />
+                <Button Classes="pestal-ghost" Content="TAP" FontSize="11" Padding="8,4" Margin="0,0,8,0" Command="{Binding TapTempoCommand}" ClickMode="Press"
+                        AutomationProperties.Name="Tap tempo" ToolTip.Tip="Tap the beat (or press T). The ♪ on a pedal's time or speed knob makes it follow." />
                 <Button Classes="pestal-ghost" Content="{Binding InputModeChip}" FontSize="11" Padding="8,4" ToolTip.Tip="Use input 1 or mix inputs 1 and 2 into the mono rig">
                     <Button.Flyout>
                         <MenuFlyout Placement="BottomEdgeAlignedRight">
@@ -1063,6 +1086,7 @@
                     <TextBlock Text="Ctrl+S / Ctrl+Shift+S" Classes="caption" /><TextBlock Text="Save / Save as…" FontSize="12" Foreground="{StaticResource PestalTextDim}" />
                     <TextBlock Text="Ctrl+D / F2" Classes="caption" /><TextBlock Text="Duplicate / Rename preset" FontSize="12" Foreground="{StaticResource PestalTextDim}" />
                     <TextBlock Text="Ctrl+← / → or [ / ]" Classes="caption" /><TextBlock Text="Previous / next preset" FontSize="12" Foreground="{StaticResource PestalTextDim}" />
+                    <TextBlock Text="T" Classes="caption" /><TextBlock Text="Tap tempo" FontSize="12" Foreground="{StaticResource PestalTextDim}" />
                     <TextBlock Text="Ctrl+F / Ctrl+," Classes="caption" /><TextBlock Text="Focus search / Audio settings" FontSize="12" Foreground="{StaticResource PestalTextDim}" />
                     <TextBlock Text="↑ ↓ · Shift · PgUp/PgDn · Home" Classes="caption" /><TextBlock Text="Knob step · fine · coarse · default" FontSize="12" Foreground="{StaticResource PestalTextDim}" />
                 </UniformGrid>

@@ -28,9 +28,10 @@ public:
 
     static const SymDsp::ParameterInfo* GetParameterInfo()
     {
+        static constexpr SymDsp::MetaEntry meta0[] = { { "stompbox.canSyncToHostBPM", "rate" } };
         static constexpr SymDsp::ParameterInfo info[] =
         {
-            { "Speed", 0.5, 0.0, 10.0, "Rate of phaser sweep", nullptr, 0.0, 2.5, false, false, nullptr, 0 },
+            { "Speed", 0.5, 0.0, 10.0, "Rate of phaser sweep", nullptr, 0.0, 2.5, false, false, meta0, 1 },
             { "Depth", 0.5, 0.0, 0.5, "Strength of phaser effect", nullptr, 0.0, 1.0, false, false, nullptr, 0 },
             { "FrqWidth", 0.29999999999999999, 0.0, 1.0, "Frequency width of phaser sweep", nullptr, 0.0, 1.0, true, false, nullptr, 0 },
             { "Ratio", 1.5, 1.1000000000000001, 4.0, "Phaser frequency ratio", nullptr, 0.0, 1.0, true, false, nullptr, 0 },

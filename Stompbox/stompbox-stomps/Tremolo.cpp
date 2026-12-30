@@ -18,6 +18,7 @@ Tremolo::Tremolo()
 	speedParam.MaxValue = 20;
 	speedParam.Step = 0.1f;
 	speedParam.RangePower = 2;
+	speedParam.CanSyncToHostBPM = speedParam.BPMSyncIsRate = true;
 	speedParam.DefaultValue = speed;
 	speedParam.DisplayFormat = "{0:0.0}hz";
 	speedParam.Description = "Modulation speed";

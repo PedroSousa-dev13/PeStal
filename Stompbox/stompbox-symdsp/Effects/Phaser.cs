@@ -20,6 +20,7 @@ public class Phaser : DspEffect
         {
             Description = "Rate of phaser sweep",
             Power = 2.5,
+            Meta = { [StompboxMeta.CanSyncToHostBpm] = "rate" },
         });
 
         var depth = Param("Depth", defaultValue: 0.5, min: 0, max: 0.5, new()

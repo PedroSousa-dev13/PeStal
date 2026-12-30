@@ -9,7 +9,7 @@ public static class StompboxMeta
     /// <summary>A parameter's control, one of <see cref="StompboxParameterType"/>.</summary>
     public const string ParameterType = "stompbox.parameterType";
 
-    /// <summary>"true" if the host may set the parameter from its tempo (a time in ms).</summary>
+    /// <summary>Set if the host may set the parameter from its tempo: "true" for a time in ms, "rate" for Hz.</summary>
     public const string CanSyncToHostBpm = "stompbox.canSyncToHostBPM";
 
     /// <summary>The plugin's colors, as "#rrggbb".</summary>

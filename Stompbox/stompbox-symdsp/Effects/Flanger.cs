@@ -24,6 +24,7 @@ public class Flanger : DspEffect
         {
             Description = "Speed of the sweep",
             Power = 2.5,
+            Meta = { [StompboxMeta.CanSyncToHostBpm] = "rate" },
         });
 
         var depth = Param("Depth", defaultValue: 1, min: 0, max: 1, new()
