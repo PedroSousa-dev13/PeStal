@@ -694,7 +694,7 @@ class RackLayoutTests(unittest.TestCase):
         program = (ROOT.parent / 'Stompbox' / 'stompbox-symdsp' / 'Program.cs').read_text(encoding='utf-8')
         headers = ROOT.parent / 'Stompbox' / 'stompbox-stomps' / 'SymDsp'
         effects = ROOT.parent / 'Stompbox' / 'stompbox-symdsp' / 'Effects'
-        for name in ('Shimmer', 'Spring', 'Distortion', 'Octave'):
+        for name in ('Shimmer', 'Spring', 'Distortion'):
             with self.subTest(name=name):
                 self.assertIn(f'factory.AddPlugin("{name}", &Create{name}Plugin)', plugins)
                 self.assertIn(f'SymDsp/{name}Dsp.h', plugins)

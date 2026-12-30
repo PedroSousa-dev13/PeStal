@@ -83,7 +83,7 @@ public class ParameterViewModel : ViewModelBase
     public string Name => Parameter.Name;
     public string Description => (effect, Name) switch
     {
-        ("Screamer", "Tone") => $"Dark to bright (0–10). Filter cutoff: {Parameter.Value:0} Hz (100–1000 Hz).",
+        ("Screamer", "Tone") => $"Dark to bright (0–10). Filter cutoff: {Parameter.Value:0} Hz (100–5000 Hz).",
         ("Delay", "Mix") => "Echo level added to the dry signal (0–120%).",
         _ => Parameter.Description
     };
