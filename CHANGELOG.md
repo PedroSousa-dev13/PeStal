@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.8.1 — por publicar
+## 0.8.1 — 2026-12-30
 
 - **Tuner mais rápido**: 50 leituras por segundo em vez de 10, e a agulha segue a corda a cada imagem. Antes demorava mais de meio segundo a assentar.
 - **Tuner mais certo**: uma corda grave podia aparecer até 10 cents acima do que era. O erro fica abaixo de 0,5 cents em notas de teste, e o oversampling 4× já não falha nas notas mais graves.
