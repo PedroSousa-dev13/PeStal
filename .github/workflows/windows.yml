@@ -1,0 +1,61 @@
+# Compila o motor, corre todos os testes e gera o instalador em Windows, tal como o release.py numa máquina local.
+# O instalador fica nos artefactos da execução. Nada é publicado daqui.
+name: Windows
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  installer:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    env:
+      WIX_VERSION: 4.0.6
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Motor nativo
+        run: |
+          cmake -S Stompbox -B Stompbox/build
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build Stompbox/build --config Release --parallel --target stompbox-capi
+
+      - name: WiX
+        working-directory: PeStalUI/Installer
+        run: |
+          dotnet tool install --global wix --version $env:WIX_VERSION
+          wix extension add WixToolset.Bal.wixext/$env:WIX_VERSION
+
+      - name: Testes e instalador
+        run: python -u PeStalUI/Installer/release.py
+
+      - name: Guardar o instalador
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: PeStal-Windows
+          path: |
+            PeStalUI/Installer/Windows-*/PeStal-Setup.exe
+            PeStalUI/Installer/Windows-*/PeStal.msi
+            PeStalUI/Installer/Windows-*/SHA256SUMS.txt
+            PeStalUI/Installer/Windows-*/Screens/
+          if-no-files-found: warn

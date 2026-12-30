@@ -29,6 +29,11 @@
 using namespace Steinberg;
 using namespace Steinberg::Vst;
 
+#ifndef _WIN32
+// VST3s load on Windows only (Load returns before this): lets the engine build elsewhere, for the offline tests.
+static void* GetProcAddress(void*, const char*) { return nullptr; }
+#endif
+
 // ---- string helpers (String128 is UTF-16 on every platform; class ids are 8-bit hex) ----
 
 static std::string String128ToUtf8(const String128 str)
