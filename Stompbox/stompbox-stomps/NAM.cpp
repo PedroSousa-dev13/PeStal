@@ -27,6 +27,8 @@ void NAM::init(int samplingFreq)
 {
     StompBox::init(samplingFreq);
 
+    swap.Reset();
+
     // The model's rate conversion is set up as it loads
     if (namLoader.SetSampleRate(samplingFreq))
         namLoader.Reload();
@@ -55,7 +57,8 @@ void NAM::ProcessChunk(int count, float* input, float* output, bool last)
 
     if (nam == nullptr)
     {
-        memcpy(output, input, count * sizeof(float));
+        memmove(output, input, count * sizeof(float));
+        swap.Process(nullptr, output, count, samplingFreq);
 
         return;
     }
@@ -94,4 +97,6 @@ void NAM::ProcessChunk(int count, float* input, float* output, bool last)
     {
         output[i] = IsFiniteSample(output[i]) ? output[i] * modelLoudnessAdjustmentGain : 0.0f;
     }
+
+    swap.Process(nam, output, count, samplingFreq);
 }

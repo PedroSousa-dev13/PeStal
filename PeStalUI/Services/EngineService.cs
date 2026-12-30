@@ -124,10 +124,39 @@ public class EngineService
         Client.UpdateProgram();
 
         RefreshPresets();
-        // The engine starts with no preset selected: pick the first one (its load runs once audio runs)
-        if (Client.CurrentPresetIndex < 0 && Presets.Count > 0)
+        Session = new SessionService(this);
+
+        // Back to where the last run ended. The first time there is no such thing: pick the first preset (its load
+        // runs once audio runs)
+        if (!Session.Restore() && Client.CurrentPresetIndex < 0 && Presets.Count > 0)
             LoadPreset(Presets[0]);
     }
+
+    /// <summary>Remembers the rig between runs, saved as a preset or not.</summary>
+    public SessionService Session { get; }
+
+    /// <summary>
+    /// Replays a rig from the text a preset file would hold, at once: only while no audio runs. <paramref name="preset"/>
+    /// is the preset it belongs to (null for none), which stays as it is on disk.
+    /// </summary>
+    internal void RestoreProgram(string program, string? preset)
+    {
+        string[] lines = program.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        Client.SendCommand(Topology(lines));
+
+        foreach (string line in lines)
+            if (!line.StartsWith("SetPreset ", StringComparison.Ordinal) && line != "EndProgram")
+                Client.SendCommand(line);
+
+        Client.UpdateProgram();
+        Client.SelectPreset(preset != null && Presets.Contains(preset) ? preset : null);
+        SyncFromEngine();
+    }
+
+    public bool PresetExists(string name) => Presets.Contains(name) && File.Exists(PresetPath(name));
+
+    string PresetPath(string name) => Path.Combine(Client.PluginPath, "Presets", name);
 
     // ---- presets ----
 
@@ -194,35 +223,10 @@ public class EngineService
     {
         try
         {
-            string path = Path.Combine(Client.PluginPath, "Presets", presetName);
+            string path = PresetPath(presetName);
 
             if (File.Exists(path))
-            {
-                StringBuilder command = new(MasterHead);
-
-                foreach (string raw in File.ReadLines(path))
-                {
-                    string[] parts = raw.TrimEnd('\r').Split(' ', '\t', StringSplitOptions.RemoveEmptyEntries);
-
-                    if (parts.Length < 2) continue;
-
-                    if (parts[0] == "SetChain")
-                    {
-                        // Input/Output come from the skeleton: emitting them again would put the same element
-                        // in the graph twice (and Process would run it twice). Their contents still replay.
-                        if (parts[1] == "Input" || parts[1] == "Output") continue;
-
-                        bool split = parts[1] is SplitChainName or SecondSplitChainName || parts[1] == LegacyAmpAChainName;
-                        bool branch = IsBranchChainName(parts[1]);
-                        command.Append(split ? " SplitChain " + parts[1] : branch ? " BranchChain " + parts[1] : " Chain " + parts[1]);
-                    }
-                    else if (parts[0] == "SetPluginSlot")
-                        command.Append(" Slot ").Append(parts[1]);
-                }
-
-                command.Append(' ').Append(MasterTail);
-                return command.ToString();
-            }
+                return Topology(File.ReadLines(path));
         }
         catch (Exception e)
         {
@@ -232,6 +236,33 @@ public class EngineService
         return DefaultTopology();
     }
 
+    static string Topology(IEnumerable<string> lines)
+    {
+        StringBuilder command = new(MasterHead);
+
+        foreach (string raw in lines)
+        {
+            string[] parts = raw.TrimEnd('\r').Split(' ', '\t', StringSplitOptions.RemoveEmptyEntries);
+
+            if (parts.Length < 2) continue;
+
+            if (parts[0] == "SetChain")
+            {
+                // Input/Output come from the skeleton: emitting them again would put the same element
+                // in the graph twice (and Process would run it twice). Their contents still replay.
+                if (parts[1] == "Input" || parts[1] == "Output") continue;
+
+                bool split = parts[1] is SplitChainName or SecondSplitChainName || parts[1] == LegacyAmpAChainName;
+                bool branch = IsBranchChainName(parts[1]);
+                command.Append(split ? " SplitChain " + parts[1] : branch ? " BranchChain " + parts[1] : " Chain " + parts[1]);
+            }
+            else if (parts[0] == "SetPluginSlot")
+                command.Append(" Slot ").Append(parts[1]);
+        }
+
+        return command.Append(' ').Append(MasterTail).ToString();
+    }
+
     /// <summary>
     /// The captures and impulse responses a loaded preset asks for that are not in the library (moved, renamed or
     /// deleted). The engine loads the preset without them and says nothing: a single amp with no capture just lets
@@ -239,26 +270,32 @@ public class EngineService
     /// </summary>
     public IReadOnlyList<string> MissingFiles(string presetName)
     {
-        List<string> missing = new();
-
         try
         {
-            foreach (string line in File.ReadLines(Path.Combine(Client.PluginPath, "Presets", presetName)))
-            {
-                // SetParam NAM_2 Model "name"
-                string[] parts = line.TrimEnd('\r').Split(' ', 4);
-                if (parts.Length < 4 || parts[0] != "SetParam" || parts[2] is not ("Model" or "Impulse")) continue;
-
-                string file = parts[3].Trim('"');
-                PluginParameter? parameter = PluginById(parts[1])?.GetParameter(parts[2]);
-
-                if (file.Length > 0 && parameter is { ParameterType: EParameterType.File, Value: < 0 } && !missing.Contains(file))
-                    missing.Add(file);
-            }
+            return MissingFiles(File.ReadLines(PresetPath(presetName)));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             Console.Error.WriteLine("Preset file check: " + e.Message);
+            return Array.Empty<string>();
+        }
+    }
+
+    internal IReadOnlyList<string> MissingFiles(IEnumerable<string> program)
+    {
+        List<string> missing = new();
+
+        foreach (string line in program)
+        {
+            // SetParam NAM_2 Model "name"
+            string[] parts = line.TrimEnd('\r').Split(' ', 4);
+            if (parts.Length < 4 || parts[0] != "SetParam" || parts[2] is not ("Model" or "Impulse")) continue;
+
+            string file = parts[3].Trim('"');
+            PluginParameter? parameter = PluginById(parts[1])?.GetParameter(parts[2]);
+
+            if (file.Length > 0 && parameter is { ParameterType: EParameterType.File, Value: < 0 } && !missing.Contains(file))
+                missing.Add(file);
         }
 
         return missing;
@@ -269,7 +306,10 @@ public class EngineService
     public void SaveCurrentPreset()
     {
         if (HasCurrentPreset)
+        {
             Client.SaveCurrentPreset();
+            Session.MarkSaved();
+        }
     }
 
     /// <summary>Whether a preset is selected and still on disk (the save/delete commands address it by index).</summary>
@@ -291,6 +331,7 @@ public class EngineService
 
         Client.SavePresetAs(clean);
         RefreshPresets();
+        Session.MarkSaved();
         return clean;
     }
 

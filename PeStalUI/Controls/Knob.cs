@@ -285,7 +285,9 @@ public class Knob : Control
         if (width <= 0 || height <= 0) return;
 
         bool hasLabel = !string.IsNullOrEmpty(Label);
-        double textRows = 22 + (hasLabel ? 16 : 0);
+        // A large knob is read from further away
+        double text = Math.Clamp(height / 150, 1, 1.5);
+        double textRows = (22 + (hasLabel ? 16 : 0)) * text;
         double knobArea = Math.Min(width, Math.Max(0, height - textRows));
         double knobSize = knobArea - 4;
 
@@ -369,25 +371,25 @@ public class Knob : Control
         double y = height - textRows;
 
         {
-            FormattedText valueText = MakeText(ValueText, 11.5, TextBrush);
-            double boxWidth = Math.Max(46, Math.Min(width, valueText.Width + 16));
-            double boxHeight = 19;
+            FormattedText valueText = MakeText(ValueText, 11.5 * text, TextBrush);
+            double boxWidth = Math.Max(46 * text, Math.Min(width, valueText.Width + 16));
+            double boxHeight = 19 * text;
             var box = new Rect(centerPoint.X - boxWidth / 2, y + 1, boxWidth, boxHeight);
             context.DrawRectangle(ReadoutFace, ReadoutBorder, new RoundedRect(box, 2), default);
             context.DrawText(valueText, new Point(centerPoint.X - valueText.Width / 2, y + 1 + (boxHeight - valueText.Height) / 2));
-            y += 22;
+            y += 22 * text;
         }
 
         if (hasLabel)
         {
-            FormattedText label = MakeText(Label!.ToUpperInvariant(), 11.5, LabelBrush);
+            FormattedText label = MakeText(Label!.ToUpperInvariant(), 11.5 * text, LabelBrush);
             if (label.Width > width - 2)
             {
                 label.MaxTextWidth = width - 2;
                 label.MaxLineCount = 1;
                 label.Trimming = TextTrimming.CharacterEllipsis;
             }
-            context.DrawText(label, new Point(centerPoint.X - label.Width / 2, y + (16 - label.Height) / 2));
+            context.DrawText(label, new Point(centerPoint.X - label.Width / 2, y + (16 * text - label.Height) / 2));
         }
     }
 

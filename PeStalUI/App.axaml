@@ -278,10 +278,12 @@
 			<Setter Property="BorderBrush" Value="#3A3A3D" />
 			<Setter Property="BorderThickness" Value="1" />
 			<Setter Property="FontSize" Value="11" />
-			<Setter Property="Padding" Value="10,6" />
+			<Setter Property="Padding" Value="4,3" />
 			<Setter Property="CornerRadius" Value="6" />
 			<Setter Property="HorizontalAlignment" Value="Stretch" />
-			<Setter Property="HorizontalContentAlignment" Value="Left" />
+			<Setter Property="VerticalAlignment" Value="Stretch" />
+			<Setter Property="HorizontalContentAlignment" Value="Stretch" />
+			<Setter Property="VerticalContentAlignment" Value="Stretch" />
 			<Setter Property="Cursor" Value="Hand" />
 		</Style>
 		<Style Selector="Button.library-item:pointerover /template/ ContentPresenter#PART_ContentPresenter">
@@ -539,8 +541,7 @@
             <Setter Property="Margin" Value="16,9" />
             <Setter Property="RowSpacing" Value="8" />
         </Style>
-        <Style Selector="ctrl|Knob.dial"><Setter Property="Height" Value="114" /></Style>
-        <Style Selector="ctrl|Knob.blend"><Setter Property="Height" Value="94" /></Style>
+        <Style Selector="ctrl|Knob.dial"><Setter Property="Width" Value="94" /><Setter Property="Height" Value="114" /></Style>
         <Style Selector="Border.summary"><Setter Property="Padding" Value="16,9" /></Style>
         <Style Selector=":is(Window).compact ctrl|RoutingPanel"><Setter Property="Compact" Value="True" /></Style>
         <Style Selector="StackPanel.chip-actions">
@@ -570,13 +571,10 @@
         </Style>
         <Style Selector=":is(Window).compact Border.rack"><Setter Property="Padding" Value="12,5" /></Style>
         <Style Selector=":is(Window).compact Border.summary"><Setter Property="Padding" Value="12,5" /></Style>
-        <Style Selector=":is(Window).compact ctrl|Knob.dial"><Setter Property="Height" Value="92" /></Style>
-        <Style Selector=":is(Window).compact ctrl|Knob.blend"><Setter Property="Height" Value="88" /></Style>
         <Style Selector=":is(Window).compact Button.nav"><Setter Property="Height" Value="38" /></Style>
         <Style Selector=":is(Window).compact TextBlock.workspace-title"><Setter Property="FontSize" Value="18" /></Style>
         <Style Selector=":is(Window).compact TextBlock.mic-help"><Setter Property="IsVisible" Value="False" /></Style>
-        <Style Selector="Viewbox.cone"><Setter Property="MaxHeight" Value="222" /></Style>
-        <Style Selector=":is(Window).compact Viewbox.cone"><Setter Property="MaxHeight" Value="149" /></Style>
+        <Style Selector="Viewbox.cone"><Setter Property="MaxHeight" Value="440" /></Style>
         <!-- The amp head grille follows the hero knob height so short windows keep room for the lane strips -->
         <Style Selector="ctrl|AmpGrille"><Setter Property="Height" Value="168" /></Style>
         <Style Selector="ctrl|AmpGrille.parallel"><Setter Property="MaxHeight" Value="112" /></Style>
@@ -648,10 +646,7 @@
         <Style Selector=":is(Window).short StackPanel.model-controls"><Setter Property="Spacing" Value="4" /></Style>
         <Style Selector=":is(Window).short ComboBox.model-choice"><Setter Property="Height" Value="30" /></Style>
         <Style Selector=":is(Window).short Button.head-selector"><Setter Property="Padding" Value="7,5" /></Style>
-        <Style Selector=":is(Window).short ctrl|Knob.dial"><Setter Property="Height" Value="83" /></Style>
-        <Style Selector=":is(Window).short ctrl|Knob.blend"><Setter Property="Height" Value="80" /></Style>
         <Style Selector=":is(Window).short TextBlock.section-label"><Setter Property="IsVisible" Value="False" /></Style>
-        <Style Selector=":is(Window).short Viewbox.cone"><Setter Property="MaxHeight" Value="126" /></Style>
         <!-- Short windows: the decorative rack vents give their height to the amp lanes -->
         <Style Selector=":is(Window).short ctrl|RackVent"><Setter Property="IsVisible" Value="False" /></Style>
         <!-- The hero knobs fill the head row: they grow to MaxHeight on tall windows and give height back
@@ -661,15 +656,20 @@
             <Setter Property="MaxHeight" Value="152" />
             <Setter Property="VerticalAlignment" Value="Stretch" />
         </Style>
+        <!-- A large window: the head's artwork and knobs grow with it -->
+        <Style Selector=":is(Window).large ctrl|AmpGrille"><Setter Property="Height" Value="250" /></Style>
+        <Style Selector=":is(Window).large ctrl|AmpGrille.parallel"><Setter Property="MaxHeight" Value="168" /></Style>
+        <Style Selector=":is(Window).large ctrl|Knob.head-knob"><Setter Property="MaxHeight" Value="230" /></Style>
         <Style Selector=":is(Window).compact ctrl|Knob.head-knob"><Setter Property="MinHeight" Value="88" /><Setter Property="MaxHeight" Value="122" /></Style>
         <Style Selector=":is(Window).short ctrl|Knob.head-knob"><Setter Property="MinHeight" Value="76" /><Setter Property="MaxHeight" Value="98" /></Style>
-        <Style Selector="StackPanel.module-stack"><Setter Property="Spacing" Value="14" /></Style>
         <Style Selector="Slider.eq-band"><Setter Property="Height" Value="148" /></Style>
-        <Style Selector=":is(Window).compact Slider.eq-band"><Setter Property="Height" Value="100" /></Style>
-        <Style Selector=":is(Window).short Slider.eq-band"><Setter Property="Height" Value="78" /></Style>
-        <Style Selector=":is(Window).compact StackPanel.module-stack"><Setter Property="Spacing" Value="6" /></Style>
-        <Style Selector="Image.library-art"><Setter Property="Height" Value="55" /></Style>
-        <Style Selector=":is(Window).compact Image.library-art"><Setter Property="Height" Value="38" /></Style>
+        <Style Selector=":is(Window).compact ctrl|PedalFace"><Setter Property="Spacing" Value="8" /></Style>
+        <Style Selector="ItemsControl.names Panel.library-art"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="ItemsControl.names Button.library-item"><Setter Property="Padding" Value="2,0" /></Style>
+        <Style Selector="ItemsControl.names Grid.library-tile"><Setter Property="VerticalAlignment" Value="Center" /></Style>
+        <!-- With the whole library in view, a short window needs the room more than the search -->
+        <Style Selector=":is(Window).short TextBox.effects"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="ItemsControl.fine ctrl|Knob.dial"><Setter Property="Width" Value="78" /><Setter Property="Height" Value="92" /></Style>
         <Style Selector="Border.rack.mat">
             <Setter Property="Background">
                 <RadialGradientBrush RadiusX="72%" RadiusY="72%">
@@ -699,6 +699,8 @@
             <Setter Property="FontSize" Value="30" />
             <Setter Property="FontWeight" Value="Black" />
             <Setter Property="FontStyle" Value="Italic" />
+            <!-- A slanted last letter leans out of its box -->
+            <Setter Property="Padding" Value="8,0" />
             <Setter Property="Foreground" Value="White" />
         </Style>
         <Style Selector="ToggleButton.footswitch">

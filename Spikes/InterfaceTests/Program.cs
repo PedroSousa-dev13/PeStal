@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
@@ -93,6 +94,87 @@ internal static class Program
             writer.Write((short)(i == 0 ? 16000 : 0));
     }
 
+    /// <summary>Closing and opening again brings the rig back as it was, saved or not. Only in the isolated test profile.</summary>
+    static unsafe void CheckSession()
+    {
+        if (Environment.GetEnvironmentVariable("PESTAL_TEST_MODELS") == null) return;
+
+        static unsafe void Play(EngineService engine, int blocks = 200)
+        {
+            float* input = stackalloc float[256];
+            float* output = stackalloc float[256];
+            new Span<float>(input, 256).Clear();
+            for (int b = 0; b < blocks || engine.IsPresetLoading; b++)
+            {
+                engine.Process(input, output, 256);
+                if (b % 20 == 0) Thread.Sleep(2);
+            }
+            engine.Client.UpdateProgram();
+            engine.SyncFromEngine();
+        }
+        static float Value(EngineService engine, string? id, string name) =>
+            engine.Client.PluginFactory.GetPlugin(id!)!.GetParameter(name)!.Value;
+
+        string file = Path.Combine(AudioService.SettingsFolder, "session.json");
+        if (File.Exists(file)) File.Delete(file);
+
+        var first = new EngineService();
+        first.Init(48000);
+        Play(first);
+        first.SavePresetAs("Test_Alpha"); // The one it would open on by name
+        Play(first);
+        first.SavePresetAs("Test_Zulu");
+        Play(first);
+        Check(first.CurrentPreset == "Test_Zulu" && !first.Session.HasChanges, "a preset just saved has no changes");
+        first.AddAmp();
+        string micId = first.AddAmpMic(2)!;
+        string delayId = first.AddLaneFx(1, "Delay", post: true)!;
+        first.Client.PluginFactory.GetPlugin(first.AmpBlock(1)!.AmpNamId!)!.GetParameter("Gain")!.Value = 9;
+        first.Client.PluginFactory.GetPlugin(micId)!.GetParameter("Mic A Position")!.Value = .85f;
+        first.Client.PluginFactory.GetPlugin(delayId)!.GetParameter("Delay")!.Value = 431;
+        first.Session.Page = "cab";
+        first.Session.Save();
+        Check(first.Session.HasChanges, "a changed rig knows it");
+        string left = first.Client.GetProgram();
+
+        var second = new EngineService();
+        second.Init(48000);
+        Play(second);
+        Check(second.CurrentPreset == "Test_Zulu" && second.Session.HasChanges && second.Session.Page == "cab", "opens on the last preset, still marked as changed");
+        Check(SessionService.SameRig(left, second.Client.GetProgram()), "every setting of the unsaved rig is back");
+        Check(second.AmpCount == 2 && second.AmpBlock(2)!.AmpMicId == micId && Math.Abs(Value(second, micId, "Mic A Position") - .85) < 1e-4 &&
+              second.AmpBlock(1)!.PostFx.SequenceEqual(new[] { delayId }) && Math.Abs(Value(second, delayId, "Delay") - 431) < .01 &&
+              Math.Abs(Value(second, second.AmpBlock(1)!.AmpNamId, "Gain") - 9) < 1e-4, "amps, mics and lane pedals are in their places");
+        second.LoadPreset("Test_Alpha");
+        Play(second);
+        Check(second.CurrentPreset == "Test_Alpha" && second.AmpCount == 1, "another preset still loads after that");
+        second.Session.Settle();
+        second.Session.Save();
+        Check(!second.Session.HasChanges, "and has no changes");
+
+        // Replaced on disk while the app was closed: the preset wins over a session with nothing of its own
+        string presets = Path.Combine(second.Client.PluginPath, "Presets");
+        File.WriteAllText(Path.Combine(presets, "Test_Alpha"), File.ReadAllText(Path.Combine(presets, "Test_Alpha")).Replace("Bass 0.0", "Bass 3.0"));
+        File.SetLastWriteTimeUtc(Path.Combine(presets, "Test_Alpha"), DateTime.UtcNow.AddMinutes(1));
+        var third = new EngineService();
+        third.Init(48000);
+        Play(third);
+        Check(third.CurrentPreset == "Test_Alpha" && Math.Abs(Value(third, third.AmpBlock(1)!.AmpEqId, "Bass") - 3) < .01, "a preset replaced meanwhile is read again");
+
+        // A rig that took the app down as it was put back is not tried twice
+        File.Move(file, file + ".restoring", true);
+        var fourth = new EngineService();
+        Check(!fourth.Session.HasChanges && !File.Exists(file), "a rig that crashed the start is left alone");
+        File.WriteAllText(file, "{ not json");
+        _ = new EngineService();
+        File.WriteAllText(file, "{\"Program\":null}");
+        _ = new EngineService();
+        Console.WriteLine("PASS an unreadable session does not stop the start");
+
+        foreach (string name in new[] { "Test_Alpha", "Test_Zulu" }) File.Delete(Path.Combine(presets, name));
+        foreach (string left2 in new[] { file, file + ".restoring" }) File.Delete(left2);
+    }
+
     static unsafe void ProbeAudio(EngineService engine)
     {
         var client = new PeStalAudioClient(engine);
@@ -121,6 +203,14 @@ internal static class Program
         double single = Run(2);
         settings.InputMode = "stereo";
         double mix = Run(2);
+        // Without a device there are no channels, and the rig has to load all the same
+        engine.Client.SendCommand("LoadPreset Test_Base");
+        for (int b = 0; b < 2000 && (b < 20 || engine.IsPresetLoading); b++)
+        {
+            client.Process(new AudioIOSharp.AudioBuffers(Array.Empty<IntPtr>(), Array.Empty<IntPtr>(), 480, 0, 0, default));
+            Thread.Sleep(1);
+        }
+        Check(!engine.IsPresetLoading, "a preset loads without an audio device");
         Check(mix > 1e-6 && single < mix*.01 && Run(1) < mix*.01, "input 2 enters mix only with two inputs");
         foreach (int factor in new[]{2,4,1})
         {
@@ -150,6 +240,7 @@ internal static class Program
         }
         AppBuilder.Configure<App>().UsePlatformDetect().WithInterFont().SetupWithoutStarting();
         UiSettings.Instance.SpectrumOn = false;
+        CheckSession();
         SeedTestRigs();
         var engine = new EngineService();
         using var audio = new AudioService(engine);
@@ -171,17 +262,50 @@ internal static class Program
                 Dispatcher.UIThread.MainLoop(token.Token);
             }
             var overflow = new List<string>();
-            void CheckLayout(string name, double extra)
+            // Everything on screen is there in full: nothing cut by an edge, and nothing left to scroll to.
+            // Lists inside boxes that open (presets, files) are the exception.
+            List<string> Cut()
             {
-                if (extra > 1) overflow.Add(name);
+                var found = new List<string>();
+                var placed = new List<(Control Control, Rect Rect)>();
+                foreach (var c in window.GetVisualDescendants().OfType<Control>())
+                {
+                    if (!c.IsEffectivelyVisible || c.Bounds.Width < 1 || c.Bounds.Height < 1) continue;
+                    if (c is ScrollViewer inner)
+                    {
+                        if (inner.FindAncestorOfType<TextBox>() == null && inner.FindAncestorOfType<ListBox>() == null &&
+                            (inner.Extent.Height > inner.Viewport.Height + 1 || inner.Extent.Width > inner.Viewport.Width + 1)) found.Add("scrolls: " + inner.Name);
+                        continue;
+                    }
+                    if (c is not (PeStalUI.Controls.Knob or Button or ComboBox or Slider or TextBox or TextBlock or PeStalUI.Controls.MicPlacement)) continue;
+                    if (c.TemplatedParent is not null and not ContentPresenter) continue; // A part of another control
+                    if (c.TransformToVisual(window) is not { } toWindow) continue;
+                    Rect whole = new Rect(c.Bounds.Size).TransformToAABB(toWindow), seen = whole.Intersect(new Rect(window.ClientSize));
+                    foreach (var a in c.GetVisualAncestors().OfType<Control>())
+                        if (a.ClipToBounds && a != window && a.TransformToVisual(window) is { } m)
+                            seen = seen.Intersect(new Rect(a.Bounds.Size).TransformToAABB(m));
+                    if (seen.Width < whole.Width - 1.5 || seen.Height < whole.Height - 1.5)
+                        found.Add($"-{whole.Width - seen.Width:F1},{whole.Height - seen.Height:F1} {c.GetType().Name} '{(c as TextBlock)?.Text ?? (c as PeStalUI.Controls.Knob)?.Label ?? Avalonia.Automation.AutomationProperties.GetName(c) ?? (c as ContentControl)?.Content}'");
+                    // Controls don't lie on top of each other (a pedal's ♪ button does, on the corner of its knob)
+                    if (c is TextBlock || c.Classes.Contains("sync") || c.FindAncestorOfType<PeStalUI.Controls.RoutingPanel>() != null) continue;
+                    foreach (var (other, rect) in placed)
+                    {
+                        Rect shared = rect.Intersect(whole);
+                        if (shared.Width > 3 && shared.Height > 3 && !c.GetVisualAncestors().Contains(other))
+                            found.Add($"{c.GetType().Name} on {other.GetType().Name} at {shared.Position}");
+                    }
+                    placed.Add((c, whole));
+                }
+                return found;
             }
-            void Render(string name, bool strict = true)
+            void Render(string name)
             {
                 Pump();
-                var scroll = window.FindControl<Grid>("AmpTabPanel")!.FindAncestorOfType<ScrollViewer>()!;
-                double extra = scroll.Extent.Height - scroll.Viewport.Height;
-                Console.WriteLine($"SCREEN {name} {window.ClientSize} overflow {extra}");
-                if (strict) CheckLayout(name, extra);
+                var cut = Cut();
+                if (vm.ShowHelp) cut.RemoveAll(c => c.Contains(" on ")); // It lies over the page on purpose
+                double smallest = window.GetVisualDescendants().OfType<PeStalUI.Controls.FitBox>().Where(b => b.IsEffectivelyVisible).Select(b => b.Scale).DefaultIfEmpty(1).Min();
+                Console.WriteLine($"SCREEN {name} {window.ClientSize} smallest scale {smallest} cut {cut.Count} {string.Join("; ", cut.Take(6))}");
+                if (cut.Count > 0) overflow.Add($"{name} ({cut[0]})");
                 if (args.Length == 0) return;
                 Directory.CreateDirectory(args[0]);
                 var size = PixelSize.FromSize(window.ClientSize, 1);
@@ -475,12 +599,11 @@ internal static class Program
             vm.AddFxByNameCommand.Execute("Reverb");
             Pump();
             var room = vm.SelectedFxCard!;
-            room.ShowAdvanced = true;
             Check(room.BasicParameters.Any(p => p.PanelLabel == "Decay" && p.PedalReading!.EndsWith(" s")) &&
                   room.BasicParameters.Any(p => p.PanelLabel == "Mix" && p.PedalReading!.EndsWith("%")) &&
                   room.BasicParameters.Any(p => p.PanelLabel == "Pre-Delay" && p.PedalReading!.EndsWith(" ms")) &&
                   room.AdvancedParameters.Any(p => p.PanelLabel == "Low Cut"), "reverb labels and units");
-            Render("reverb060", false);
+            Render("reverb060");
             engine.RemoveFx(room.Id);
             Pump();
             vm.AddFxByNameCommand.Execute("Chorus");
@@ -604,8 +727,7 @@ internal static class Program
             Pump();
             window.Width = 1320;
             window.Height = 760;
-            // Four pedals on one lane side wrap to a second chip line at this width: the page may scroll a little
-            Render("lanefull", strict: false);
+            Render("lanefull");
             window.Height = 1000;
             Render("tall");
             foreach (string id in fillIds) engine.RemoveFx(id);
@@ -614,9 +736,33 @@ internal static class Program
             window.Height = 560;
             picker.Flyout.ShowAt(picker);
             Pump();
-            factory.SelectedItem = "Test_METAL";
-            Pump(1200);
+            // The rig was changed a lot since its preset: another one has to ask first
+            Pump(500);
+            Check(vm.HasChanges, "a changed rig is marked");
+            string kept = vm.SelectedPreset!;
+            void Answer(string button)
+            {
+                picker.Flyout.ShowAt(picker);
+                Pump();
+                factory.SelectedItem = "Test_METAL";
+                Pump(400);
+                var ask = window.OwnedWindows.OfType<MessageDialog>().Single();
+                Check(!engine.IsPresetLoading && vm.SelectedPreset == kept, "asks before replacing changes");
+                ask.FindControl<Button>(button)!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                Pump(1200);
+            }
+            Answer("CancelButton");
+            Check(vm.SelectedPreset == kept && vm.HasChanges, "cancel keeps the changed rig");
+            Answer("DiscardButton");
             Check(vm.SelectedPreset == "Test_METAL" && !engine.IsPresetLoading, "factory load");
+            Pump(600);
+            Check(!vm.HasChanges, "a preset opens without changes");
+            vm.SelectedAmp!.Bass!.NormalizedValue = .8;
+            Pump(600);
+            Check(vm.HasChanges, "one knob is a change");
+            vm.SelectedAmp.Bass.NormalizedValue = .5;
+            Pump(600);
+            Check(!vm.HasChanges, "putting it back is not");
             vm.SelectTabCommand.Execute("amp");
             Render("single");
             Check(vm.AmpCount == 1 && vm.AmpRouting == "Single amp" &&
@@ -776,11 +922,39 @@ internal static class Program
                   !library.FindControl<Button>("UseSelected")!.IsEnabled, "capture library search");
             library.Close();
 
+            // The other windows show all they have too
+            foreach (var (name, other) in new (string, Window)[] { ("midi", new MidiMapWindow(vm)), ("audio", new AudioSettingsWindow(audio)) })
+            {
+                (other.ShowInTaskbar, other.ShowActivated) = (false, false);
+                (other.WindowStartupLocation, other.Position) = (WindowStartupLocation.Manual, new PixelPoint(-5000, -5000));
+                other.Show();
+                Pump();
+                var blocks = other.FindControl<ComboBox>("BlockBox");
+                for (int i = 0; i < Math.Max(1, blocks?.ItemCount ?? 0); i++)
+                {
+                    if (blocks != null) blocks.SelectedIndex = i;
+                    Pump(60);
+                    foreach (var scroll in other.GetVisualDescendants().OfType<ScrollViewer>().Where(s => s.FindAncestorOfType<TextBox>() == null))
+                        Check(scroll.Extent.Height <= scroll.Viewport.Height + 1 && scroll.Extent.Width <= scroll.Viewport.Width + 1, $"{name} window fits {i}");
+                }
+                if (args.Length > 0)
+                {
+                    using var bmp = new RenderTargetBitmap(PixelSize.FromSize(other.ClientSize, 1));
+                    bmp.Render(other);
+                    bmp.Save(Path.Combine(args[0], name + ".png"));
+                }
+                other.Close();
+            }
+            vm.ShowHelpCommand.Execute(null);
+            Render("help");
+            vm.CloseHelpCommand.Execute(null);
+
             // ---- Phase B/C factory tones: new-format presets with lane pedals and the new effects ----
             void LoadFactoryTone(string tone)
             {
                 picker.Flyout.ShowAt(picker);
                 Pump();
+                engine.Session.Settle(); // Nothing to keep: don't ask
                 factory.SelectedItem = "Test_" + tone;
                 Pump(1200);
                 Check(vm.SelectedPreset == "Test_" + tone && !engine.IsPresetLoading, "factory tone " + tone + " loads");
@@ -803,7 +977,6 @@ internal static class Program
                   vm.RigChips.Any(c => c.IsFx && c.Title == "Delay" && c.Stage == RigChipStage.SharedPost),
                   "OCTAVE puts the octave pedal before the amp");
             LoadFactoryTone("METAL"); // restore the single-amp rig the measurements below expect
-            Check(overflow.Count == 0, "screens fit without scrolling " + string.Join(", ", overflow));
             Check(!vm.Tuner.IsActive, "detector stops on leaving tuner");
             var tuner = new TunerViewModel();
             tuner.Update(440);
@@ -1014,9 +1187,9 @@ internal static class Program
                 engine.RemoveFx(pedalId);
                 Check(!vm.FxCards.Any(c => c.Id == pedalId), pedalName + " removes cleanly after parameter check");
             }
-            // IN and OUT sit against the chain, and stay at the edges once it scrolls between them
+            // IN and OUT sit against the chain, which gets smaller once it no longer fits between them
             var dock = window.FindControl<PeStalUI.Controls.ChainDock>("ChainDock")!;
-            var viewport = window.FindControl<ScrollViewer>("ChainViewport")!;
+            var viewport = window.FindControl<Viewbox>("ChainViewport")!;
             foreach (var old in vm.RigChips.Where(c => c.IsFx).ToList()) engine.RemoveFx(old.Block.FxPluginId!);
             while (vm.AmpCount > 1) engine.RemoveAmp(vm.RigChips.Last(c => c.IsAmp).Block);
             for (int blocks = 0; blocks <= 12; blocks++)
@@ -1024,15 +1197,51 @@ internal static class Program
                 if (blocks > 0) engine.AddPedal(blocks % 2 == 0 ? "Boost" : "Delay", blocks % 3 == 0 ? FxTarget.SharedPre(0) : FxTarget.SharedPost(99));
                 Pump(120);
                 panel = window.GetVisualDescendants().OfType<PeStalUI.Controls.RoutingPanel>().Single();
-                Rect In(Visual v) => new(v.TranslatePoint(default, dock)!.Value, v.Bounds.Size);
+                Rect In(Visual v) => new Rect(v.Bounds.Size).TransformToAABB(v.TransformToVisual(dock)!.Value);
                 Rect start = In(dock.Children[0]), end = In(dock.Children[2]);
-                bool scrolls = viewport.Extent.Width > viewport.Viewport.Width + 1;
+                bool smaller = viewport.Bounds.Width < panel.Bounds.Width - 1;
                 double before = panel.Children.Min(c => In(c).Left) - start.Right, after = end.Left - panel.Children.Max(c => In(c).Right);
                 Check(start.Left >= -1 && end.Right <= dock.Bounds.Width + 1 && start.Right <= end.Left, $"IN and OUT on screen with {blocks} pedals");
-                Check(scrolls || (Math.Abs(before - 20) < 2 && Math.Abs(after - 20) < 2), $"IN and OUT against the chain with {blocks} pedals");
+                Check((smaller && before > -1 && after > -1) || (Math.Abs(before - 20) < 2 && Math.Abs(after - 20) < 2), $"IN and OUT against the chain with {blocks} pedals");
             }
-            Render("long-chain", false);
+            Render("long-chain");
             foreach (var old in vm.RigChips.Where(c => c.IsFx).ToList()) engine.RemoveFx(old.Block.FxPluginId!);
+
+            // Every page at every window size, with one amp and with four, and the pedals with the most to show
+            bool all = args.Contains("--all-pedals");
+            var pedals = vm.AddablePlugins.Where(n => all || n is "Delay" or "ConvoReverb" or "BEQ-7" or "NAMMulti" or "AutoWah" or "Boost").ToArray();
+            vm.EffectSearch = "";
+            vm.SetFxCategoryCommand.Execute("All");
+            foreach (int amps in new[] { 1, 4 })
+            {
+                while (vm.AmpCount < amps) vm.AddAmpCommand.Execute(null);
+                vm.SelectAmpCommand.Execute(1);
+                foreach (var (width, height) in new[] { (980, 560), (1260, 620), (1346, 672), (1320, 780), (1900, 980) })
+                {
+                    (window.Width, window.Height) = (width, height);
+                    string at = $"fit-{amps}-{width}x{height}-";
+                    vm.SelectTabCommand.Execute("amp");
+                    Render(at + "amp");
+                    vm.SelectTabCommand.Execute("cab");
+                    Render(at + "cab");
+                    if (!vm.HasMicSim) vm.AddMicSimCommand.Execute(null);
+                    Render(at + "mics");
+                    vm.RemoveMicSimCommand.Execute(null);
+                    vm.SelectTabCommand.Execute("tuner");
+                    Render(at + "tuner");
+                    vm.SelectTabCommand.Execute("fx");
+                    foreach (string name in pedals)
+                    {
+                        string id = engine.AddPedal(name, FxTarget.SharedPost(0))!;
+                        Pump(50);
+                        vm.ActivateBlockCommand.Execute(vm.RigChips.Single(c => c.Block.FxPluginId == id));
+                        Render(at + name);
+                        engine.RemoveFx(id);
+                    }
+                }
+            }
+            while (vm.AmpCount > 1) engine.RemoveAmp(vm.RigChips.Last(c => c.IsAmp).Block);
+            (window.Width, window.Height) = (1320, 780);
 
             // Tempo
             var tap = new TapTempo();
@@ -1093,6 +1302,7 @@ internal static class Program
                 Check(engine.MissingFiles("Test_Missing").SequenceEqual(new[] { "Gone" }), "a preset names the capture it could not load");
             }
 
+            Check(overflow.Count == 0, "every screen fits " + string.Join(", ", overflow));
             ProbeAudio(engine);
             Console.WriteLine("PASS interface checks complete");
         }

@@ -40,6 +40,11 @@ public class UiSettings
     /// <summary>1 | 2 | 4 — engine oversampling factor.</summary>
     public int Oversampling { get; set; } = 1;
 
+    /// <summary>The window as it was left (0 = never), in device-independent pixels.</summary>
+    public double WindowWidth { get; set; }
+    public double WindowHeight { get; set; }
+    public bool WindowMaximized { get; set; }
+
     public bool IsCalibrated => InputTrim > 0.5 && InputTrim < 2.0 && Oversampling > 0;
 
     public bool MotionEnabled => Motion != "off";

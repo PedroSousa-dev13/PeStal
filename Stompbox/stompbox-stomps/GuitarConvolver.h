@@ -13,6 +13,7 @@
 #include "StompBox.h"
 #include "AudioFile.h"
 #include "FileType.h"
+#include "SwapSmoother.h"
 
 enum
 {
@@ -162,6 +163,10 @@ private:
     float delaySamples = 0, lengthMix = 1, brightness = 1, dark = 0, bass = 0, treble = 0;
     float hpMix = 0, lpMix = 0;
     bool starting = true;
+    // The mix glides to Wet and Dry
+    float wetMix = 1, dryMix = 0;
+    bool mixStarting = true;
+    SwapSmoother swap;
 
 public:
 	GuitarConvolver(const FileType& fileType);

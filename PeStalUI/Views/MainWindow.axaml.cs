@@ -19,37 +19,49 @@ public partial class MainWindow : Window
     public MainWindow(EngineService engine, AudioService audio)
     {
         InitializeComponent();
+        MessageDialog.MainWindow = this;
 
         DataContext = new MainViewModel(engine, audio);
 
         if (ViewModel is { } tourVm && !UiSettings.Instance.TourDone)
             tourVm.ShowTour = true;
 
+        UiSettings ui = UiSettings.Instance;
+        if (ui.WindowWidth >= MinWidth && ui.WindowHeight >= MinHeight) (Width, Height) = (ui.WindowWidth, ui.WindowHeight);
         FitToScreen();
+        if (ui.WindowMaximized) WindowState = WindowState.Maximized;
+        Closing += (_, _) => Remember();
         SizeChanged += (_, e) =>
         {
             Classes.Set("compact", e.NewSize.Height < 740);
             Classes.Set("narrow", e.NewSize.Width < 1140);
             Classes.Set("short", e.NewSize.Height < 650);
+            Classes.Set("large", e.NewSize.Height >= 900 && e.NewSize.Width >= 1500);
         };
         UseDarkTitleBar();
         ApplyMotion();
+        LibraryList.AddHandler(PointerPressedEvent, LibraryPress, handledEventsToo: true);
+        LibraryList.AddHandler(PointerMovedEvent, LibraryMove, handledEventsToo: true);
+        LibraryList.AddHandler(PointerReleasedEvent, LibraryRelease, handledEventsToo: true);
+        LibraryList.AddHandler(PointerCaptureLostEvent, LibraryCancel, handledEventsToo: true);
 
         if (ViewModel is { } vm)
             vm.PropertyChanged += (_, e) =>
             {
-                if (e.PropertyName == nameof(MainViewModel.ActiveTab))
-                    AmpTabPanel.FindAncestorOfType<ScrollViewer>()?.ScrollToHome();
                 if (e.PropertyName == nameof(MainViewModel.Motion))
                     ApplyMotion();
-                if (e.PropertyName is nameof(MainViewModel.SelectedFxCard) or nameof(MainViewModel.SelectedAmpSlot)
-                    or nameof(MainViewModel.ActiveTab))
-                    Dispatcher.UIThread.Post(() =>
-                    {
-                        var selected = vm.RigChips.FirstOrDefault(c => c.IsSelected);
-                        if (selected != null) RigStrip.ContainerFromIndex(selected.Index)?.BringIntoView();
-                    }, DispatcherPriority.Loaded);
             };
+    }
+
+    // What the player had open: the rig, saved or not, and the window itself
+    void Remember()
+    {
+        ViewModel?.SaveSession();
+
+        UiSettings ui = UiSettings.Instance;
+        if (WindowState != WindowState.Minimized) ui.WindowMaximized = WindowState == WindowState.Maximized;
+        if (WindowState == WindowState.Normal) (ui.WindowWidth, ui.WindowHeight) = (Width, Height);
+        ui.Save();
     }
 
     MainViewModel? ViewModel => DataContext as MainViewModel;
@@ -77,19 +89,12 @@ public partial class MainWindow : Window
     }
 
     // Use the same gap calculation for files, library items and existing pedals.
-    FxTarget? PedalTarget(Func<Visual, Point> position, bool scroll)
+    FxTarget? PedalTarget(Func<Visual, Point> position)
     {
-        if (ChainViewport.IsEffectivelyVisible && new Rect(ChainViewport.Viewport).Contains(position(ChainViewport)))
-        {
-            chipPanel = RigStrip.GetVisualDescendants().OfType<RoutingPanel>().FirstOrDefault();
-            if (chipPanel == null) return null;
-            double x = position(ChainViewport).X, width = ChainViewport.Viewport.Width;
-            if (scroll && ChainViewport.Extent.Width > width && (x < 32 || x > width - 32))
-                ChainViewport.Offset = new Vector(ChainViewport.Offset.X + (x < 32 ? -12 : 12), 0);
-            return chipPanel.DropTargetAt(position(chipPanel));
-        }
+        if (!ChainViewport.IsEffectivelyVisible || !new Rect(ChainViewport.Bounds.Size).Contains(position(ChainViewport))) return null;
 
-        return null;
+        chipPanel = RigStrip.GetVisualDescendants().OfType<RoutingPanel>().FirstOrDefault();
+        return chipPanel?.DropTargetAt(position(chipPanel));
     }
 
     void ClearPedalDrag()
@@ -99,42 +104,52 @@ public partial class MainWindow : Window
         if (ViewModel != null) ViewModel.IsFileDragOver = false;
     }
 
-    string? libraryDrag;
+    // A library tile adds its pedal when clicked, and can be dragged to a gap in the chain. The tile is a button and
+    // keeps its own press: these handlers sit on the list and see every event (see the constructor).
+    string? libraryPress, libraryDrag;
+    Point libraryPressPos;
+
     void LibraryPress(object? sender, PointerPressedEventArgs e)
     {
-        if (sender is not Border { DataContext: string name } grip || !e.GetCurrentPoint(grip).Properties.IsLeftButtonPressed) return;
-        libraryDrag = name;
-        e.Pointer.Capture(grip);
-        e.Handled = true;
+        libraryDrag = null;
+        libraryPress = e.GetCurrentPoint(this).Properties.IsLeftButtonPressed ? (e.Source as Control)?.DataContext as string : null;
+        libraryPressPos = e.GetPosition(this);
     }
 
     void LibraryMove(object? sender, PointerEventArgs e)
     {
-        if (libraryDrag != null && e.Pointer.Captured == sender)
-            ShowIndicator(PedalTarget(v => e.GetPosition(v), true));
+        if (libraryPress == null) return;
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        {
+            libraryPress = libraryDrag = null; // The release went elsewhere (another window came up)
+            ClearPedalDrag();
+            return;
+        }
+        Vector moved = e.GetPosition(this) - libraryPressPos;
+        if (libraryDrag == null && moved.Length < DragThreshold) return;
+        libraryDrag = libraryPress;
+        ShowIndicator(PedalTarget(e.GetPosition));
     }
 
     void LibraryRelease(object? sender, PointerReleasedEventArgs e)
     {
-        if (libraryDrag is not { } name || e.Pointer.Captured != sender) return;
-        var target = PedalTarget(v => e.GetPosition(v), false);
-        e.Pointer.Capture(null);
-        libraryDrag = null;
+        string? name = libraryDrag;
+        FxTarget? target = name != null ? PedalTarget(e.GetPosition) : null;
+        libraryPress = libraryDrag = null;
         ClearPedalDrag();
-        if (target is { } drop) ViewModel?.AddLibraryPedal(name, drop);
-        e.Handled = true;
+        if (name != null && target is { } drop) ViewModel?.AddLibraryPedal(name, drop);
     }
 
     void LibraryCancel(object? sender, PointerCaptureLostEventArgs e)
     {
-        libraryDrag = null;
-        ClearPedalDrag();
+        // The button lets go of the pointer before the release gets here
+        if (libraryDrag == null) libraryPress = null;
     }
 
     void Window_DragOver(object? sender, DragEventArgs e)
     {
         bool files = e.DataTransfer.Contains(DataFormat.File);
-        var target = files ? PedalTarget(v => e.GetPosition(v), true) : null;
+        var target = files ? PedalTarget(v => e.GetPosition(v)) : null;
         ShowIndicator(target);
         if (ViewModel != null) ViewModel.IsFileDragOver = files && target == null;
         e.DragEffects = files ? DragDropEffects.Copy : DragDropEffects.None;
@@ -145,7 +160,7 @@ public partial class MainWindow : Window
 
     async void Window_Drop(object? sender, DragEventArgs e)
     {
-        var target = PedalTarget(v => e.GetPosition(v), false);
+        var target = PedalTarget(v => e.GetPosition(v));
         ClearPedalDrag();
 
         List<string> paths = e.DataTransfer.TryGetFiles()?
@@ -184,13 +199,6 @@ public partial class MainWindow : Window
         }
     }
 
-    void Chain_Wheel(object? sender, PointerWheelEventArgs e)
-    {
-        if (sender is not ScrollViewer scroll || scroll.Extent.Width <= scroll.Viewport.Width || e.Delta.Y == 0) return;
-        scroll.Offset = new Vector(scroll.Offset.X - e.Delta.Y * 122, 0);
-        e.Handled = true;
-    }
-
     void PresetBrowser_Opened(object? sender, EventArgs e)
     {
         Dispatcher.UIThread.Post(() => PresetSearchBox.Focus());
@@ -205,8 +213,8 @@ public partial class MainWindow : Window
     {
         if (sender is not ListBox list || list.SelectedItem is not string name || ViewModel == null) return;
         list.SelectedIndex = -1;
-        ViewModel.SelectedPreset = name;
         PresetPicker.Flyout?.Hide();
+        _ = ViewModel.SwitchPreset(name);
     }
 
     void PresetSearch_KeyDown(object? sender, KeyEventArgs e)
@@ -214,8 +222,8 @@ public partial class MainWindow : Window
         if (ViewModel is not { } vm) return;
         if (e.Key == Key.Enter)
         {
-            if (vm.FilteredPresets.Count > 0) vm.SelectedPreset = vm.FilteredPresets[0];
-            else return;
+            if (vm.FilteredPresets.Count == 0) return;
+            _ = vm.SwitchPreset(vm.FilteredPresets[0]);
         }
         else if (e.Key != Key.Escape) return;
         e.Handled = true;
@@ -480,11 +488,6 @@ public partial class MainWindow : Window
 
         if (chipPanel != null)
         {
-            // Pan a long chain when a dragged block reaches either side of the viewport.
-            double x = e.GetPosition(ChainViewport).X;
-            double width = ChainViewport.Viewport.Width;
-            if (ChainViewport.Extent.Width > width && (x < 32 || x > width - 32))
-                ChainViewport.Offset = new Vector(ChainViewport.Offset.X + (x < 32 ? -12 : 12), 0);
             dragTarget = chipPanel.DropTargetAt(e.GetPosition(chipPanel));
             ShowIndicator(dragTarget);
         }
@@ -497,7 +500,7 @@ public partial class MainWindow : Window
         bool commit = dragActive;
         Point local = e.GetPosition(ChainViewport);
         FxTarget? target = commit && chipPanel != null &&
-            new Rect(ChainViewport.Viewport).Contains(local)
+            new Rect(ChainViewport.Bounds.Size).Contains(local)
             ? chipPanel.DropTargetAt(e.GetPosition(chipPanel)) : null;
         RigChipViewModel? clicked = dragChipVm;
         string? pluginId = clicked?.Block.FxPluginId;

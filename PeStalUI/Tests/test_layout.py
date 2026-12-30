@@ -19,8 +19,9 @@ class RackLayoutTests(unittest.TestCase):
 
     def panel_chunk(self, panel_name):
         start = self.xaml.index(f'x:Name="{panel_name}"')
-        following = self.xaml.find('x:Name="', start + len(panel_name) + 10)
-        return self.xaml[start:following] if following > 0 else self.xaml[start:]
+        following = self.xaml.find('TabPanel"', start + len(panel_name) + 10)
+        end = self.xaml.index('<!-- Snapshot preview')
+        return self.xaml[start:following if following > 0 else end]
 
     # ---- shell / navigation ----
 
@@ -54,15 +55,18 @@ class RackLayoutTests(unittest.TestCase):
                 self.assertIn(style, self.app)
         self.assertNotIn('Border.faceplate-band', self.app)
 
-    def test_pages_fill_the_viewport_and_still_scroll_when_short(self):
-        self.assertIn('MinHeight="{Binding $parent[ScrollViewer].Bounds.Height}"', self.xaml)
+    def test_every_page_fits_without_scrolling(self):
+        """Pages, pedals, library and chain get smaller instead. InterfaceTests measures it at five window sizes."""
+        self.assertNotIn('<ScrollViewer', self.xaml)
+        for token in ('<ctrl:FitBox', '<ctrl:FitGrid />', 'x:Name="ChainViewport" Stretch="Uniform" StretchDirection="DownOnly"'):
+            with self.subTest(token=token):
+                self.assertIn(token, self.xaml)
         for panel in ('AmpTabPanel', 'CabTabPanel', 'FxTabPanel', 'TunerTabPanel'):
             with self.subTest(panel=panel):
                 self.assertRegex(self.panel_chunk(panel), r'RowDefinitions="[^"]*\*[^"]*"')
 
     def test_patchbay_is_docked_below_the_workspace(self):
         self.assertIn('RowDefinitions="Auto,Auto,*,Auto,Auto,Auto"', self.xaml)
-        self.assertIn('<ScrollViewer HorizontalScrollBarVisibility="Disabled">', self.xaml)
 
     def test_analyzer_strip_is_above_the_rig_strip_and_hidden_by_default(self):
         settings = (ROOT / 'Services' / 'UiSettings.cs').read_text(encoding='utf-8')
@@ -257,8 +261,7 @@ class RackLayoutTests(unittest.TestCase):
             with self.subTest(token=token):
                 self.assertIn(token, chunk)
         self.assertIn('ctrl:MicPlacement Width="256" Height="256"', chunk)
-        self.assertIn('ColumnDefinitions="340,*"', chunk)
-        self.assertIn('ColumnDefinitions="*,*"', chunk)
+        self.assertIn('ColumnDefinitions="*,Auto,*"', chunk, 'Mic A, the blend, mic B')
         self.assertNotIn('MinHeight="300"', chunk)
         self.assertNotIn('Classes="rig-shell"', chunk)
         self.assertIn('void PositionMics(double position)', self.vm)
@@ -577,12 +580,11 @@ class RackLayoutTests(unittest.TestCase):
         self.assertNotIn('Content="DuFFuL amps"', self.xaml)
 
 
-    def test_inactive_pages_do_not_drive_scroll_height(self):
+    def test_inactive_pages_are_collapsed(self):
         for page in ("Amp", "Cab", "Fx", "Tuner"):
             chunk = self.panel_chunk(page + "TabPanel")
             self.assertIn('IsVisible="{Binding Is' + page + 'Tab}"', chunk)
         self.assertIn('Classes.Set("compact"', self.code)
-        self.assertIn('ScrollToHome()', self.code)
 
     def test_signal_chain_controls_do_not_cover_bypass(self):
         actions = self.window.find(f'.//{XAML}StackPanel[@Classes="chip-actions"]')
@@ -822,8 +824,8 @@ class RackLayoutTests(unittest.TestCase):
         self.assertIn('Click="ImportPedals_Click"', self.xaml)
         self.assertIn('Click="ImportAsset_Click"', self.xaml)
         self.assertIn('SelectedAmpCard.Model.AmpChoices', self.xaml)
-        self.assertIn('PointerReleased="LibraryRelease"', self.xaml)
-        self.assertIn('chipPanel.DropTargetAt(position(chipPanel))', self.code)
+        self.assertIn('AddHandler(PointerReleasedEvent, LibraryRelease, handledEventsToo: true)', self.code)
+        self.assertIn('chipPanel?.DropTargetAt(position(chipPanel))', self.code)
 
     def test_pedal_file_identity(self):
         asset = (ROOT / 'Services' / 'AssetImport.cs').read_text(encoding='utf-8')

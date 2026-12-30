@@ -16,6 +16,7 @@
 #include <limits.h>
 
 #include "StompBox.h"
+#include "SwapSmoother.h"
 #include "FileType.h"
 #include "FiniteAudio.h"
 
@@ -111,6 +112,7 @@ private:
 	NeuralAudio::NeuralModel* scaledModel = nullptr;	// The model currentQualityScale was set on
 	NAMLoader namLoader;
     NAMModel* blockModel = nullptr;
+    SwapSmoother swap;
 
 public:
 

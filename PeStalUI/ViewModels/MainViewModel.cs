@@ -102,6 +102,10 @@ public class MainViewModel : ViewModelBase
             selectedPreset = preset;
             wasPresetLoading = Engine.IsPresetLoading;
         }
+
+        hasChanges = Engine.Session.HasChanges;
+        ReportMissing(Engine.Session.Missing);
+        if (Engine.Session.Page is "cab" or "fx") SelectTab(Engine.Session.Page);
     }
 
     // ---- tempo ----
@@ -438,10 +442,45 @@ public class MainViewModel : ViewModelBase
             }
 
             Engine.LoadPreset(value);
+            Engine.Session.Settle();
             SyncPresetName();
             wasPresetLoading = Engine.IsPresetLoading;
         }
     }
+
+    bool hasChanges;
+
+    /// <summary>The rig has changes its preset doesn't.</summary>
+    public bool HasChanges { get => hasChanges; private set => Set(ref hasChanges, value); }
+
+    /// <summary>Another preset, by hand: asks first when this one has changes that would be lost.</summary>
+    public async Task SwitchPreset(string name)
+    {
+        if (name == selectedPreset || switching) return;
+
+        Engine.Session.Update(immediately: true);
+
+        if (Engine.Session.HasChanges && !IsPreviewing && !Engine.IsPresetLoading)
+        {
+            switching = true;
+            try
+            {
+                bool? save = await MessageDialog.AskToSaveAsync(
+                    $"“{PresetTitle}” has changes you haven't saved. Opening “{name}” replaces them.");
+                if (save == null) return;
+                if (save == true)
+                {
+                    if (Engine.CurrentPreset != null) Engine.SaveCurrentPreset();
+                    else if (!await SaveCopy("Save preset as")) return;
+                }
+            }
+            finally { switching = false; }
+        }
+
+        SelectedPreset = name;
+    }
+
+    bool switching;
 
     void SyncPresetName()
     {
@@ -453,29 +492,30 @@ public class MainViewModel : ViewModelBase
         RenamePresetCommand.Refresh();
     }
 
-    async Task SaveCopy(string title, string? initial = null)
+    async Task<bool> SaveCopy(string title, string? initial = null)
     {
         string? name = await PresetDialog.AskNameAsync(title, initial);
-        if (name == null) return;
+        if (name == null) return false;
         string clean = EngineService.SanitizePresetName(name);
         if (clean.Length == 0)
         {
             await MessageDialog.ShowAsync(title, "Please enter a valid preset name.");
-            return;
+            return false;
         }
-        if (Engine.IsReservedPreset(clean)) { SetDropMessage("Reserved preset name. Choose another name."); return; }
+        if (Engine.IsReservedPreset(clean)) { SetDropMessage("Reserved preset name. Choose another name."); return false; }
         string? existing = Presets.FirstOrDefault(p => string.Equals(clean, p, StringComparison.OrdinalIgnoreCase));
-        if (existing != null && !await MessageDialog.ConfirmAsync("Replace preset?", $"Replace “{existing}” with your current settings?", "Replace")) return;
+        if (existing != null && !await MessageDialog.ConfirmAsync("Replace preset?", $"Replace “{existing}” with your current settings?", "Replace")) return false;
         string saved = Engine.SavePresetAs(existing ?? clean);
         if (saved.Length == 0 || !Presets.Contains(saved))
         {
             await MessageDialog.ShowAsync(title, "PeStal could not save the preset. Check the name and folder permissions.");
-            return;
+            return false;
         }
         SyncPresetName();
         if (SelectedPreset != saved) SelectedPreset = saved;
         wasPresetLoading = Engine.IsPresetLoading;
         SetDropMessage($"Saved “{saved}”.");
+        return true;
     }
 
     public RelayCommand SavePresetCommand { get; private set; } = new(() => { });
@@ -1148,7 +1188,7 @@ public class MainViewModel : ViewModelBase
         "Amps stay fixed and run in parallel. Drag a pedal into a row to affect one amp, or before the split or after the mix to affect all amps. Use the sliders to blend the lanes.",
         "AMP · CABINET · EFFECTS · TUNER. Press 1–4 to switch pages. Drag a knob up or down, hold Shift for finer changes or double-click to reset.",
         "One amp is edited at a time. Import a NAM capture or choose a model, then set the cabinet and microphones for that amp. Knobs run from 0 to 10. Double-click to reset.",
-        "Press Ctrl+F to search your presets and factory tones. Use ⋯ for Save as, Duplicate or Rename. On Amp, use Store to save settings to a slot, then select a filled slot to preview it.",
+        "Press Ctrl+F to search your presets. EDITED means the sound has changes its preset doesn't: PeStal keeps them when you close it, and Save puts them in the preset. Use ⋯ for Save as, Duplicate or Rename. On Amp, use Store to save settings to a slot, then select a filled slot to preview it.",
         "Input mode and oversampling are chips on the performance strip. Ctrl+, opens the audio device settings and input calibration."
     };
 
@@ -1466,7 +1506,7 @@ public class MainViewModel : ViewModelBase
         else
             index = (index + delta + presets.Count) % presets.Count;
 
-        SelectedPreset = presets[index];
+        _ = SwitchPreset(presets[index]);
     }
 
     public IEnumerable<PluginCardViewModel> GetAllCards() => AllCards();
@@ -1886,6 +1926,21 @@ public class MainViewModel : ViewModelBase
         return viewModel;
     }
 
+    void ReportMissing(IReadOnlyList<string> missing)
+    {
+        if (missing.Count > 0)
+            SetDropMessage($"Not in your library: {string.Join(", ", missing)}. " +
+                (Amps.Any(a => string.IsNullOrEmpty(a.AmpCard?.CaptureName)) ? "An amp without a capture passes the clean guitar." : "Import it to get this sound back."));
+    }
+
+    /// <summary>The window is closing: the rig is written down as it is, a snapshot preview undone first.</summary>
+    public void SaveSession()
+    {
+        Snapshots.CancelPreview();
+        Engine.Session.Page = activeTab;
+        Engine.Session.Save();
+    }
+
     void Refresh()
     {
         InputLevel?.RefreshValue();
@@ -1904,15 +1959,23 @@ public class MainViewModel : ViewModelBase
             Engine.SyncFromEngine();
             RebuildRig();
 
+            Engine.Session.Settle();
+
             // The preset replayed the tuner's Enabled flag; a loaded preset must not override the tab.
             Tuner.Reassert();
 
-            if (Engine.CurrentPreset is { } loaded && Engine.MissingFiles(loaded) is { Count: > 0 } missing)
-                SetDropMessage($"Not in your library: {string.Join(", ", missing)}. " +
-                    (Amps.Any(a => string.IsNullOrEmpty(a.AmpCard?.CaptureName)) ? "An amp without a capture passes the clean guitar." : "Import it to get this sound back."));
+            if (Engine.CurrentPreset is { } loaded) ReportMissing(Engine.MissingFiles(loaded));
         }
 
         wasPresetLoading = loading;
+
+        // A snapshot preview is not the player's rig yet
+        if (!IsPreviewing)
+        {
+            Engine.Session.Page = activeTab;
+            Engine.Session.Update();
+            HasChanges = Engine.Session.HasChanges;
+        }
 
         foreach (PluginCardViewModel? card in AllCards())
             card?.RefreshValues();

@@ -60,6 +60,9 @@ void GuitarConvolver::init(int samplingFreq)
         starting = true;
         dark = bass = treble = 0;
     }
+    mixStarting = true;
+    swap.Reset();
+
     // The IR is resampled to the rate as it loads
     if (irLoader.SetSampleRate(samplingFreq))
         irLoader.Reload();
@@ -77,6 +80,7 @@ void GuitarConvolver::instanceClear()
 
     std::fill(delayLine.begin(), delayLine.end(), 0.0f);
     dark = bass = treble = 0;
+    swap.Clear();
 }
 
 void GuitarConvolver::SetParameterValue(StompBoxParameter &parameter, float value)
@@ -95,14 +99,23 @@ void GuitarConvolver::compute(int count, float* input, float* output)
 
     if (conv == nullptr)
     {
-        memcpy(output, input, count * sizeof(float));
+        memmove(output, input, count * sizeof(float));
+        swap.Process(conv, output, count, samplingFreq);
 
         return;
     }
 
-    if (!tailControls && (wet == 1) && (dry == 0))
+    if (mixStarting)
+    {
+        wetMix = wet;
+        dryMix = dry;
+        mixStarting = false;
+    }
+
+    if (!tailControls && (wetMix == 1) && (dryMix == 0) && (wet == 1) && (dry == 0))
     {
         conv->Process(std::span<const float>(input, count), std::span<float>(output, count));
+        swap.Process(conv, output, count, samplingFreq);
 
         return;
     }
@@ -157,7 +170,18 @@ void GuitarConvolver::compute(int count, float* input, float* output)
         }
         for (int sample = 0; sample < chunk; sample++)
         {
-            output[pos + sample] = (wetBuffer[sample] * wet) + (input[pos + sample] * dry);
+            wetMix += slew * (wet - wetMix);
+            dryMix += slew * (dry - dryMix);
+            output[pos + sample] = (wetBuffer[sample] * wetMix) + (input[pos + sample] * dryMix);
         }
     }
+
+    // Arrived (the glide itself never quite does), so the plain path can take over
+    if ((std::abs(wet - wetMix) < 1e-4f) && (std::abs(dry - dryMix) < 1e-4f))
+    {
+        wetMix = wet;
+        dryMix = dry;
+    }
+
+    swap.Process(conv, output, count, samplingFreq);
 }
