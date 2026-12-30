@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.9.0 — por publicar
+## 0.9.0 — 2026-12-30
 
 - **Level dos drives**: no Screamer e no Distortion ia de −20 a 20 dB e quase todo o curso era alto demais. Agora é um volume de 0 a 10, como num pedal real: 0 é silêncio, 5 fica perto do nível da guitarra e 10 é um boost forte. O Level do Fuzz segue a mesma curva.
 - **Drives mais limpos nas notas agudas**: Screamer, Distortion e Fuzz correm sempre a 4×, mesmo com o oversampling desligado, e deixam de juntar notas falsas. O atraso é de cerca de 0,1 ms.
